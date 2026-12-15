@@ -4,23 +4,16 @@ An interactive music visualizer that runs in the browser. Twenty-three visuals i
 
 ## Run it
 
-It's one HTML file with no dependencies and no build step. You can double-click it, but the microphone, tab capture and Spotify need it served from a local address. The easiest way is the launcher:
+**Easiest: `pulsewave.py`.** It's a single file with the whole page built in.
 
-```bash
-python3 start-pulsewave.py      # macOS / Linux
-py start-pulsewave.py           # Windows (or double-click it)
-```
+- **Windows:** double-click `pulsewave.py`. If it opens in a text editor instead, open a terminal in its folder and run `py pulsewave.py`, or `python pulsewave.py`.
+- **macOS / Linux:** run `python3 pulsewave.py`.
 
-Keep `start-pulsewave.py` in the same folder as the Pulsewave HTML file. It finds the page even if your browser saved it as `index (1).html`, serves it at `http://127.0.0.1:8000/` and opens it. Leave the window open while you use Pulsewave.
+It opens Pulsewave in your browser at **`http://127.0.0.1:8787/`**, which is also the Redirect URI to give Spotify. Leave its window open while you use Pulsewave. It only ever serves Pulsewave, never a list of files, and it won't share its port with another server. If 8787 is busy, for example because another Pulsewave window is open, it uses 8788 and tells you.
 
-To serve it yourself, run this in the folder that contains `index.html`:
+You can also open `index.html` directly. Audio files and the demos work that way, but the browser blocks the microphone, tab capture and Spotify on pages opened as a file. To serve it yourself instead, run `python3 -m http.server 8787 --bind 127.0.0.1` in the folder that contains `index.html`. If you see a list of files, that folder has no file named exactly `index.html`.
 
-```bash
-python3 -m http.server 8000 --bind 127.0.0.1
-# then open http://127.0.0.1:8000/
-```
-
-If you see a list of files instead of Pulsewave, that folder has no file named exactly `index.html`. Click the Pulsewave file in the list, or rename it to `index.html`. Use `127.0.0.1` rather than `localhost` if you want to connect Spotify, because Spotify doesn't accept `localhost`.
+After changing `index.html`, rebuild the launcher with `python3 tools/make_launcher.py`.
 
 ## Audio sources
 
@@ -47,7 +40,7 @@ The iPhone needs the page served over **https** before it allows the microphone.
 - **Your own files:** Pulsewave reads the title, artist, album and cover art from MP3 (ID3), FLAC and M4A files. Pick several files, or drop them in, to get a playlist with previous and next.
 - **Spotify (desktop or phone):** Tuning → **Spotify…** (or **Connect Spotify** on the start screen). It shows the song and cover, and you can play, pause, skip, seek and set the volume from Pulsewave. Spotify only allows playback control on Premium accounts. Spotify requires everyone to register a free developer app first:
   1. At [developer.spotify.com/dashboard](https://developer.spotify.com/dashboard), create an app and tick *Web API*.
-  2. Add the Redirect URI that Pulsewave shows you, for example `http://127.0.0.1:8000/`.
+  2. Add the Redirect URI that Pulsewave shows you, for example `http://127.0.0.1:8787/`.
   3. Paste the app's Client ID into Pulsewave and press Connect.
 
   Sign-in uses Spotify's PKCE flow straight from the page. There's no server, and the token stays in your browser. Spotify gives Pulsewave track information but no audio, so keep capturing the sound with **Capture tab / system audio** or the mic.
