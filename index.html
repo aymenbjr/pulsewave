@@ -2864,7 +2864,7 @@ const spSave = t => { try { t ? localStorage.setItem(SP_KEY, JSON.stringify(t)) 
 const b64url = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const spRedirect = () => location.origin + location.pathname;
 function spWhereProblem() {
-  if (location.protocol === 'file:') return 'Spotify can’t send you back to a file. Serve this folder instead (in a terminal: python3 -m http.server 8000 --bind 127.0.0.1) and open http://127.0.0.1:8000/';
+  if (location.protocol === 'file:') return 'Spotify can’t send you back to a file. Put start-pulsewave.py in the same folder as this page and run it (python3 start-pulsewave.py); it opens Pulsewave at http://127.0.0.1:8000/. If you serve the folder yourself and see a list of files, the page isn’t named index.html: click it in the list, or rename it.';
   if (location.hostname === 'localhost') return `Spotify doesn’t accept “localhost”. Open this page as http://127.0.0.1${location.port ? ':' + location.port : ''}${location.pathname} instead.`;
   if (location.protocol === 'http:' && location.hostname !== '127.0.0.1' && location.hostname !== '[::1]') return 'Spotify needs this page on https (or on http://127.0.0.1).';
   return '';

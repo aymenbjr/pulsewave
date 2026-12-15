@@ -4,16 +4,23 @@ An interactive music visualizer that runs in the browser. Twenty-three visuals i
 
 ## Run it
 
-It's a single file with no dependencies and no build step.
+It's one HTML file with no dependencies and no build step. You can double-click it, but the microphone, tab capture and Spotify need it served from a local address. The easiest way is the launcher:
+
+```bash
+python3 start-pulsewave.py      # macOS / Linux
+py start-pulsewave.py           # Windows (or double-click it)
+```
+
+Keep `start-pulsewave.py` in the same folder as the Pulsewave HTML file. It finds the page even if your browser saved it as `index (1).html`, serves it at `http://127.0.0.1:8000/` and opens it. Leave the window open while you use Pulsewave.
+
+To serve it yourself, run this in the folder that contains `index.html`:
 
 ```bash
 python3 -m http.server 8000 --bind 127.0.0.1
-# then open http://127.0.0.1:8000 in Chrome or Edge
+# then open http://127.0.0.1:8000/
 ```
 
-Use `127.0.0.1` rather than `localhost` if you want to connect Spotify, because Spotify doesn't accept `localhost` addresses.
-
-You can also double-click `index.html`. Tab capture and microphone access are most reliable from `localhost` or `https`.
+If you see a list of files instead of Pulsewave, that folder has no file named exactly `index.html`. Click the Pulsewave file in the list, or rename it to `index.html`. Use `127.0.0.1` rather than `localhost` if you want to connect Spotify, because Spotify doesn't accept `localhost`.
 
 ## Audio sources
 
