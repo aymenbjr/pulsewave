@@ -22,6 +22,16 @@ You can also double-click `index.html`. Tab capture and microphone access are mo
 | **Audio file** | Click to open a file, or drag one onto the page. |
 | **Demo beat** | A built-in 126 BPM generative techno loop with a breakdown and a drop. Needs no setup. |
 
+## On iPhone
+
+iOS doesn't let any web page, or any ordinary app, record what another app such as Spotify or Apple Music is playing. Pulsewave offers these options instead:
+
+- **Listen with the iPhone mic.** Play the music on a speaker, TV or laptop and keep the phone nearby. Bass-heavy electronic music works great. Playing from the iPhone's own speaker also works, but iOS may turn playback down while the mic is on. Headphones won't work.
+- **Real output capture via a computer.** Turn on *AirPlay Receiver* on a Mac (System Settings → General → AirDrop & Handoff), AirPlay the iPhone's audio to it, then open Pulsewave on the Mac in Chrome and use *Capture tab / system audio* → *Entire screen* with system audio. Desktop Chrome on Windows can capture system audio the same way, but Windows needs extra software to receive AirPlay.
+- **Files.** Open tracks or DJ mixes from the Files app. These play even when the silent switch is on (Safari 16.4+).
+
+The iPhone needs the page served over **https** before it allows the microphone. Host the folder on GitHub Pages, Netlify or Cloudflare Pages, or anywhere else with https. Opening it from your computer's local network over plain http only gives you files and the demo. Tap Share → *Add to Home Screen* to run it fullscreen. The screen stays awake while it runs.
+
 ## Modes and controls
 
 - **Waves** (`1`): layered strings. The bass sits in the centre and the highs at the edges. Moving the mouse pulls the waves toward the cursor and sends ripples along them. Clicking or dragging plucks them.
