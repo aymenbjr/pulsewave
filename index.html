@@ -88,6 +88,16 @@
   #splashGenres { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
   #splashGenres button { background: var(--glass); font-weight: 600; padding: 7px 14px; }
   .note { margin: 0; font-size: 12.5px; color: var(--dim); }
+  #adaptBtn { font-weight: 650; }
+  #adaptBtn.on { background: var(--acc); color: #140b22; border-color: var(--acc); }
+  #autoInfo { color: var(--fg); max-width: 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #toast { position: fixed; z-index: 7; top: calc(12px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
+    display: flex; align-items: center; gap: 10px; padding: 8px 10px 8px 16px; max-width: calc(100vw - 24px);
+    background: rgba(10,6,20,.85); border: 1px solid var(--line); border-radius: 999px; backdrop-filter: blur(10px); font-size: 13px; }
+  #toast[hidden] { display: none; }
+  body:not(.running) #toast { top: auto; bottom: calc(16px + env(safe-area-inset-bottom)); }
+  #toast button { padding: 5px 12px; font-size: 13px; font-weight: 650; }
+  @media (max-width: 600px) { #toast { top: calc(104px + env(safe-area-inset-top)); border-radius: 16px; } }
   .txt input { width: 100%; font: inherit; font-size: 16px; color: var(--fg); background: rgba(255,255,255,.08); border: 1px solid var(--line);
     border-radius: 8px; padding: 6px 9px; grid-column: span 2; }
   .ctl { display: flex; align-items: center; gap: 6px; color: var(--dim); font-size: 12px; }
@@ -138,8 +148,8 @@
       <button data-src="tab" class="desktop-only"><b>Capture tab / system audio</b><small>Spotify Web, YouTube, SoundCloud, Mixcloud…</small></button>
       <button data-src="mic" class="desktop-only"><b>Microphone / line-in</b><small>Speakers in the room, or a loopback device (also catches an iPhone AirPlaying to this computer)</small></button>
       <label class="btn"><b>Open audio file</b><small class="desktop-only">MP3, WAV, FLAC… (or drop it anywhere)</small><small class="iphone-only">From the Files app: downloaded tracks, DJ mixes, voice memos</small><input id="file" type="file" accept="audio/*" hidden></label>
-      <div class="btn demo"><b>Play a demo</b><small>Built-in tracks, no setup</small>
-        <span class="row"><button data-src="demo" data-style="electro">Electronic · 126 BPM</button><button data-src="demo" data-style="indie">Indie · 96 BPM</button></span>
+      <div class="btn demo"><b>Play a demo</b><small>Built-in tracks, no setup. The mix changes style every 40 s, so it's a good way to try Auto.</small>
+        <span class="row"><button data-src="demo" data-style="electro">Electronic</button><button data-src="demo" data-style="indie">Indie</button><button data-src="demo" data-style="hiphop">Hip-hop</button><button data-src="demo" data-style="ambient">Ambient</button><button data-src="demo" data-style="mix" title="Four styles in a row, 40 s each – try it with Auto on">Mix of all 4</button></span>
       </div>
     </div>
     <p id="msg" role="status"></p>
@@ -167,6 +177,8 @@
   </div>
 </div>
 
+<div id="toast" role="status" hidden><span></span><button type="button" hidden>Undo</button></div>
+
 <div id="hud" class="hidden">
   <div id="panel" hidden>
     <p class="note" id="gnote"></p>
@@ -179,12 +191,12 @@
     <div class="sl txt"><label for="txt">Poster / tape text</label><input type="text" id="txt" maxlength="24" spellcheck="false" autocomplete="off"></div>
     <div class="tgs">
       <button class="toggle" data-key="flash" title="B">Beat flashes</button>
-      <button class="toggle" data-key="auto" title="A">New palette on drops</button>
+      <button class="toggle" data-key="dropPal">New palette on drops</button>
       <button class="toggle" data-key="trails" title="T">Trails</button>
       <button class="toggle" data-key="particles">Particles</button>
       <button class="toggle" data-key="legend" title="L">Band legend</button>
       <button class="toggle" data-key="cycle" title="V">Auto-change visual</button>
-      <button id="resetBtn">Reset</button>
+      <button id="resetBtn">Reset all</button>
     </div>
   </div>
   <div class="bar stack">
@@ -194,15 +206,18 @@
   <div class="bar">
     <span class="stat" id="src">—</span>
     <span class="stat" id="bpm">— BPM</span>
+    <button id="adaptBtn" class="toggle" title="Auto: picks the visual, palette, speed and sensitivity to suit the song (A)">Auto</button>
+    <span class="stat" id="autoInfo" hidden></span>
     <label class="ctl" title="Sensitivity (↑ ↓ or mouse wheel)">Sensitivity <input type="range" id="sens" min="0.3" max="3" step="0.05"><output for="sens"></output></label>
     <label class="ctl" title="Speed of the motion ([ and ])">Speed <input type="range" id="speed" min="0" max="3" step="0.05"><output for="speed"></output></label>
     <button id="palBtn" title="Palette (P)">Neon</button>
     <button id="setBtn" class="toggle" title="Tuning (G)">Tuning</button>
+    <button id="resetMain" title="Put every setting back to its default">Reset</button>
     <button id="playBtn" title="Play / pause (Space)" hidden>❚❚</button>
     <button id="fsBtn" title="Fullscreen (F)">⛶</button>
     <button id="srcBtn" title="Change source (S)">Source</button>
   </div>
-  <div class="keys">C genre · 1–0 or N visual · P palette · ↑↓ sensitivity · [ ] speed · G tuning · L legend · F fullscreen · H hide</div>
+  <div class="keys">A auto · C genre · 1–0 or N visual · P palette · ↑↓ sensitivity · [ ] speed · G tuning · L legend · F fullscreen · H hide</div>
 </div>
 
 <script>
@@ -268,7 +283,7 @@ const PALETTES = [
 /* ============================================================= settings */
 const STORE = 'pulsewave.settings.v3';
 const DEFAULTS = { genre: 'all', mode: 'waves', palBy: {}, modeBy: {}, sens: 1, speed: 1, gains: [1, 1, 1], smooth: 0.5,
-  flash: true, auto: false, trails: true, particles: true, legend: true, cycle: false, text: 'late night tapes' };
+  flash: true, dropPal: false, trails: true, particles: true, legend: true, cycle: false, adapt: false, text: 'late night tapes' };
 const S = JSON.parse(JSON.stringify(DEFAULTS));
 try {
   const saved = JSON.parse(localStorage.getItem(STORE) || localStorage.getItem('pulsewave.settings.v2') || 'null');
@@ -339,7 +354,8 @@ async function startSource(kind, file, style) {
     else if (kind === 'mic') await startMic();
     else if (kind === 'file') startFile(file);
     else if (kind === 'demo') startDemo(style);
-    A.bpm = 0; A.quiet = 0; A.oT.length = 0; A.oV.length = 0; A.since = 0;
+    A.bpm = 0; A.pulse = 0; A.quiet = 0; A.oT.length = 0; A.oV.length = 0; A.since = 0;
+    if (S.adapt) autoNewSong();
     R.running = true;
     document.body.classList.add('running');
     keepAwake();
@@ -406,16 +422,19 @@ function startFile(file) {
   const pb = $('#playBtn'); pb.hidden = false; pb.textContent = '❚❚';
 }
 
-/* Two small generative tracks so the visualizer works with zero setup. */
+/* Small generative tracks so the visualizer works with zero setup.
+   'mix' plays them one after another (40 s each, with a short gap) – handy for trying Auto. */
+const DEMO = { electro: { bpm: 126, name: 'electronic' }, indie: { bpm: 96, name: 'indie' }, hiphop: { bpm: 90, name: 'hip-hop' }, ambient: { bpm: 70, name: 'ambient' } };
 function startDemo(style) {
   teardown();
-  const indie = style === 'indie';
-  const master = actx.createGain(); master.gain.value = indie ? 0.6 : 0.55;
+  const mixOrder = ['electro', 'hiphop', 'indie', 'ambient'], SEG = 40, GAP = 2.2, LEVEL = 0.58;
+  let cur = style === 'mix' ? mixOrder[0] : (DEMO[style] ? style : 'electro');
+  const master = actx.createGain(); master.gain.value = LEVEL;
   const comp = actx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4;
   master.connect(comp); comp.connect(analyser); comp.connect(actx.destination);
-  const bpm = indie ? 96 : 126, s16 = 60 / bpm / 4;
+  let s16 = 60 / DEMO[cur].bpm / 4;
   const delay = actx.createDelay(1), fb = actx.createGain(), dl = actx.createGain();
-  delay.delayTime.value = (60 / bpm) * 0.75; fb.gain.value = 0.36; dl.gain.value = 0.32;
+  delay.delayTime.value = (60 / DEMO[cur].bpm) * 0.75; fb.gain.value = 0.36; dl.gain.value = 0.32;
   delay.connect(fb); fb.connect(delay); delay.connect(dl); dl.connect(master);
 
   const sr = actx.sampleRate, nb = actx.createBuffer(1, sr, sr), nd = nb.getChannelData(0);
@@ -487,17 +506,75 @@ function startDemo(style) {
     if (chorus && pos % 4 === 2 && hash(st * 0.37) > 0.35) synth(t, mtof(scale[Math.floor(hash(bar * 3.1 + pos) * scale.length)]), s16 * 3, 'triangle', 3200, 0.09, 0.5, true);
   }
 
-  const tick = indie ? tickIndie : tickElectro;
-  let step = 0, next = actx.currentTime + 0.08;
+  // --- hip-hop: 90 BPM boom-bap with a swung hat, long 808s and dusty keys
+  const roots808 = [33, 33, 36, 31];
+  function sub808(t, f, dur) {
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = 'sine'; o.frequency.setValueAtTime(f * 1.5, t); o.frequency.exponentialRampToValueAtTime(f, t + 0.06);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.75, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.05);
+  }
+  function tickHiphop(t, st) {
+    const bar = Math.floor(st / 16), pos = st % 16, tt = t + (pos % 2 ? s16 * 0.18 : 0);
+    if (pos === 0 || pos === 10 || (bar % 2 && pos === 7)) kick(tt, 1.1, 130);
+    if (pos === 4 || pos === 12) { noise(tt, 0.22, 'bandpass', 1700, 0.7, 0.55); synth(tt, 200, 0.1, 'triangle', 2000, 0.2, 0.5); }
+    if (pos % 2 === 0) noise(tt, 0.035, 'highpass', 9000, 0.7, pos % 4 === 0 ? 0.09 : 0.05);
+    if (pos === 0 || pos === 10) sub808(tt, mtof(roots808[bar % 4]), s16 * (pos === 0 ? 9 : 5));
+    if (pos === 0 && bar % 2 === 0) [57, 60, 64, 67].forEach(n => synth(tt, mtof(n), s16 * 12, 'triangle', 1400, 0.035, 0.7, true));
+  }
+
+  // --- ambient: no drums, slow pads, bells and wind
+  const padChords = [[50, 57, 62, 66, 69], [47, 54, 59, 62, 66], [43, 50, 55, 59, 62], [45, 52, 57, 61, 64]];
+  function pad(t, f, dur) {
+    for (const det of [-8, 8]) {
+      const o = actx.createOscillator(), fl = actx.createBiquadFilter(), g = actx.createGain();
+      o.type = 'sawtooth'; o.frequency.value = f; o.detune.value = det; fl.type = 'lowpass'; fl.frequency.value = 900;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.028, t + 1.6); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(fl); fl.connect(g); g.connect(master); g.connect(delay); o.start(t); o.stop(t + dur + 0.05);
+    }
+  }
+  function bell(t, f) {
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = 'sine'; o.frequency.value = f; env(g, t, 0.06, 0.005, 2.4);
+    o.connect(g); g.connect(master); g.connect(delay); o.start(t); o.stop(t + 2.5);
+  }
+  function tickAmbient(t, st) {
+    const bar = Math.floor(st / 16), pos = st % 16, ch = padChords[(bar >> 1) % 4];
+    if (pos === 0 && bar % 2 === 0) ch.forEach((n, i) => pad(t + i * 0.08, mtof(n), s16 * 30));
+    if (pos % 4 === 0 && hash(st * 0.71) > 0.45) bell(t, mtof(ch[Math.floor(hash(st * 1.3) * ch.length)] + 24));
+    if (pos === 0 && bar % 4 === 0) noise(t, 3, 'bandpass', 600 + hash(bar) * 800, 0.5, 0.04);
+  }
+
+  const ticks = { electro: tickElectro, indie: tickIndie, hiphop: tickHiphop, ambient: tickAmbient };
+  const label = () => setSrcLabel(`Demo${style === 'mix' ? ' mix' : ''} · ${DEMO[cur].name} ${DEMO[cur].bpm} BPM`);
+  const t0 = actx.currentTime + 0.08;
+  let step = 0, next = t0, seg = 0;
   const timer = setInterval(() => {
-    while (next < actx.currentTime + 0.15) { tick(next, step); step++; next += s16; }
+    while (next < actx.currentTime + 0.15) {
+      if (style === 'mix') {
+        const el = next - t0, sg = Math.floor(el / SEG);
+        if (sg !== seg) {                                   // next song
+          seg = sg; step = 0; cur = mixOrder[sg % mixOrder.length]; s16 = 60 / DEMO[cur].bpm / 4;
+          delay.delayTime.setValueAtTime((60 / DEMO[cur].bpm) * 0.75, next);
+          master.gain.cancelScheduledValues(next); master.gain.setValueAtTime(LEVEL, next);
+          setTimeout(label, Math.max(0, (next - actx.currentTime) * 1000));
+        }
+        if (el % SEG > SEG - GAP) { next += 0.05; continue; }   // silence between songs
+        if (el % SEG > SEG - GAP - 1.2 && !master.fading) {    // fade the song out
+          master.fading = true; master.gain.setValueAtTime(LEVEL, next); master.gain.linearRampToValueAtTime(0.0001, t0 + (seg + 1) * SEG - GAP);
+          setTimeout(() => { master.fading = false; }, 3000);
+        }
+      }
+      ticks[cur](next, step); step++; next += s16;
+    }
   }, 25);
   stopCurrent = () => {
     clearInterval(timer);
+    master.gain.cancelScheduledValues(actx.currentTime);
     master.gain.setTargetAtTime(0, actx.currentTime, 0.05);
     setTimeout(() => { master.disconnect(); comp.disconnect(); dl.disconnect(); }, 400);
   };
-  setSrcLabel(indie ? 'Demo · indie 96 BPM' : 'Demo · electronic 126 BPM');
+  label();
 }
 
 /* ============================================================= analysis */
@@ -508,7 +585,7 @@ const A = {
   specPeak: new Float32Array(3).fill(0.5), bmax: new Float32Array(3), kickPeak: 0.2, energy: 0,
   beat: 0, onset: 0, lastBeat: 0, lastOnset: 0, bpm: 0, kickHist: [], fluxHist: [], quiet: 0, drop: 0,
   oT: [], oV: [], lastTempo: 0, prevKick: 0, since: 0,
-  hit: 0, hitN: 0, hitBand: 0, hitS: 0,
+  hit: 0, hitN: 0, hitBand: 0, hitS: 0, kickN: 0, onsetN: 0, pulse: 0, raw3: new Float32Array(3), kickTimes: [],
   wavePts: new Float32Array(NPTS), rows: [], rowAcc: 0,
   ph: [0, 0, 0], rot: 0, t: 0,
 };
@@ -572,6 +649,7 @@ function analyse(now, dt) {
   // lows / mids / highs levels
   for (let k = 0; k < 3; k++) {
     const r = bandRaw(BAND_HZ[k][0], BAND_HZ[k][1]);
+    A.raw3[k] = r;
     A.bandPeak[k] = Math.max(r, A.bandPeak[k] * Math.pow(0.5, dt / 6), 0.1);
     let n = Math.min(1.4, Math.pow(r / A.bandPeak[k], 1.6) * S.sens * gain(k));
     if (r < 0.015) n = 0;
@@ -617,7 +695,7 @@ function analyse(now, dt) {
   if (A.since > 3 && now - A.lastTempo > 1) { A.lastTempo = now; estimateTempo(now); }
   A.onset *= Math.pow(0.003, dt);
   if (flux > favg * 1.6 + 0.08 && now - A.lastOnset > 0.12) {
-    A.lastOnset = now; A.onset = Math.max(A.onset, Math.min(1, flux / (favg * 3 + 0.01)));
+    A.lastOnset = now; A.onsetN++; A.onset = Math.max(A.onset, Math.min(1, flux / (favg * 3 + 0.01)));
     fireHit('onset', A.onset, A.band[2] > A.band[1] * 1.1 ? 2 : 1);
   }
 }
@@ -646,10 +724,11 @@ function estimateTempo(now) {
   }
   let best = -1, bestL = 0;
   for (let L = 32; L <= 88; L++) {                 // 187 … 68 BPM
-    const bpm = 6000 / L, prior = Math.exp(-0.5 * (Math.log2(bpm / prof().tempo) / 0.7) ** 2);
+    const bpm = 6000 / L, prior = Math.exp(-0.5 * (Math.log2(bpm / (S.adapt ? 115 : prof().tempo)) / 0.7) ** 2);
     const score = (rr[L] + 0.5 * Math.max(0, rr[2 * L])) * prior;   // a real beat also repeats one bar-half later
     if (score > best) { best = score; bestL = L; }
   }
+  A.pulse = clamp(best > 0 ? rr[bestL] / (r0 / n) / 0.5 : 0, 0, 1);   // how clearly the music pulses
   if (best <= 0 || rr[bestL] / (r0 / n) < 0.08) return;   // no clear pulse
   const a = rr[bestL - 1] || 0, b = rr[bestL], c = rr[bestL + 1] || 0;
   const shift = (a - 2 * b + c) ? clamp(0.5 * (a - c) / (a - 2 * b + c), -0.5, 0.5) : 0;
@@ -666,12 +745,13 @@ function fireHit(kind, strength, band) {
 }
 
 function onBeat(now, strength) {
-  A.lastBeat = now; A.beat = Math.max(A.beat, strength);
+  A.lastBeat = now; A.beat = Math.max(A.beat, strength); A.kickN++;
+  A.kickTimes.push(now); if (A.kickTimes.length > 24) A.kickTimes.shift();
   fireHit('kick', strength, 0);
   if (A.quiet > 3.5) { // the beat came back after a breakdown: a drop
     A.drop = 1;
     if (S.particles && !curMode().noBurst) burst(90, 1.6);
-    if (S.auto) setPalette(R.pal + 1);
+    if (S.adapt) autoOnDrop(); else if (S.dropPal) setPalette(R.pal + 1);
   }
   A.quiet = 0;
   for (let k = 0; k < 3; k++) {  // the kick plucks the wave strings
@@ -2026,6 +2106,155 @@ if (!GENRE_BY_ID[S.genre]) S.genre = 'all';
 R.pal = clamp(S.palBy[S.genre] ?? palDefault(S.genre), 0, PALETTES.length - 1);
 if (!listFor(S.genre).some(m => m.id === S.mode)) S.mode = listFor(S.genre)[0].id;
 
+/* ================================================================== Auto */
+// Auto listens to the song and decides what it sounds like (tempo, how steady the kick is, how busy the
+// hits are, the balance of lows / mids / highs). From that it picks the genre profile, palette and visual,
+// and keeps speed, sensitivity and smoothness suited to the song. A short silence or a lasting tempo
+// change counts as a new song. Touching any control hands control back to you.
+const ENERGY = { waves: 0.8, silk: 0.4, pulse: 0.7, mirror: 0.7, bars: 0.8, halo: 0.9, orbit: 0.6, sphere: 0.8, ridges: 0.5,
+  daydream: 0.3, vinyl: 0.5, cassette: 0.6, rain: 0.3, fireflies: 0.2, murmur: 0.4, marble: 0.3, bloom: 0.5, lava: 0.3, campfire: 0.6, poster: 0.8 };
+const AUTO_POOLS = { electronic: ['Neon', 'Cobalt', 'Toxic', 'Ice', 'Aurora'], hiphop: ['Ember', 'Sunset', 'Lo-fi', 'Cobalt'],
+  rock: ['Sunset', 'Ember', 'Toxic'], indie: ['Film', 'Dusk', 'Lo-fi', 'Forest'], ambient: ['Dusk', 'Ice', 'Forest', 'Cobalt'], pop: ['Toxic', 'Neon', 'Lo-fi', 'Sunset'] };
+const AUTO_SPEED = { electronic: 1.1, hiphop: 0.9, rock: 1.1, indie: 0.85, ambient: 0.55, pop: 1 };
+const AUTO = { genre: '', f: null, scores: {}, recent: [], lastVisual: -99, lastPal: -99, levelAvg: 0.5, sensT: 0, secEn: 0, hitSeen: 0 };
+const near = (x, c, w) => Math.exp(-0.5 * ((x - c) / w) ** 2);
+
+function autoNewSong() {
+  Object.assign(AUTO, { f: { low: 0, mid: 0, high: 0, en: 0, enVar: 0, onRate: 0, kickRate: 0, trans: 0 }, prevEn: 0, songT: 0, quiet: 0, evalT: 0,
+    picked: false, cand: '', candN: 0, bpmSong: 0, bpmOff: 0, breakdown: false, lastKickN: A.kickN, lastOnsetN: A.onsetN });
+  // forget the previous song's tempo and kicks so the first guess isn't coloured by them
+  A.oT.length = 0; A.oV.length = 0; A.since = 0; A.bpm = 0; A.pulse = 0; A.kickTimes.length = 0;
+  if (S.adapt) syncAutoUI();
+}
+function autoStep(dt) {
+  if (!AUTO.f) autoNewSong();
+  const f = AUTO.f, raw = A.raw3, en = (raw[0] + raw[1] + raw[2]) / 3;
+  if (en < 0.02) { AUTO.quiet += dt; AUTO.lastKickN = A.kickN; AUTO.lastOnsetN = A.onsetN; return; }
+  if (AUTO.quiet > 1.5 && AUTO.songT > 5) { AUTO.songs = (AUTO.songs || 0) + 1; autoNewSong(); }   // a gap between songs
+  AUTO.quiet = 0;
+  AUTO.songT += dt;
+  const k = Math.max(dt / 10, dt / AUTO.songT);                     // running mean at first, then a ~10 s window
+  const kicks = (A.kickN - AUTO.lastKickN) / dt, ons = (A.onsetN - AUTO.lastOnsetN) / dt, sum = raw[0] + raw[1] + raw[2];
+  AUTO.lastKickN = A.kickN; AUTO.lastOnsetN = A.onsetN;
+  f.low += (raw[0] / sum - f.low) * k; f.mid += (raw[1] / sum - f.mid) * k; f.high += (raw[2] / sum - f.high) * k;
+  f.enVar += ((en - f.en) ** 2 - f.enVar) * k; f.en += (en - f.en) * k;
+  f.onRate += (ons - f.onRate) * k; f.kickRate += (kicks - f.kickRate) * k;
+  f.trans += (Math.abs(en - AUTO.prevEn) / Math.max(en, 0.05) - f.trans) * k; AUTO.prevEn = en;   // how punchy
+  AUTO.secEn += (en - AUTO.secEn) * Math.min(1, dt / 2);
+  if (A.bpm) {                                                       // a tempo change that sticks = a new song (DJ mixes)
+    if (!AUTO.bpmSong && AUTO.songT > 10) AUTO.bpmSong = A.bpm;
+    if (AUTO.bpmSong) {
+      AUTO.bpmOff = Math.abs(A.bpm - AUTO.bpmSong) / AUTO.bpmSong > 0.06 ? AUTO.bpmOff + dt : 0;
+      if (AUTO.bpmOff > 8) { AUTO.songs = (AUTO.songs || 0) + 1; autoNewSong(); return; }
+    }
+  }
+  AUTO.evalT += dt;
+  if (AUTO.songT > 5 && AUTO.evalT > 1 && (A.bpm || AUTO.songT > 10)) { AUTO.evalT = 0; autoClassify(); }   // wait for a fresh tempo
+  if (!AUTO.genre) return;
+
+  // parameters glide towards values that suit the song
+  const g = Math.min(1, dt / 3), bpm = A.bpm || 100, enN = clamp((f.en - 0.08) / 0.2, 0, 1);
+  const breakdown = AUTO.songT > 12 && AUTO.secEn < f.en * 0.72;
+  let sp = Math.pow(clamp(bpm / 120, 0.6, 1.5), 0.8) * (0.7 + 0.6 * enN) * AUTO_SPEED[AUTO.genre];
+  if (breakdown) sp *= 0.75;
+  if (A.drop > 0.3) sp *= 1.15;
+  S.speed += (clamp(sp, 0.3, 2.2) - S.speed) * g;
+  S.smooth += (clamp(0.5 + (2.5 - f.onRate) * 0.05, 0.3, 0.75) - S.smooth) * g;
+  for (let b = 0; b < 3; b++) S.gains[b] += (1 - S.gains[b]) * g;
+  AUTO.levelAvg += ((A.band[0] + A.band[1] + A.band[2]) / 3 - AUTO.levelAvg) * Math.min(1, dt / 4);
+  if ((AUTO.sensT += dt) > 2) {                                     // keep the visuals using ~60% of their range
+    AUTO.sensT = 0;
+    S.sens = clamp(S.sens * Math.pow((AUTO.genre === 'ambient' ? 0.45 : 0.6) / Math.max(AUTO.levelAvg, 0.05), 0.25), 0.5, 2);
+  }
+  // new visual at musical moments: a breakdown, or every ~75 s on a hit
+  const since = R.now - AUTO.lastVisual, hit = A.hitN !== AUTO.hitSeen;
+  AUTO.hitSeen = A.hitN;
+  if (breakdown && !AUTO.breakdown && since > 20) autoPickVisual(0.25);
+  else if (since > 75 && hit) autoPickVisual();
+  AUTO.breakdown = breakdown;
+}
+function autoFeatures() {
+  const f = AUTO.f, bpm = A.bpm || 0;
+  // steadiness: share of recent kick gaps that land on one or two whole beats (four-on-the-floor ≈ 1)
+  let steady = 0, n = 0;
+  if (bpm) {
+    const per = 60 / bpm, kt = A.kickTimes.filter(t => R.now - t < 12);
+    for (let i = 1; i < kt.length; i++) { const r = (kt[i] - kt[i - 1]) / per, m = Math.round(r); n++; if (m >= 1 && m <= 2 && Math.abs(r - m) < 0.1) steady++; }
+  }
+  return {
+    bpm, onRate: f.onRate,
+    steady: n >= 4 ? steady / n : 0,                       // four-on-the-floor kick
+    punch: clamp(f.trans / 0.12, 0, 1.3),                  // drums and transients (ambient ≈ 0)
+    lowN: clamp((f.low - 0.7) / 0.15, 0, 1),               // bass-heavy mix (808s)
+    midN: clamp((f.mid - 0.12) / 0.2, 0, 1),               // vocals / guitars forward
+  };
+}
+function autoClassify() {
+  const x = autoFeatures(), bpm = x.bpm;
+  const sc = AUTO.scores = {
+    electronic: 1.6 * x.steady + 0.8 * near(bpm, 126, 18) + 0.4 * x.lowN + 0.3 * x.punch,
+    hiphop:     (1.2 * near(bpm, 90, 10) + 1.2 * x.lowN + 0.8 * (1 - x.midN) + 0.5 * x.punch + 0.3 * near(x.steady, 0.3, 0.3)) * (0.5 + 0.5 * x.lowN),
+    rock:       (0.9 * x.midN + 0.8 * x.punch + 0.6 * near(x.onRate, 5, 2) + 0.5 * near(bpm, 135, 22) + 0.4 * near(x.steady, 0.4, 0.3)) * clamp(0.3 + x.punch, 0.3, 1),
+    indie:      (1.2 * x.midN + 0.7 * near(bpm, 105, 15) + 0.6 * near(x.onRate, 3.5, 1.5) + 0.5 * near(x.punch, 0.75, 0.35) + 0.3 * near(x.steady, 0.2, 0.3)) * clamp(0.4 + x.punch, 0.4, 1),
+    ambient:    (2.6 * near(x.punch, 0, 0.3) + 0.6 * (1 - x.steady) + 0.4 * near(bpm || 75, 75, 25)) * clamp(1.3 - x.punch, 0.2, 1),
+    pop:        0.8 * near(bpm, 115, 12) + 0.6 * near(x.steady, 0.7, 0.3) + 0.5 * near(x.onRate, 3, 1.5) + 0.5 * x.midN + 0.3 * x.punch,
+  };
+  const best = Object.keys(sc).reduce((a, b) => (sc[a] >= sc[b] ? a : b));
+  if (!AUTO.picked) {                       // new song: decide after two agreeing reads
+    if (AUTO.cand === best) AUTO.candN++; else { AUTO.cand = best; AUTO.candN = 1; }
+    if (AUTO.candN >= 2) { AUTO.picked = true; autoSetGenre(best, true); }
+    syncAutoUI();
+    return;
+  }
+  if (best !== AUTO.genre && sc[best] > (sc[AUTO.genre] || 0) + 0.2) {   // change of mind mid-song needs to stick
+    if (AUTO.cand === best) AUTO.candN++; else { AUTO.cand = best; AUTO.candN = 1; }
+    if (AUTO.candN >= 6) autoSetGenre(best, false);
+  } else { AUTO.cand = ''; AUTO.candN = 0; }
+}
+function autoSetGenre(id, fresh) {
+  const changed = id !== S.genre;
+  AUTO.genre = id;
+  if (changed) { S.genre = id; renderChips(); }
+  if (changed || fresh) { autoPickPalette(); autoPickVisual(); }
+  syncAutoUI(); save();
+}
+function autoPickVisual(target) {
+  const list = listFor(AUTO.genre || S.genre);
+  const en = target ?? clamp((AUTO.secEn - 0.08) / 0.2, 0, 1);
+  const ws = list.map(m => near(ENERGY[m.id] ?? 0.5, en, 0.3) * (m.id === S.mode ? 0.02 : 1) * (AUTO.recent.includes(m.id) ? 0.3 : 1) + 1e-3);
+  let r = Math.random() * ws.reduce((a, b) => a + b, 0), i = 0;
+  while ((r -= ws[i]) > 0 && i < ws.length - 1) i++;
+  S.mode = list[i].id;
+  AUTO.recent = [S.mode, ...AUTO.recent].slice(0, 4);
+  AUTO.lastVisual = R.now; R.particles.length = 0;
+  applyUI(); save();
+}
+function autoPickPalette() {
+  const pool = (AUTO_POOLS[AUTO.genre] || []).map(n => PALETTES.findIndex(p => p.name === n)).filter(i => i >= 0);
+  const opts = pool.filter(i => i !== R.pal);
+  if (opts.length) R.pal = opts[(Math.random() * opts.length) | 0];
+  AUTO.lastPal = R.now;
+  applyUI();
+}
+function autoOnDrop() {               // the drop lands: go big
+  if (!AUTO.picked) return;
+  if (R.now - AUTO.lastVisual > 12) autoPickVisual(0.9);
+  if (R.now - AUTO.lastPal > 30) autoPickPalette();
+}
+function autoLabel() {
+  if (!S.adapt) return '';
+  if (!R.running) return 'Auto: waiting for music';
+  if (!AUTO.picked || !AUTO.genre) return 'Auto: listening…';
+  return `Auto: sounds like ${GENRE_BY_ID[AUTO.genre].name}`;
+}
+function syncAutoUI() {               // move the sliders as Auto turns them
+  $('#sens').value = S.sens; $('output[for=sens]').textContent = S.sens.toFixed(2) + '×';
+  $('#speed').value = S.speed; $('output[for=speed]').textContent = S.speed === 0 ? 'still' : S.speed.toFixed(2) + '×';
+  for (let k = 0; k < 3; k++) { $('#g' + k).value = S.gains[k]; $(`output[for=g${k}]`).textContent = Math.round(S.gains[k] * 100) + '%'; }
+  $('#smooth').value = S.smooth; $('output[for=smooth]').textContent = Math.round(S.smooth * 100) + '%';
+  const info = $('#autoInfo'); info.hidden = !S.adapt; info.textContent = autoLabel().replace('Auto: ', '');
+}
+
 /* ================================================================= loop */
 let lastT = performance.now(), frameNo = 0, lastHitN = 0;
 const lgBars = $$('#legend u');
@@ -2040,8 +2269,9 @@ function frame(nowMs) {
   A.t += dt * sp;
   stepField(dt * clamp(sp, 0.2, 3));
 
+  if (S.adapt && R.running) autoStep(dt);
   // optional: move to the next visual in the genre every ~30 s, on a hit
-  if (S.cycle && R.running) {
+  if (S.cycle && R.running && !S.adapt) {
     R.cycleT = (R.cycleT || 0) + dt;
     if (R.cycleT > 30 && A.hitN !== lastHitN) { R.cycleT = 0; stepMode(1); }
   }
@@ -2059,7 +2289,7 @@ function frame(nowMs) {
 
   if (++frameNo % 3 === 0) {
     lgBars.forEach((u, k) => { u.style.width = Math.min(100, A.band[k] / 1.1 * 100) + '%'; });
-    if (frameNo % 12 === 0) $('#bpm').textContent = A.bpm ? `${Math.round(A.bpm)} BPM` : '— BPM';
+    if (frameNo % 12 === 0) { $('#bpm').textContent = A.bpm ? `${Math.round(A.bpm)} BPM` : '— BPM'; if (S.adapt) syncAutoUI(); }
   }
   if (R.hud && R.running && performance.now() - R.lastMove > 3000 && !$('#hud').matches(':hover') && $('#panel').hidden) hideHud();
   requestAnimationFrame(frame);
@@ -2078,15 +2308,51 @@ function backToSplash(msg) {
 
 function renderChips() {
   const g = GENRES.map(x => `<button role="tab" data-genre="${x.id}" title="${x.note}">${x.name}</button>`).join('');
-  $('#genres').innerHTML = g; $('#splashGenres').innerHTML = g;
+  $('#genres').innerHTML = g;
+  $('#splashGenres').innerHTML = `<button id="splashAuto" type="button" title="Let Pulsewave work out the genre from the music and adapt as songs change">Auto-detect</button>${g}`;
   const list = listFor(S.genre);
   $('#modes').innerHTML = list.map((m, i) => `<button role="tab" data-mode="${m.id}" title="${m.tip}${i < 10 ? ` (${(i + 1) % 10})` : ''}">${m.name}</button>`).join('');
 }
 function centreChip(container, btn) {
   if (btn) container.scrollLeft = btn.offsetLeft - container.clientWidth / 2 + btn.offsetWidth / 2;
 }
+// Any manual change while Auto is on hands control back to you.
+function takeControl() {
+  if (!S.adapt) return;
+  S.adapt = false; applyUI(); save();
+  toast('Auto is off: you took over. Press Auto (A) to hand it back.');
+}
+let toastTimer = 0;
+function toast(msg, undo) {
+  const t = $('#toast'), b = t.querySelector('button');
+  t.querySelector('span').textContent = msg;
+  b.hidden = !undo; b.onclick = undo ? () => { undo(); t.hidden = true; } : null;
+  t.hidden = false; clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.hidden = true; }, undo ? 7000 : 3500);
+}
+function toggleAdapt() {
+  S.adapt = !S.adapt;
+  if (S.adapt) { AUTO.genre = ''; autoNewSong(); toast(R.running ? 'Auto is on: listening to the song…' : 'Auto is on. It starts listening when the music does.'); }
+  else toast('Auto is off. Your settings stay where Auto left them.');
+  applyUI(); save();
+}
+// Reset: every setting back to its default (sliders, switches, this genre's palette). Auto turns off. Undo is offered.
+function resetAll() {
+  const snap = JSON.stringify({ S, pal: R.pal });
+  const keep = { genre: S.genre, mode: S.mode, modeBy: S.modeBy, text: S.text, palBy: { ...S.palBy } };
+  delete keep.palBy[S.genre];
+  Object.assign(S, JSON.parse(JSON.stringify(DEFAULTS)), keep);
+  R.pal = palDefault(S.genre);
+  renderChips(); applyUI(); save();
+  toast('Settings reset to defaults.', () => {
+    const o = JSON.parse(snap); Object.assign(S, o.S); R.pal = o.pal;
+    if (S.adapt) autoNewSong();
+    renderChips(); applyUI(); save();
+  });
+}
 function setGenre(id) {
   if (!GENRE_BY_ID[id]) return;
+  takeControl();
   S.genre = id;
   R.pal = clamp(S.palBy[id] ?? palDefault(id), 0, PALETTES.length - 1);
   const list = listFor(id);
@@ -2097,6 +2363,7 @@ function setGenre(id) {
 }
 function setMode(id) {
   if (!MODE_BY_ID[id]) return;
+  takeControl();
   S.mode = id; S.modeBy[S.genre] = id;
   R.particles.length = 0; R.cycleT = 0;
   applyUI(); save();
@@ -2105,9 +2372,9 @@ function stepMode(dir) {
   const list = listFor(S.genre), i = list.findIndex(m => m.id === S.mode);
   setMode(list[(i + dir + list.length) % list.length].id);
 }
-function setPalette(i) { R.pal = (i + PALETTES.length) % PALETTES.length; S.palBy[S.genre] = R.pal; applyUI(); save(); }
-function setSens(v) { S.sens = clamp(+v, 0.3, 3); applyUI(); save(); }
-function setSpeed(v) { S.speed = clamp(Math.round(v * 20) / 20, 0, 3); applyUI(); save(); }
+function setPalette(i) { takeControl(); R.pal = (i + PALETTES.length) % PALETTES.length; S.palBy[S.genre] = R.pal; applyUI(); save(); }
+function setSens(v) { takeControl(); S.sens = clamp(+v, 0.3, 3); applyUI(); save(); }
+function setSpeed(v) { takeControl(); S.speed = clamp(Math.round(v * 20) / 20, 0, 3); applyUI(); save(); }
 function toggleKey(k) { S[k] = !S[k]; applyUI(); save(); }
 
 function applyUI() {
@@ -2115,7 +2382,8 @@ function applyUI() {
   root.setProperty('--low', pal.low); root.setProperty('--mid', pal.mid); root.setProperty('--high', pal.high);
   document.body.style.background = pal.bg;
   $('#palBtn').textContent = pal.name;
-  $$('[data-genre]').forEach(b => { const on = b.dataset.genre === S.genre; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+  $$('[data-genre]').forEach(b => { const on = b.dataset.genre === S.genre && !(S.adapt && b.closest('#splashGenres')); b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+  $('#splashAuto')?.classList.toggle('on', S.adapt);
   $$('#modes button').forEach(b => { const on = b.dataset.mode === S.mode; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
   centreChip($('#modes'), $(`#modes button[data-mode="${S.mode}"]`));
   $('#sens').value = S.sens; $('output[for=sens]').textContent = S.sens.toFixed(2) + '×';
@@ -2125,7 +2393,9 @@ function applyUI() {
   $$('#panel .toggle').forEach(b => b.classList.toggle('on', !!S[b.dataset.key]));
   $('#legend').classList.toggle('off', !S.legend);
   $('#setBtn').classList.toggle('on', !$('#panel').hidden);
-  $('#gnote').textContent = `${genre().name}: ${genre().note}`;
+  $('#gnote').textContent = S.adapt ? `${autoLabel()}. It sets the genre, visual, palette, speed and sensitivity; touch any of them to take over.` : `${genre().name}: ${genre().note}`;
+  $('#adaptBtn').classList.toggle('on', S.adapt); $('#adaptBtn').setAttribute('aria-pressed', S.adapt);
+  syncAutoUI();
   if (document.activeElement !== $('#txt')) $('#txt').value = S.text;
 }
 function togglePanel(force) { const p = $('#panel'); p.hidden = force === undefined ? !p.hidden : !force; applyUI(); wake(); }
@@ -2140,19 +2410,21 @@ function togglePlay() {
 renderChips();
 $$('.sources button[data-src]').forEach(b => b.addEventListener('click', () => startSource(b.dataset.src, null, b.dataset.style)));
 $('#file').addEventListener('change', e => { if (e.target.files[0]) startSource('file', e.target.files[0]); e.target.value = ''; });
-for (const id of ['#genres', '#splashGenres']) $(id).addEventListener('click', e => { const b = e.target.closest('button[data-genre]'); if (b) { setGenre(b.dataset.genre); wake(); } });
+for (const id of ['#genres', '#splashGenres']) $(id).addEventListener('click', e => {
+  if (e.target.closest('#splashAuto')) { if (!S.adapt) toggleAdapt(); return; }
+  const b = e.target.closest('button[data-genre]'); if (b) { setGenre(b.dataset.genre); wake(); }
+});
 $('#modes').addEventListener('click', e => { const b = e.target.closest('button[data-mode]'); if (b) setMode(b.dataset.mode); });
 $('#palBtn').addEventListener('click', () => setPalette(R.pal + 1));
 $('#sens').addEventListener('input', e => setSens(e.target.value));
 $('#speed').addEventListener('input', e => setSpeed(+e.target.value));
-for (let k = 0; k < 3; k++) $('#g' + k).addEventListener('input', e => { S.gains[k] = +e.target.value; applyUI(); save(); });
-$('#smooth').addEventListener('input', e => { S.smooth = +e.target.value; applyUI(); save(); });
+for (let k = 0; k < 3; k++) $('#g' + k).addEventListener('input', e => { takeControl(); S.gains[k] = +e.target.value; applyUI(); save(); });
+$('#smooth').addEventListener('input', e => { takeControl(); S.smooth = +e.target.value; applyUI(); save(); });
 $('#txt').addEventListener('input', e => { S.text = e.target.value.slice(0, 24); save(); });
 $$('#panel .toggle').forEach(b => b.addEventListener('click', () => toggleKey(b.dataset.key)));
-$('#resetBtn').addEventListener('click', () => {
-  const keep = { genre: S.genre, mode: S.mode, palBy: S.palBy, modeBy: S.modeBy, text: S.text };
-  Object.assign(S, JSON.parse(JSON.stringify(DEFAULTS)), keep); applyUI(); save();
-});
+$('#resetBtn').addEventListener('click', resetAll);
+$('#resetMain').addEventListener('click', () => { resetAll(); wake(); });
+$('#adaptBtn').addEventListener('click', () => { toggleAdapt(); wake(); });
 $('#setBtn').addEventListener('click', () => togglePanel());
 $('#fsBtn').addEventListener('click', fullscreen);
 $('#srcBtn').addEventListener('click', () => backToSplash());
@@ -2182,7 +2454,7 @@ addEventListener('keydown', e => {
   else if (k === '[') setSpeed(S.speed - 0.1);
   else if (k === 'f') fullscreen();
   else if (k === 'b') toggleKey('flash');
-  else if (k === 'a') toggleKey('auto');
+  else if (k === 'a') toggleAdapt();
   else if (k === 't') toggleKey('trails');
   else if (k === 'l') toggleKey('legend');
   else if (k === 'v') toggleKey('cycle');
@@ -2216,7 +2488,7 @@ applyUI();
 requestAnimationFrame(frame);
 
 // test hook (read-only snapshot of the analysis)
-window.__pulsewave = { A, S, R, MODES, GENRES, listFor, setMode, setGenre, setPalette, setSpeed, setSens, backToSplash };
+window.__pulsewave = { A, S, R, AUTO, MODES, GENRES, listFor, setMode, setGenre, setPalette, setSpeed, setSens, backToSplash, toggleAdapt, resetAll, autoFeatures };
 }
 </script>
 </body>

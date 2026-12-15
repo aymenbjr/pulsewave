@@ -20,7 +20,7 @@ You can also double-click `index.html`. Tab capture and microphone access are mo
 | **Capture tab / system audio** | Spotify Web, YouTube, SoundCloud and other sites in a Chrome/Edge tab. Keep "Share tab audio" on. On Windows, choose *Entire screen* and turn on *Share system audio* to capture desktop apps. |
 | **Microphone / line-in** | Speakers in the room, or a loopback device (BlackHole on macOS, VB-Cable on Windows) to capture desktop apps. |
 | **Audio file** | Click to open a file, or drag one onto the page. |
-| **Demo** | Two built-in generative tracks: electronic (126 BPM, with a breakdown and a drop) and indie (96 BPM, strummed guitars and live-style drums). Needs no setup. |
+| **Demo** | Built-in generative tracks: electronic (126 BPM, with a breakdown and a drop), indie (96 BPM, strummed guitars), hip-hop (90 BPM, 808s, swung hats) and ambient (pads and bells). **Mix of all 4** plays them in turn, 40 s each. Needs no setup. |
 
 ## On iPhone
 
@@ -31,6 +31,31 @@ iOS doesn't let any web page, or any ordinary app, record what another app such 
 - **Files.** Open tracks or DJ mixes from the Files app. These play even when the silent switch is on (Safari 16.4+).
 
 The iPhone needs the page served over **https** before it allows the microphone. Host the folder on GitHub Pages, Netlify or Cloudflare Pages, or anywhere else with https. Opening it from your computer's local network over plain http only gives you files and the demo. Tap Share → *Add to Home Screen* to run it fullscreen. The screen stays awake while it runs.
+
+## Auto
+
+Press **Auto** in the controls (or `A`, or **Auto-detect** on the start screen) and Pulsewave runs itself. It works out what kind of music is playing from:
+
+- the tempo;
+- whether the kick lands on every beat (four-on-the-floor);
+- how punchy the sound is;
+- how busy the snares and strums are;
+- the balance of lows and mids.
+
+It then:
+
+- **picks the genre profile** (shown as "sounds like Electronic", for example) and a palette that suits it;
+- **picks a visual** to match the energy of the moment. It moves to a calm visual in a breakdown, a big one when a drop lands, and something new roughly every 75 seconds, always on a beat;
+- **keeps speed, sensitivity and smoothness suited to the song**: faster and more energetic songs move faster, the sensitivity keeps the visuals using about 60% of their range, and busy songs respond more crisply;
+- **notices when the song changes**, after a short silence or a tempo change that lasts, and starts listening again.
+
+The sliders move by themselves so you can see what Auto is doing. Change any setting yourself (genre, visual, palette or a slider) and Auto hands control back to you. Press Auto again to return it.
+
+The guess is based on the sound, not on track information. On the built-in demos it identifies electronic, hip-hop, indie and ambient correctly. **Mix of all 4** plays them one after another so you can watch Auto follow along.
+
+## Reset
+
+**Reset** (in the controls, and **Reset all** in Tuning) puts sensitivity, speed, the band sliders, smoothness, the switches and the current genre's palette back to their defaults, and turns Auto off. An **Undo** button appears for a few seconds in case you didn't mean it. Your genre, visual and poster text stay as they are.
 
 ## Genres
 
@@ -95,17 +120,18 @@ Several indie visuals also appear under other genres: Vinyl, Cassette, Rain and 
   - separate sensitivity for **Lows**, **Mids** and **Highs**;
   - **smoothness**, which sets how quickly the visuals fall back after a hit;
   - the text used by the poster, cassette and record label;
-  - switches for beat flashes, a new palette on every drop, trails, particles, the band legend and **Auto-change visual** (moves to the next visual in the genre every ~30 s, on a beat).
+  - switches for beat flashes, a new palette on every drop (when Auto is off), trails, particles, the band legend and **Auto-change visual** (moves to the next visual in the genre every ~30 s, on a beat).
 - Your settings are saved in the browser.
 
 | Key | Action |
 | --- | --- |
+| `A` | Auto on/off |
 | `C` / `Shift+C` | Next / previous genre |
 | `1`–`9`, `0` / `N`, `,` | Pick a visual in the genre / next, previous |
 | `P` / `←` `→` | Palette (Neon, Aurora, Cobalt, Ember, Sunset, Ice, Toxic, Film, Dusk, Lo-fi, Forest) |
 | `V` | Auto-change visual |
 | `L` | Show or hide the band legend |
-| `B` / `A` / `T` | Beat flashes / new palette on drops / trails |
+| `B` / `T` | Beat flashes / trails |
 | `F` | Fullscreen |
 | `H` | Hide the controls |
 | `Space` | Play or pause (file source) |
