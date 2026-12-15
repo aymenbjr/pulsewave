@@ -1,15 +1,17 @@
 # Pulsewave
 
-An interactive music visualizer that runs in the browser. Twenty visuals in genre categories (Electronic, Indie, Hip-hop, Rock, Ambient, Pop) react to whatever you're playing. Lows, mids and highs each get their own colour. Each genre changes how the visuals react: Electronic locks onto the kick, Indie follows vocals, guitars and snare.
+An interactive music visualizer that runs in the browser. Twenty-three visuals in genre categories (Electronic, Techno, Indie, Hip-hop, Rock, Ambient, Pop) react to whatever you're playing. It shows the song with its cover and lyrics, takes its colours from the album art, can follow the weather, and has a study mode with a clock, timer and stopwatch. Lows, mids and highs each get their own colour. Each genre changes how the visuals react: Electronic locks onto the kick, Indie follows vocals, guitars and snare.
 
 ## Run it
 
 It's a single file with no dependencies and no build step.
 
 ```bash
-python3 -m http.server 8000
-# then open http://localhost:8000 in Chrome or Edge
+python3 -m http.server 8000 --bind 127.0.0.1
+# then open http://127.0.0.1:8000 in Chrome or Edge
 ```
+
+Use `127.0.0.1` rather than `localhost` if you want to connect Spotify, because Spotify doesn't accept `localhost` addresses.
 
 You can also double-click `index.html`. Tab capture and microphone access are most reliable from `localhost` or `https`.
 
@@ -20,7 +22,7 @@ You can also double-click `index.html`. Tab capture and microphone access are mo
 | **Capture tab / system audio** | Spotify Web, YouTube, SoundCloud and other sites in a Chrome/Edge tab. Keep "Share tab audio" on. On Windows, choose *Entire screen* and turn on *Share system audio* to capture desktop apps. |
 | **Microphone / line-in** | Speakers in the room, or a loopback device (BlackHole on macOS, VB-Cable on Windows) to capture desktop apps. |
 | **Audio file** | Click to open a file, or drag one onto the page. |
-| **Demo** | Built-in generative tracks: electronic (126 BPM, with a breakdown and a drop), indie (96 BPM, strummed guitars), hip-hop (90 BPM, 808s, swung hats) and ambient (pads and bells). **Mix of all 4** plays them in turn, 40 s each. Needs no setup. |
+| **Demo** | Built-in generative tracks with their own generated covers: electronic (126 BPM, with a breakdown and a drop), techno (132 BPM), indie (96 BPM, strummed guitars), hip-hop (90 BPM, 808s, swung hats) and ambient (pads and bells). **Mix of all 5** plays them in turn, 40 s each. Needs no setup. |
 
 ## On iPhone
 
@@ -28,9 +30,46 @@ iOS doesn't let any web page, or any ordinary app, record what another app such 
 
 - **Listen with the iPhone mic.** Play the music on a speaker, TV or laptop and keep the phone nearby. Bass-heavy electronic music works great. Playing from the iPhone's own speaker also works, but iOS may turn playback down while the mic is on. Headphones won't work.
 - **Real output capture via a computer.** Turn on *AirPlay Receiver* on a Mac (System Settings → General → AirDrop & Handoff), AirPlay the iPhone's audio to it, then open Pulsewave on the Mac in Chrome and use *Capture tab / system audio* → *Entire screen* with system audio. Desktop Chrome on Windows can capture system audio the same way, but Windows needs extra software to receive AirPlay.
+- **Song info on iPhone.** Connect Spotify (served over https) and the iPhone shows the song, cover, lyrics and playback controls while the mic listens.
 - **Files.** Open tracks or DJ mixes from the Files app. These play even when the silent switch is on (Safari 16.4+).
 
 The iPhone needs the page served over **https** before it allows the microphone. Host the folder on GitHub Pages, Netlify or Cloudflare Pages, or anywhere else with https. Opening it from your computer's local network over plain http only gives you files and the demo. Tap Share → *Add to Home Screen* to run it fullscreen. The screen stays awake while it runs.
+
+## Now playing, cover colours and lyrics
+
+- **Your own files:** Pulsewave reads the title, artist, album and cover art from MP3 (ID3), FLAC and M4A files. Pick several files, or drop them in, to get a playlist with previous and next.
+- **Spotify (desktop or phone):** Tuning → **Spotify…** (or **Connect Spotify** on the start screen). It shows the song and cover, and you can play, pause, skip, seek and set the volume from Pulsewave. Spotify only allows playback control on Premium accounts. Spotify requires everyone to register a free developer app first:
+  1. At [developer.spotify.com/dashboard](https://developer.spotify.com/dashboard), create an app and tick *Web API*.
+  2. Add the Redirect URI that Pulsewave shows you, for example `http://127.0.0.1:8000/`.
+  3. Paste the app's Client ID into Pulsewave and press Connect.
+
+  Sign-in uses Spotify's PKCE flow straight from the page. There's no server, and the token stays in your browser. Spotify gives Pulsewave track information but no audio, so keep capturing the sound with **Capture tab / system audio** or the mic.
+- **Cover colours (the default):** the visuals take a calm palette from the album art, built from its main hue with neighbouring hues kept close together, and fade gently to the new colours when the song changes. `P` cycles through *Cover colours → Weather colours → the fixed palettes*.
+- **Lyrics:** synced lyrics come from [LRCLIB](https://lrclib.net), a free, open lyrics database, when it has the song. The current line is shown large and the next line smaller.
+
+## Weather and time of day
+
+Press **Weather** (`W`) and Pulsewave looks up the weather for your location, or for a city you type in Tuning, using [Open-Meteo](https://open-meteo.com), which needs no account. The town name comes from OpenStreetMap. Colours follow the sky (clear, cloudy, rain, snow, fog, storm) and the time of day (dawn, daytime, golden hour, dusk, night). It also picks a visual to match: Rain when it rains, Aurora or Fireflies on a clear night, Daydream at golden hour. With Auto on, those visuals are favoured, and rain or fog slows the motion a little. A small chip shows the temperature and the conditions.
+
+## Study mode
+
+Press **Study** (`U`). The visuals calm down and slow behind a study desk:
+
+- a big **clock** (24-hour or 12-hour, with or without seconds) and the date;
+- the **weather**, with an editable city or "Locate me";
+- a **timer** with an editable name, presets (5, 15, 25 or 50 minutes) or any length you type, start, pause and reset, and a soft chime when it ends;
+- a **stopwatch** with laps;
+- a line for what you're working on.
+
+Every part can be switched on or off, and everything is remembered.
+
+## Player and volume
+
+The controls have previous, play/pause, next and a volume slider. `Space` plays or pauses, `M` mutes, and `+` / `−` change the volume. They control your file playlist, the demos, or Spotify. The analyser listens before the volume control, so the visuals don't change when you turn it down. Click the progress bar on the song card to seek.
+
+## Show and hide
+
+Everything on top of the visuals can be hidden, either with its own × (hover over it) or from **Show**: the band legend (`L`), band labels inside visuals (`K`, off by default), the song card (`I`), lyrics (`Y`) and the weather chip.
 
 ## Auto
 
@@ -51,7 +90,7 @@ It then:
 
 The sliders move by themselves so you can see what Auto is doing. Change any setting yourself (genre, visual, palette or a slider) and Auto hands control back to you. Press Auto again to return it.
 
-The guess is based on the sound, not on track information. On the built-in demos it identifies electronic, hip-hop, indie and ambient correctly. **Mix of all 4** plays them one after another so you can watch Auto follow along.
+The guess is based on the sound, not on track information. On the built-in demos it identifies electronic, techno, hip-hop, indie and ambient correctly. **Mix of all 5** plays them one after another so you can watch Auto follow along.
 
 ## Reset
 
@@ -65,6 +104,7 @@ Pick what you're listening to on the start screen, or in the top row of the cont
 | --- | --- | --- |
 | **All** | Both the kick and the snare / vocals | Neon |
 | **Electronic** | The kick, with a fast and punchy response | Neon |
+| **Techno** | A driving four-on-the-floor kick, dark and hypnotic | Mono |
 | **Indie** | Vocals, guitars and snare, with a gentle response | Film |
 | **Hip-hop** | The 808s and the kick, snappy | Ember |
 | **Rock** | Drums and guitars, with punchy mids | Sunset |
@@ -95,6 +135,16 @@ Every visual colours the **lows** (20–250 Hz), **mids** (250 Hz–4 kHz) and *
 
 Set the text used by Riso poster, Cassette and Vinyl in **Tuning → Poster / tape text**.
 
+### For Silk and Ridges fans
+
+| Visual | What it does |
+| --- | --- |
+| **Flyover** | Fly low over a wireframe landscape made of the music. New sound appears on the horizon and rolls towards you, with the lows in the valley and the highs on the slopes. |
+| **Contours** | A topographic map drawn with fine lines. The lows raise a hill in the centre, the mids send rings outward and the highs add texture. |
+| **Aurora** | Soft curtains of light, one per band, with lows low and wide and highs high and thin. |
+
+Ridges now reaches much further back and stays centred.
+
 ### Electronic and the rest
 
 | Visual | How it shows the bands | Genres |
@@ -107,7 +157,7 @@ Set the text used by Riso poster, Cassette and Vinyl in **Tuning → Poster / ta
 | **Halo** | Radial bars around a dark disc: lows at the top, highs at the bottom. | Electronic, Hip-hop, Pop |
 | **Orbit** | Circular strings that pulse on the kick. | Electronic, Ambient |
 | **Sphere** | A rotating spiky globe: lows on the equator, highs at the poles. | Electronic, Pop |
-| **Ridges** | A scrolling 3D landscape of the spectrum. | Electronic, Ambient |
+| **Ridges** | A scrolling 3D landscape of the spectrum, reaching far back. | Electronic, Techno, Ambient |
 
 Several indie visuals also appear under other genres: Vinyl, Cassette, Rain and Lava lamp suit lo-fi hip-hop, Campfire and the poster suit rock, and most of them suit ambient.
 
@@ -125,18 +175,20 @@ Several indie visuals also appear under other genres: Vinyl, Cassette, Rain and 
 
 | Key | Action |
 | --- | --- |
+| `Space` / `M` / `+` `−` | Play or pause / mute / volume |
 | `A` | Auto on/off |
+| `W` / `U` | Weather / Study mode |
+| `K` / `I` / `Y` | Band labels / song card / lyrics |
 | `C` / `Shift+C` | Next / previous genre |
 | `1`–`9`, `0` / `N`, `,` | Pick a visual in the genre / next, previous |
-| `P` / `←` `→` | Palette (Neon, Aurora, Cobalt, Ember, Sunset, Ice, Toxic, Film, Dusk, Lo-fi, Forest) |
+| `P` / `←` `→` | Colours: cover, weather, or a palette (Neon, Aurora, Cobalt, Ember, Sunset, Ice, Toxic, Film, Dusk, Lo-fi, Forest, Mono, Acid) |
 | `V` | Auto-change visual |
 | `L` | Show or hide the band legend |
 | `B` / `T` | Beat flashes / trails |
 | `F` | Fullscreen |
 | `H` | Hide the controls |
-| `Space` | Play or pause (file source) |
 | `S` | Back to source selection |
 
 BPM is estimated by autocorrelating onsets over the last ~8 seconds. The built-in demos are an electronic track at 126 BPM and an indie track at 96 BPM, and both read correctly.
 
-Audio is analysed in your browser with the Web Audio API. Nothing is uploaded.
+Audio is analysed in your browser with the Web Audio API and is never uploaded. The only network requests are the optional ones above: song names go to LRCLIB for lyrics, your location or city goes to Open-Meteo and OpenStreetMap for the weather, and Spotify gets requests only once you've connected it.

@@ -53,8 +53,8 @@
   /* ---------- band legend (lows / mids / highs) */
   #legend { position: fixed; z-index: 3; top: calc(12px + env(safe-area-inset-top)); left: calc(12px + env(safe-area-inset-left));
     display: grid; gap: 5px; padding: 9px 12px; background: rgba(0,0,0,.32); border: 1px solid rgba(255,255,255,.08);
-    border-radius: 12px; backdrop-filter: blur(6px); pointer-events: none; transition: opacity .4s; font-size: 12px; }
-  #legend.off, body:not(.running) #legend { opacity: 0; }
+    border-radius: 12px; backdrop-filter: blur(6px); transition: opacity .4s; font-size: 12px; }
+  #legend.off, body:not(.running) #legend { opacity: 0; pointer-events: none; }
   body.idle #legend { opacity: .75; }
   .lg { display: grid; grid-template-columns: 9px 40px 86px auto; align-items: center; gap: 8px; }
   .lg[data-b="0"], .dot[data-b="0"] { --c: var(--low); }
@@ -108,9 +108,9 @@
   #hud .keys { font-size: 11.5px; color: var(--dim); text-align: center; text-shadow: 0 1px 4px #000; }
   body.touch #hud .keys { display: none; }
 
-  #panel { width: min(440px, calc(100vw - 20px)); padding: 14px 16px; background: rgba(10,6,20,.82); border: 1px solid var(--line);
+  #panel, .pop { width: min(440px, calc(100vw - 20px)); padding: 14px 16px; background: rgba(10,6,20,.82); border: 1px solid var(--line);
     border-radius: 18px; backdrop-filter: blur(14px); display: grid; gap: 9px; }
-  #panel[hidden] { display: none; }
+  #panel[hidden], .pop[hidden] { display: none; }
   #panel h3 { margin: 0; font-size: 12px; font-weight: 650; color: var(--dim); }
   #panel h3:not(:first-child) { margin-top: 4px; }
   .sl { display: grid; grid-template-columns: 104px minmax(0,1fr) 44px; align-items: center; gap: 10px; font-size: 13px; }
@@ -126,16 +126,180 @@
     .ctl { flex: 1 1 140px; justify-content: center; } .ctl input { flex: 1; width: auto; }
     #src { display: none; }
   }
-  @media (prefers-reduced-motion: reduce) { #hud, #splash, #legend { transition: none; } }
+  /* ---------- overlays: now playing, weather, lyrics (each one hidable) */
+  .ovl { position: relative; }
+  .ovl .x { position: absolute; top: -9px; right: -9px; width: 24px; height: 24px; padding: 0; border-radius: 50%; font-size: 14px; line-height: 1;
+    opacity: 0; transition: opacity .15s; background: rgba(20,14,30,.92); }
+  .ovl:hover .x, .ovl:focus-within .x { opacity: 1; }
+  body.touch .ovl .x { opacity: .7; }
+  #ovr { position: fixed; z-index: 3; top: calc(12px + env(safe-area-inset-top)); right: calc(12px + env(safe-area-inset-right));
+    display: flex; flex-direction: column; align-items: flex-end; gap: 8px; max-width: min(360px, calc(100vw - 24px)); }
+  #np, #wx { background: rgba(0,0,0,.32); border: 1px solid rgba(255,255,255,.08); border-radius: 14px; backdrop-filter: blur(8px); }
+  #np { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: center; padding: 8px 14px 8px 8px; min-width: 220px; max-width: 100%; }
+  #np[hidden], #wx[hidden], #lyrics[hidden] { display: none; }
+  #npCover { width: 64px; height: 64px; border-radius: 8px; object-fit: cover; box-shadow: 0 4px 18px rgba(0,0,0,.45); }
+  #npCover[hidden] { display: none; }
+  #np.nocover { grid-template-columns: minmax(0, 1fr); padding-left: 14px; }
+  #npTitle, #npArtist { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #npTitle { font-size: 14px; font-weight: 650; }
+  #npArtist { font-size: 12.5px; color: var(--dim); margin-top: 2px; }
+  .npbar { display: block; height: 4px; margin-top: 8px; background: rgba(255,255,255,.12); border-radius: 2px; cursor: pointer; }
+  .npbar[hidden] { display: none; }
+  .npbar u { display: block; height: 100%; width: 0; background: var(--mid); border-radius: 2px; }
+  #wx { display: flex; align-items: center; gap: 10px; padding: 7px 14px 7px 10px; font-size: 13px; }
+  #wx small { display: block; color: var(--dim); font-size: 11.5px; }
+  .wxi svg { width: 26px; height: 26px; fill: currentColor; display: block; overflow: visible; }
+  #lyrics { position: fixed; z-index: 2; left: 50%; bottom: calc(16vh + env(safe-area-inset-bottom)); transform: translateX(-50%);
+    width: min(900px, calc(100vw - 32px)); text-align: center; padding: 6px 30px; }
+  #lyrics { transition: bottom .4s; }
+  body.hud-on #lyrics { bottom: calc(250px + env(safe-area-inset-bottom)); }
+  #lyCur { margin: 0; font-size: clamp(20px, 3.1vw, 34px); font-weight: 650; line-height: 1.25; text-shadow: 0 2px 18px rgba(0,0,0,.65); }
+  #lyCur.in { animation: lyIn .45s ease-out; }
+  @keyframes lyIn { from { opacity: 0; transform: translateY(8px); } }
+  #lyNext { margin: 6px 0 0; font-size: clamp(14px, 1.7vw, 18px); color: var(--dim); text-shadow: 0 1px 10px rgba(0,0,0,.6); }
+  @media (max-width: 600px) {
+    #ovr { top: calc(104px + env(safe-area-inset-top)); left: 12px; right: 12px; align-items: stretch; max-width: none; }
+    #npCover { width: 52px; height: 52px; }
+  }
+
+  /* ---------- player + volume */
+  .ico { display: inline-grid; place-items: center; width: 36px; height: 34px; padding: 0 !important; }
+  .ico svg { width: 18px; height: 18px; fill: currentColor; }
+  .pctl { display: flex; gap: 4px; }
+  #playBtn { width: 42px; }
+  #volCtl .ico { width: 30px; border: 0; background: transparent; }
+  #vol { width: 90px; }
+  #vol:disabled, button:disabled { opacity: .4; }
+  #wxBtn.on, #studyBtn.on { background: var(--acc); color: #140b22; border-color: var(--acc); }
+  .link { background: none; border: 0; padding: 0; color: var(--acc); text-decoration: underline; cursor: pointer; border-radius: 4px; }
+  .link:hover { background: none; }
+  .sp-link { margin: 14px 0 0; color: var(--dim); font-size: 13px; }
+  .row2 { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13px; }
+
+  /* ---------- Spotify dialog */
+  .dlg { position: fixed; inset: 0; z-index: 8; display: grid; place-items: center; background: rgba(0,0,0,.55); padding: 16px; }
+  .dlg[hidden] { display: none; }
+  .dlg-card { width: min(520px, 100%); background: #120c1e; border: 1px solid var(--line); border-radius: 18px; padding: 20px 22px; display: grid; gap: 10px; font-size: 14px; }
+  .dlg-card h2 { margin: 0; font-size: 20px; }
+  .dlg-card p { margin: 0; color: var(--dim); }
+  .dlg-card ol { margin: 0; padding-left: 1.3em; display: grid; gap: 6px; }
+  .dlg-card code { background: rgba(255,255,255,.08); padding: 2px 6px; border-radius: 6px; word-break: break-all; }
+  .dlg-card a { color: var(--acc); }
+  .dlg-card input { font: inherit; font-size: 16px; color: var(--fg); background: rgba(255,255,255,.07); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+  .dlg-card .note { color: #ffcf8a; }
+  .dlg-card .note:empty { display: none; }
+  .dlg-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  button.primary { background: var(--acc); color: #140b22; border-color: var(--acc); font-weight: 650; }
+
+  /* ---------- study mode */
+  #study { position: fixed; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+    padding: 72px 16px 170px; background: radial-gradient(ellipse at center, rgba(0,0,0,.3), rgba(0,0,0,.6)); overflow-y: auto; }
+  #study[hidden] { display: none; }
+  .st-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 270px)); gap: 14px; justify-content: center; width: 100%; max-width: 860px; }
+  .st-grid [hidden] { display: none; }
+  .st-task { grid-column: 1 / -1; justify-self: center; width: min(560px, 100%); font: inherit; font-size: 20px; text-align: center; color: var(--fg);
+    background: transparent; border: 0; border-bottom: 1px solid var(--line); padding: 8px; }
+  .st-task:focus { outline: none; border-bottom-color: var(--acc); }
+  .st-card { background: rgba(10,6,20,.58); border: 1px solid var(--line); border-radius: 18px; padding: 16px; backdrop-filter: blur(12px);
+    display: grid; gap: 10px; align-content: start; }
+  .st-clock { grid-column: 1 / -1; background: transparent; border: 0; backdrop-filter: none; text-align: center; padding: 0; }
+  .st-clock .st-big { font-size: clamp(64px, 12vw, 136px); font-weight: 200; letter-spacing: -.02em; text-shadow: 0 4px 30px rgba(0,0,0,.5); }
+  .st-clock small { font-size: .28em; font-weight: 400; margin-left: .3em; color: var(--dim); }
+  .st-big { font-size: 44px; font-weight: 300; font-variant-numeric: tabular-nums; line-height: 1.05; }
+  .st-sub { color: var(--dim); font-size: 13px; }
+  .st-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .st-row button { padding: 6px 12px; font-size: 13px; }
+  .st-card input { font: inherit; font-size: 16px; color: var(--fg); background: rgba(255,255,255,.07); border: 1px solid var(--line); border-radius: 8px; padding: 5px 8px; min-width: 0; }
+  .st-wx { gap: 10px; } .st-wx .wxi svg { width: 40px; height: 40px; }
+  .st-head { justify-content: space-between; }
+  input.st-label { width: 10em; font-weight: 650; }
+  span.st-label { font-weight: 650; }
+  #tmMin { width: 4.5em; }
+  #stCity { flex: 1; }
+  .st-bar { display: block; height: 4px; background: rgba(255,255,255,.1); border-radius: 2px; overflow: hidden; }
+  .st-bar u { display: block; height: 100%; width: 0; background: var(--mid); }
+  #swLaps { margin: 0; padding-left: 1.4em; color: var(--dim); font-size: 13px; font-variant-numeric: tabular-nums; max-height: 6.5em; overflow: auto; }
+  .st-card.done { animation: ding 1s ease-in-out 3; }
+  @keyframes ding { 50% { box-shadow: 0 0 0 4px var(--acc); } }
+  .st-opts { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+  .st-opts button { padding: 6px 12px; font-size: 12.5px; }
+  .st-opts button.on { background: rgba(185,166,255,.26); border-color: rgba(185,166,255,.55); }
+  @media (max-width: 760px) {
+    .st-grid { grid-template-columns: minmax(0, 1fr); max-width: 420px; }
+    #study { justify-content: flex-start; padding-top: 200px; }
+  }
+  @media (prefers-reduced-motion: reduce) { #hud, #splash, #legend { transition: none; } #lyCur.in { animation: none; } }
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
 
-<div id="legend" aria-hidden="true">
+<div id="legend" class="ovl">
+  <button class="x" data-hide="legend" aria-label="Hide the band legend" title="Hide (L)">×</button>
   <div class="lg" data-b="0"><i class="dot"></i><span>Lows</span><b><u></u></b><em>20–250 Hz</em></div>
   <div class="lg" data-b="1"><i class="dot"></i><span>Mids</span><b><u></u></b><em>250 Hz–4 kHz</em></div>
   <div class="lg" data-b="2"><i class="dot"></i><span>Highs</span><b><u></u></b><em>4–16 kHz</em></div>
+</div>
+
+<div id="ovr">
+  <div id="np" class="ovl" hidden>
+    <img id="npCover" alt="Album cover" hidden>
+    <div><b id="npTitle"></b><span id="npArtist"></span><i class="npbar" title="Seek" hidden><u id="npProg"></u></i></div>
+    <button class="x" data-hide="nowPlaying" aria-label="Hide now playing" title="Hide (I)">×</button>
+  </div>
+  <div id="wx" class="ovl" hidden>
+    <span id="wxIcon" class="wxi"></span><span><span id="wxText"></span><small id="wxPhase"></small></span>
+    <button class="x" data-hide="showWx" aria-label="Hide the weather" title="Hide">×</button>
+  </div>
+</div>
+<div id="lyrics" class="ovl" hidden aria-live="polite">
+  <p id="lyCur"></p><p id="lyNext"></p>
+  <button class="x" data-hide="lyricsOn" aria-label="Hide lyrics" title="Hide (Y)">×</button>
+</div>
+
+<div id="study" hidden>
+  <div class="st-grid">
+    <input id="stTask" class="st-task" maxlength="60" placeholder="What are you working on?" aria-label="What are you working on?">
+    <section class="st-card st-clock" data-w="clock"><div class="st-big"><span id="stTime">--:--</span><small id="stSuf"></small></div><div id="stDate" class="st-sub"></div></section>
+    <section class="st-card" data-w="weatherW">
+      <div class="st-row st-wx"><span id="stWxIcon" class="wxi"></span><b id="stWxTemp" class="st-big">—</b></div>
+      <div id="stWxText" class="st-sub"></div>
+      <div class="st-row"><input id="stCity" placeholder="City" aria-label="City for the weather"><button id="stLoc" title="Use my location">Locate me</button></div>
+    </section>
+    <section class="st-card" data-w="timer">
+      <div class="st-row st-head"><input id="tmLabel" class="st-label" maxlength="24" placeholder="Focus" aria-label="Timer name"><span class="st-sub">timer</span></div>
+      <div id="tmTime" class="st-big">25:00</div><i class="st-bar"><u id="tmBar"></u></i>
+      <div class="st-row"><button data-min="5">5</button><button data-min="15">15</button><button data-min="25">25</button><button data-min="50">50</button>
+        <label class="st-sub"><input id="tmMin" type="number" min="1" max="600" inputmode="numeric" aria-label="Timer minutes"> min</label></div>
+      <div class="st-row"><button id="tmGo" class="primary">Start</button><button id="tmReset">Reset</button></div>
+    </section>
+    <section class="st-card" data-w="watch">
+      <div class="st-row st-head"><span class="st-label">Stopwatch</span></div>
+      <div id="swTime" class="st-big">0:00.0</div>
+      <div class="st-row"><button id="swGo" class="primary">Start</button><button id="swLap">Lap</button><button id="swReset">Reset</button></div>
+      <ol id="swLaps"></ol>
+    </section>
+  </div>
+  <div class="st-opts">
+    <button data-st="clock">Clock</button><button data-st="weatherW">Weather</button><button data-st="timer">Timer</button><button data-st="watch">Stopwatch</button>
+    <button data-st="h24">24-hour</button><button data-st="secs">Seconds</button><button data-st="calm" title="Slower, quieter visuals while you study">Calm visuals</button>
+    <button id="stClose">Close study mode</button>
+  </div>
+</div>
+
+<div id="spDlg" class="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="spH">
+  <div class="dlg-card">
+    <h2 id="spH">Connect Spotify</h2>
+    <p>See the song, cover and lyrics, take colours from the cover, and control playback (play, skip and volume need Premium). Spotify asks everyone to register a free app first, which takes about two minutes:</p>
+    <ol>
+      <li>Open <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">developer.spotify.com/dashboard</a>, create an app (any name) and tick <b>Web API</b>.</li>
+      <li>Add this <b>Redirect URI</b>: <code id="spUri"></code> <button id="spCopy" type="button">Copy</button></li>
+      <li>Copy the app’s <b>Client ID</b> and paste it here:</li>
+    </ol>
+    <input id="spId" placeholder="Client ID" autocomplete="off" spellcheck="false" aria-label="Spotify Client ID">
+    <p class="note" id="spNote"></p>
+    <div class="dlg-row"><button id="spGo" class="primary">Connect</button><button id="spOff" hidden>Disconnect</button><button id="spClose">Close</button></div>
+  </div>
 </div>
 
 <div id="splash">
@@ -147,11 +311,12 @@
       <button data-src="mic" class="iphone-only"><b>Listen with the iPhone mic</b><small>Play your music on a speaker, Bluetooth speaker, TV or another phone and keep the iPhone near it</small></button>
       <button data-src="tab" class="desktop-only"><b>Capture tab / system audio</b><small>Spotify Web, YouTube, SoundCloud, Mixcloud…</small></button>
       <button data-src="mic" class="desktop-only"><b>Microphone / line-in</b><small>Speakers in the room, or a loopback device (also catches an iPhone AirPlaying to this computer)</small></button>
-      <label class="btn"><b>Open audio file</b><small class="desktop-only">MP3, WAV, FLAC… (or drop it anywhere)</small><small class="iphone-only">From the Files app: downloaded tracks, DJ mixes, voice memos</small><input id="file" type="file" accept="audio/*" hidden></label>
+      <label class="btn"><b>Open audio file</b><small class="desktop-only">MP3, FLAC, M4A… pick several for a playlist, or drop them anywhere</small><small class="iphone-only">From the Files app: downloaded tracks, DJ mixes, voice memos</small><input id="file" type="file" accept="audio/*" multiple hidden></label>
       <div class="btn demo"><b>Play a demo</b><small>Built-in tracks, no setup. The mix changes style every 40 s, so it's a good way to try Auto.</small>
-        <span class="row"><button data-src="demo" data-style="electro">Electronic</button><button data-src="demo" data-style="indie">Indie</button><button data-src="demo" data-style="hiphop">Hip-hop</button><button data-src="demo" data-style="ambient">Ambient</button><button data-src="demo" data-style="mix" title="Four styles in a row, 40 s each – try it with Auto on">Mix of all 4</button></span>
+        <span class="row"><button data-src="demo" data-style="electro">Electronic</button><button data-src="demo" data-style="indie">Indie</button><button data-src="demo" data-style="hiphop">Hip-hop</button><button data-src="demo" data-style="techno">Techno</button><button data-src="demo" data-style="ambient">Ambient</button><button data-src="demo" data-style="mix" title="Five styles in a row, 40 s each – try it with Auto on">Mix of all 5</button></span>
       </div>
     </div>
+    <p class="sp-link"><button id="spOpen" class="link" type="button">Connect Spotify</button> to see the song, cover and lyrics, and to control playback from here.</p>
     <p id="msg" role="status"></p>
     <details class="tips iphone-only" open>
       <summary>Using it on iPhone</summary>
@@ -180,6 +345,17 @@
 <div id="toast" role="status" hidden><span></span><button type="button" hidden>Undo</button></div>
 
 <div id="hud" class="hidden">
+  <div id="showMenu" class="pop" hidden>
+    <h3>Show on screen</h3>
+    <div class="tgs">
+      <button class="toggle" data-key="legend" title="L">Band legend</button>
+      <button class="toggle" data-key="labels" title="K">Band labels in visuals</button>
+      <button class="toggle" data-key="nowPlaying" title="I">Now playing</button>
+      <button class="toggle" data-key="lyricsOn" title="Y">Lyrics</button>
+      <button class="toggle" data-key="showWx">Weather</button>
+    </div>
+    <p class="note">Hover over any of them and click × to hide it, or use the keys shown on hover.</p>
+  </div>
   <div id="panel" hidden>
     <p class="note" id="gnote"></p>
     <h3>Band sensitivity</h3>
@@ -189,6 +365,9 @@
     <h3>Motion</h3>
     <div class="sl"><label for="smooth">Smoothness</label><input type="range" id="smooth" min="0" max="1" step="0.05"><output for="smooth"></output></div>
     <div class="sl txt"><label for="txt">Poster / tape text</label><input type="text" id="txt" maxlength="24" spellcheck="false" autocomplete="off"></div>
+    <h3>Song info and weather</h3>
+    <div class="row2"><span id="spState" class="note">Spotify: not connected</span><button id="spBtn">Spotify…</button></div>
+    <div class="sl txt"><label for="city">Weather city</label><input type="text" id="city" placeholder="Empty = use my location" maxlength="60" autocomplete="off"></div>
     <div class="tgs">
       <button class="toggle" data-key="flash" title="B">Beat flashes</button>
       <button class="toggle" data-key="dropPal">New palette on drops</button>
@@ -206,18 +385,24 @@
   <div class="bar">
     <span class="stat" id="src">—</span>
     <span class="stat" id="bpm">— BPM</span>
-    <button id="adaptBtn" class="toggle" title="Auto: picks the visual, palette, speed and sensitivity to suit the song (A)">Auto</button>
-    <span class="stat" id="autoInfo" hidden></span>
+    <span class="pctl"><button id="prevBtn" class="ico" title="Previous" aria-label="Previous"></button><button id="playBtn" class="ico" title="Play / pause (Space)" aria-label="Play or pause"></button><button id="nextBtn" class="ico" title="Next" aria-label="Next"></button></span>
+    <span class="ctl" id="volCtl"><button id="volBtn" class="ico" title="Mute (M)" aria-label="Mute"></button><input type="range" id="vol" min="0" max="1" step="0.01" aria-label="Volume"><output for="vol"></output></span>
     <label class="ctl" title="Sensitivity (↑ ↓ or mouse wheel)">Sensitivity <input type="range" id="sens" min="0.3" max="3" step="0.05"><output for="sens"></output></label>
     <label class="ctl" title="Speed of the motion ([ and ])">Speed <input type="range" id="speed" min="0" max="3" step="0.05"><output for="speed"></output></label>
-    <button id="palBtn" title="Palette (P)">Neon</button>
+  </div>
+  <div class="bar">
+    <button id="adaptBtn" class="toggle" title="Auto: picks the visual, palette, speed and sensitivity to suit the song (A)">Auto</button>
+    <span class="stat" id="autoInfo" hidden></span>
+    <button id="wxBtn" class="toggle" title="Adapt colours and visuals to the weather where you are and the time of day (W)">Weather</button>
+    <button id="studyBtn" class="toggle" title="Study mode: clock, weather, timer and stopwatch (U)">Study</button>
+    <button id="palBtn" title="Colours: cover, weather or a palette (P)">Neon</button>
+    <button id="showBtn" class="toggle" title="Choose what shows on screen">Show</button>
     <button id="setBtn" class="toggle" title="Tuning (G)">Tuning</button>
     <button id="resetMain" title="Put every setting back to its default">Reset</button>
-    <button id="playBtn" title="Play / pause (Space)" hidden>❚❚</button>
     <button id="fsBtn" title="Fullscreen (F)">⛶</button>
     <button id="srcBtn" title="Change source (S)">Source</button>
   </div>
-  <div class="keys">A auto · C genre · 1–0 or N visual · P palette · ↑↓ sensitivity · [ ] speed · G tuning · L legend · F fullscreen · H hide</div>
+  <div class="keys">Space play · M mute · A auto · W weather · U study · C genre · 1–0/N visual · P colours · L legend · K labels · I song · Y lyrics · G tuning · F fullscreen · H hide</div>
 </div>
 
 <script>
@@ -262,6 +447,12 @@ function bandMix(b, p) {
   if (p < P_MID + w) return mix(b[1], b[2], (p - P_MID + w) / (2 * w));
   return b[2];
 }
+const toHex = c => '#' + c.map(v => Math.round(clamp(v, 0, 255)).toString(16).padStart(2, '0')).join('');
+function makePal(name, bgRgb, band, ex, rf, soft) {
+  const lut = []; for (let i = 0; i < 256; i++) lut.push(bandMix(band, i / 255));
+  return { name, bg: toHex(bgRgb), low: toHex(band[0]), mid: toHex(band[1]), high: toHex(band[2]), band, lut, ex, rf, bgRgb, soft: !!soft };
+}
+function prepPalette(p) { return makePal(p.name, hex(p.bg), [hex(p.low), hex(p.mid), hex(p.high)], hex(p.extra), hex(p.refl || p.extra), p.soft); }
 const PALETTES = [
   { name: 'Neon',   bg: '#05010d', low: '#ff2bd6', mid: '#7a5cff', high: '#00e5ff', extra: '#00ffa3', refl: '#ff7ad9' },
   { name: 'Aurora', bg: '#000000', low: '#a6ff3a', mid: '#b98cff', high: '#ff9a5c', extra: '#dfe8ff', refl: '#ff8a4c' },
@@ -274,16 +465,19 @@ const PALETTES = [
   { name: 'Dusk',   bg: '#140f22', low: '#e76f51', mid: '#f4a261', high: '#8ab6d6', extra: '#ffe8c2', refl: '#e76f51', soft: true },
   { name: 'Lo-fi',  bg: '#17141f', low: '#ff8fab', mid: '#ffd6a5', high: '#9bf6ff', extra: '#fdffb6', refl: '#ff8fab', soft: true },
   { name: 'Forest', bg: '#0d1410', low: '#d4a373', mid: '#e9edc9', high: '#90be6d', extra: '#fefae0', refl: '#d4a373', soft: true },
-].map(p => {
-  const band = [hex(p.low), hex(p.mid), hex(p.high)];
-  const lut = []; for (let i = 0; i < 256; i++) lut.push(bandMix(band, i / 255));
-  return { ...p, band, lut, ex: hex(p.extra), rf: hex(p.refl), bgRgb: hex(p.bg) };
-});
+  { name: 'Mono',   bg: '#050505', low: '#ff3b3b', mid: '#a7a7a7', high: '#f4f4f4', extra: '#ffffff', refl: '#ff3b3b' },
+  { name: 'Acid',   bg: '#040600', low: '#c8ff00', mid: '#2bff88', high: '#f2ffc2', extra: '#e8ff7a', refl: '#c8ff00' },
+].map(p => prepPalette(p));
+function blendPal(a, b, t) {
+  return makePal(b.name, mix(a.bgRgb, b.bgRgb, t), [0, 1, 2].map(k => mix(a.band[k], b.band[k], t)), mix(a.ex, b.ex, t), mix(a.rf, b.rf, t), b.soft);
+}
 
 /* ============================================================= settings */
 const STORE = 'pulsewave.settings.v3';
 const DEFAULTS = { genre: 'all', mode: 'waves', palBy: {}, modeBy: {}, sens: 1, speed: 1, gains: [1, 1, 1], smooth: 0.5,
-  flash: true, dropPal: false, trails: true, particles: true, legend: true, cycle: false, adapt: false, text: 'late night tapes' };
+  flash: true, dropPal: false, trails: true, particles: true, legend: true, cycle: false, adapt: false, text: 'late night tapes',
+  labels: false, nowPlaying: true, lyricsOn: true, showWx: true, colorSrc: 'cover', weather: false, city: '', volume: 0.8, spotifyId: '',
+  study: { on: false, clock: true, weatherW: true, timer: true, watch: true, h24: true, secs: false, calm: true, timerMin: 25, label: '', task: '' } };
 const S = JSON.parse(JSON.stringify(DEFAULTS));
 try {
   const saved = JSON.parse(localStorage.getItem(STORE) || localStorage.getItem('pulsewave.settings.v2') || 'null');
@@ -291,12 +485,22 @@ try {
   if (!Array.isArray(S.gains) || S.gains.length !== 3 || S.gains.some(g => typeof g !== 'number')) S.gains = [1, 1, 1];
   for (const k of ['palBy', 'modeBy']) if (!S[k] || Array.isArray(S[k])) S[k] = {};
   for (const g in S.palBy) if (typeof S.palBy[g] !== 'number') delete S.palBy[g];
+  S.study = { ...DEFAULTS.study, ...(S.study && typeof S.study === 'object' ? S.study : {}) };
+  if (!['cover', 'weather', 'palette'].includes(S.colorSrc)) S.colorSrc = 'cover';
 } catch (e) {}
 let saveTimer = 0;
 function save() { clearTimeout(saveTimer); saveTimer = setTimeout(() => { try { localStorage.setItem(STORE, JSON.stringify(S)); } catch (e) {} }, 300); }
 
-const R = { running: false, hud: true, lastMove: 0, particles: [], pal: 0, now: 0, cycleT: 0 };
-const P = () => PALETTES[R.pal];
+const R = { running: false, hud: true, lastMove: 0, particles: [], pal: 0, now: 0, cycleT: 0, speedMul: 1,
+  np: null, player: null, coverPal: null, weatherPal: null, shown: null, palTo: null, palFrom: null, palT: 1 };
+let SPD = 1;   // effective speed: the Speed slider, slowed down in study mode
+// Colours come from the album cover, the weather, or a fixed palette – and fade gently when they change.
+function targetPal() {
+  if (S.colorSrc === 'cover' && R.coverPal) return R.coverPal;
+  if (S.colorSrc !== 'palette' && S.weather && R.weatherPal) return R.weatherPal;
+  return PALETTES[R.pal] || PALETTES[0];
+}
+function P() { return R.shown || targetPal(); }
 const bandCol = p => P().lut[clamp((p * 255) | 0, 0, 255)];
 
 function resize() {
@@ -326,13 +530,15 @@ function ensureCtx() {
     const binHz = actx.sampleRate / analyser.fftSize;
     edges = new Float32Array(SPEC_N + 1);
     for (let i = 0; i <= SPEC_N; i++) edges[i] = F_LO * Math.pow(F_HI / F_LO, i / SPEC_N) / binHz;
+    R.outGain = actx.createGain(); R.outGain.gain.value = S.volume; R.outGain.connect(actx.destination);   // what you hear (the analyser listens before it)
   }
   if (actx.state === 'suspended') actx.resume();
 }
 function teardown() {
   if (stopCurrent) { try { stopCurrent(); } catch (e) {} }
   stopCurrent = null;
-  $('#playBtn').hidden = true;
+  R.player = null; R.sp = null;
+  setNowPlaying(null);
 }
 function setAudioSession(type) { try { if (navigator.audioSession) navigator.audioSession.type = type; } catch (e) {} }
 let wakeLock = null;
@@ -354,12 +560,19 @@ async function startSource(kind, file, style) {
     else if (kind === 'mic') await startMic();
     else if (kind === 'file') startFile(file);
     else if (kind === 'demo') startDemo(style);
+    R.srcKind = kind;
+    if (kind === 'tab' || kind === 'mic') {
+      useSpotifyPlayer();
+      if (!spTok() && !R.spTip) { R.spTip = 1; setTimeout(() => toast('Tip: connect Spotify (Tuning → Spotify) to see the song, cover and lyrics here.'), 2500); }
+    }
     A.bpm = 0; A.pulse = 0; A.quiet = 0; A.oT.length = 0; A.oV.length = 0; A.since = 0;
     if (S.adapt) autoNewSong();
     R.running = true;
     document.body.classList.add('running');
     keepAwake();
     $('#splash').classList.add('gone');
+    if (S.weather || (S.study.on && S.study.weatherW)) wxRefresh(false);
+    applyUI();
     wake();
   } catch (err) {
     teardown();
@@ -409,29 +622,49 @@ async function startMic() {
   setSrcLabel(stream.getAudioTracks()[0].label || 'Microphone');
 }
 
-function startFile(file) {
-  if (!file) return;
+function startFile(files) {
+  files = [...(files || [])].filter(Boolean);
+  if (!files.length) return;
   teardown();
-  if (audioEl.src) URL.revokeObjectURL(audioEl.src);
-  audioEl.src = URL.createObjectURL(file);
   if (!elNode) elNode = actx.createMediaElementSource(audioEl);
-  elNode.connect(analyser); elNode.connect(actx.destination);
-  audioEl.play();
+  audioEl.loop = false;
+  elNode.connect(analyser); elNode.connect(R.outGain);
+  R.playlist = files; R.player = filePlayer();
+  playIndex(0);
   stopCurrent = () => { audioEl.pause(); elNode.disconnect(); };
-  setSrcLabel(file.name.replace(/\.[^.]+$/, ''));
-  const pb = $('#playBtn'); pb.hidden = false; pb.textContent = '❚❚';
 }
 
 /* Small generative tracks so the visualizer works with zero setup.
    'mix' plays them one after another (40 s each, with a short gap) – handy for trying Auto. */
-const DEMO = { electro: { bpm: 126, name: 'electronic' }, indie: { bpm: 96, name: 'indie' }, hiphop: { bpm: 90, name: 'hip-hop' }, ambient: { bpm: 70, name: 'ambient' } };
+const DEMO = {
+  electro: { bpm: 126, name: 'electronic', title: 'Night Drive', colors: ['#ff2bd6', '#5b2bff', '#00d5ff'] },
+  indie:   { bpm: 96,  name: 'indie', title: 'Paper Hills', colors: ['#e07a5f', '#f2cc8f', '#81b29a'] },
+  hiphop:  { bpm: 90,  name: 'hip-hop', title: 'Dusty Keys', colors: ['#c8742b', '#2b1d16', '#f2c14e'] },
+  techno:  { bpm: 132, name: 'techno', title: 'Concrete', colors: ['#2a2d33', '#d8343a', '#9aa0a8'] },
+  ambient: { bpm: 70,  name: 'ambient', title: 'Glass Lake', colors: ['#3a6ea5', '#0f2b3d', '#9fe3d6'] },
+};
+const coverCache = {};
+function demoCover(style) {          // a little generated sleeve for each demo, so cover colours work with them too
+  if (coverCache[style]) return coverCache[style];
+  const d = DEMO[style], cv = document.createElement('canvas'); cv.width = cv.height = 300;
+  const g = cv.getContext('2d'), [a, b, c] = d.colors.map(hex);
+  const lg = g.createLinearGradient(0, 0, 300, 300); lg.addColorStop(0, rgba(a, 1)); lg.addColorStop(1, rgba(b, 1));
+  g.fillStyle = lg; g.fillRect(0, 0, 300, 300);
+  for (let i = 0; i < 7; i++) {
+    const x = hash(i * 3.1 + d.bpm) * 300, y = hash(i * 5.7 + d.bpm) * 300, r = 30 + hash(i * 7.3 + d.bpm) * 110;
+    const rg = g.createRadialGradient(x, y, 0, x, y, r); rg.addColorStop(0, rgba(i % 2 ? c : a, 0.55)); rg.addColorStop(1, rgba(c, 0));
+    g.fillStyle = rg; g.fillRect(0, 0, 300, 300);
+  }
+  g.fillStyle = 'rgba(255,255,255,.88)'; g.font = '700 22px sans-serif'; g.fillText(d.title.toUpperCase(), 20, 272);
+  return (coverCache[style] = cv.toDataURL('image/jpeg', 0.88));
+}
 function startDemo(style) {
   teardown();
-  const mixOrder = ['electro', 'hiphop', 'indie', 'ambient'], SEG = 40, GAP = 2.2, LEVEL = 0.58;
+  const mixOrder = ['electro', 'hiphop', 'indie', 'techno', 'ambient'], SEG = 40, GAP = 2.2, LEVEL = 0.58;
   let cur = style === 'mix' ? mixOrder[0] : (DEMO[style] ? style : 'electro');
   const master = actx.createGain(); master.gain.value = LEVEL;
   const comp = actx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4;
-  master.connect(comp); comp.connect(analyser); comp.connect(actx.destination);
+  master.connect(comp); comp.connect(analyser); comp.connect(R.outGain);
   let s16 = 60 / DEMO[cur].bpm / 4;
   const delay = actx.createDelay(1), fb = actx.createGain(), dl = actx.createGain();
   delay.delayTime.value = (60 / DEMO[cur].bpm) * 0.75; fb.gain.value = 0.36; dl.gain.value = 0.32;
@@ -545,40 +778,67 @@ function startDemo(style) {
     if (pos === 0 && bar % 4 === 0) noise(t, 3, 'bandpass', 600 + hash(bar) * 800, 0.5, 0.04);
   }
 
-  const ticks = { electro: tickElectro, indie: tickIndie, hiphop: tickHiphop, ambient: tickAmbient };
-  const label = () => setSrcLabel(`Demo${style === 'mix' ? ' mix' : ''} · ${DEMO[cur].name} ${DEMO[cur].bpm} BPM`);
-  const t0 = actx.currentTime + 0.08;
-  let step = 0, next = t0, seg = 0;
+  // --- techno: 132 BPM, rumbling kick, off-beat hats and a hypnotic 3-step stab against the 4/4
+  function tickTechno(t, st) {
+    const bar = Math.floor(st / 16), pos = st % 16, sec = Math.floor(bar / 8) % 4, brk = sec === 3;
+    if (!brk && pos % 4 === 0) { kick(t, 1.15, 150); noise(t + 0.03, 0.35, 'lowpass', 110, 0.8, 0.35); }
+    if (pos % 4 === 2) noise(t, 0.07, 'highpass', 7500, 0.7, brk ? 0.12 : 0.2);
+    if (sec >= 1 && pos % 2 === 1) noise(t, 0.02, 'highpass', 11000, 0.7, 0.07);
+    if (!brk && (pos === 4 || pos === 12) && bar % 2) noise(t, 0.12, 'bandpass', 1300, 1.5, 0.3);
+    if (st % 3 === 0) synth(t, mtof(45 + (bar % 8 < 4 ? 0 : 3)), s16 * 1.2, 'square', 700 + 1800 * (0.5 + 0.5 * Math.sin(st * 0.05)), 0.07, 8, true);
+  }
+
+  const ticks = { electro: tickElectro, indie: tickIndie, hiphop: tickHiphop, ambient: tickAmbient, techno: tickTechno };
+  const isMix = style === 'mix', order = isMix ? mixOrder : ['electro', 'indie', 'hiphop', 'techno', 'ambient'];
+  let oi = Math.max(0, order.indexOf(cur)), step = 0, next = actx.currentTime + 0.08, segStart = next, paused = false, pausedAt = 0, fading = false;
+  function begin(i, at) {
+    oi = (i + order.length) % order.length; cur = order[oi]; s16 = 60 / DEMO[cur].bpm / 4; step = 0; next = segStart = at; fading = false;
+    delay.delayTime.setValueAtTime((60 / DEMO[cur].bpm) * 0.75, at);
+    master.gain.cancelScheduledValues(at); master.gain.setValueAtTime(paused ? 0.0001 : LEVEL, at);
+    const show = cur;
+    setTimeout(() => {
+      if (R.player !== player) return;
+      setSrcLabel(`Demo${isMix ? ' mix' : ''} · ${DEMO[show].name} ${DEMO[show].bpm} BPM`);
+      setNowPlaying({ title: DEMO[show].title, artist: 'Pulsewave demo', album: DEMO[show].name, cover: demoCover(show), source: 'demo' });
+    }, Math.max(0, (at - actx.currentTime) * 1000));
+  }
   const timer = setInterval(() => {
-    while (next < actx.currentTime + 0.15) {
-      if (style === 'mix') {
-        const el = next - t0, sg = Math.floor(el / SEG);
-        if (sg !== seg) {                                   // next song
-          seg = sg; step = 0; cur = mixOrder[sg % mixOrder.length]; s16 = 60 / DEMO[cur].bpm / 4;
-          delay.delayTime.setValueAtTime((60 / DEMO[cur].bpm) * 0.75, next);
-          master.gain.cancelScheduledValues(next); master.gain.setValueAtTime(LEVEL, next);
-          setTimeout(label, Math.max(0, (next - actx.currentTime) * 1000));
-        }
-        if (el % SEG > SEG - GAP) { next += 0.05; continue; }   // silence between songs
-        if (el % SEG > SEG - GAP - 1.2 && !master.fading) {    // fade the song out
-          master.fading = true; master.gain.setValueAtTime(LEVEL, next); master.gain.linearRampToValueAtTime(0.0001, t0 + (seg + 1) * SEG - GAP);
-          setTimeout(() => { master.fading = false; }, 3000);
+    while (!paused && next < actx.currentTime + 0.15) {
+      if (isMix) {
+        const el = next - segStart;
+        if (el >= SEG) { begin(oi + 1, next); continue; }
+        if (el > SEG - GAP) { next += 0.05; continue; }                         // silence between songs
+        if (el > SEG - GAP - 1.2 && !fading) {                                  // fade the song out
+          fading = true; master.gain.setValueAtTime(LEVEL, next); master.gain.linearRampToValueAtTime(0.0001, segStart + SEG - GAP);
         }
       }
       ticks[cur](next, step); step++; next += s16;
     }
   }, 25);
+  const player = {
+    kind: 'demo', local: true,
+    toggle() {
+      const t = actx.currentTime;
+      paused = !paused;
+      master.gain.cancelScheduledValues(t); master.gain.setTargetAtTime(paused ? 0.0001 : LEVEL, t, 0.05);
+      if (paused) pausedAt = t; else { next = t + 0.05; segStart += t - pausedAt; fading = false; }
+    },
+    next() { begin(oi + 1, actx.currentTime + 0.05); },
+    prev() { begin(oi - 1, actx.currentTime + 0.05); },
+    playing: () => !paused, pos: () => null, dur: () => null,
+  };
+  R.player = player;
+  begin(oi, next);
   stopCurrent = () => {
     clearInterval(timer);
     master.gain.cancelScheduledValues(actx.currentTime);
     master.gain.setTargetAtTime(0, actx.currentTime, 0.05);
     setTimeout(() => { master.disconnect(); comp.disconnect(); dl.disconnect(); }, 400);
   };
-  label();
 }
 
 /* ============================================================= analysis */
-const ROWS_MAX = 60;
+const ROWS_MAX = 110;
 const A = {
   spec: new Float32Array(SPEC_N), tmp: new Float32Array(SPEC_N), prevV: new Float32Array(SPEC_N),
   band: new Float32Array(3), soft: new Float32Array(3), bandPeak: new Float32Array(3).fill(0.15),
@@ -664,7 +924,7 @@ function analyse(now, dt) {
   }
 
   // spectrum history (scrolls at the chosen speed)
-  A.rowAcc += dt * 60 * S.speed;
+  A.rowAcc += dt * 60 * SPD;
   if (A.rowAcc >= 1) {
     A.rowAcc = Math.min(A.rowAcc - 1, 2);
     A.rows.unshift(Float32Array.from(A.spec)); if (A.rows.length > ROWS_MAX) A.rows.pop();
@@ -751,7 +1011,7 @@ function onBeat(now, strength) {
   if (A.quiet > 3.5) { // the beat came back after a breakdown: a drop
     A.drop = 1;
     if (S.particles && !curMode().noBurst) burst(90, 1.6);
-    if (S.adapt) autoOnDrop(); else if (S.dropPal) setPalette(R.pal + 1);
+    if (S.adapt) autoOnDrop(); else if (S.dropPal && S.colorSrc === 'palette') setPalette(R.pal + 1);
   }
   A.quiet = 0;
   for (let k = 0; k < 3; k++) {  // the kick plucks the wave strings
@@ -796,7 +1056,7 @@ function burst(n, strength) {
   }
 }
 function drawParticles(dt) {
-  const ps = R.particles, k = dt * clamp(S.speed, 0.3, 3);
+  const ps = R.particles, k = dt * clamp(SPD, 0.3, 3);
   for (let i = ps.length - 1; i >= 0; i--) {
     const p = ps[i];
     p.life -= p.decay * k;
@@ -1043,7 +1303,7 @@ function drawBars(dt) {
     const p0 = k / NB, p1 = (k + 1) / NB, pc = (p0 + p1) / 2;
     const v = (specAt(p0) + specAt(pc) + specAt(p1)) / 3;
     const h = Math.max(2, v * maxH), x = left + k * slot + (slot - bw) / 2, c = bandCol(pc);
-    peaks[k] = Math.max(h, peaks[k] - dt * H * 0.35 * clamp(S.speed, 0.2, 3));
+    peaks[k] = Math.max(h, peaks[k] - dt * H * 0.35 * clamp(SPD, 0.2, 3));
     ctx.fillStyle = rgba(c, 0.1); ctx.fillRect(x - bw * 0.35, base - h - 6, bw * 1.7, h + 6);   // glow
     const g = ctx.createLinearGradient(0, base - h, 0, base);
     g.addColorStop(0, rgba(light(c, 0.35), 0.98)); g.addColorStop(1, rgba(c, 0.85));
@@ -1053,7 +1313,7 @@ function drawBars(dt) {
     if (k % 3 === 0) lastPts.push([x + bw / 2, base - h, c]);
   }
   ctx.fillStyle = 'rgba(255,255,255,.12)'; ctx.fillRect(left, base + 1, span, 1);
-  // band labels so you can tell lows, mids and highs apart
+  if (!S.labels) return;   // band labels: Show → Band labels (K)
   const edgesX = [left, left + P_LOW * span, left + P_MID * span, left + span];
   ctx.font = `600 ${TOUCH ? 12 : 13}px ui-sans-serif, system-ui, sans-serif`;
   ctx.textAlign = 'center';
@@ -1143,11 +1403,11 @@ function drawSphere() {
 
 // Ridges: a scrolling landscape of spectrum lines, coloured by band across its width.
 function drawRidges() {
-  const pal = P(), bg = pal.bgRgb, RN = TOUCH ? 40 : 52, PTS = 97;
-  const horizon = H * 0.3, front = H * 0.92, vpx = W * (0.5 + 0.05 * Math.sin(A.ph[0] * 0.15));
+  const pal = P(), bg = pal.bgRgb, RN = TOUCH ? 60 : 90, PTS = 97;
+  const horizon = H * 0.26, front = H * 0.9, vpx = W / 2;   // centred, and reaching far back
   lastPts.length = 0;
   for (let k = RN - 1; k >= 0; k--) {
-    const row = rowAt(k), z = k / RN, sc = 1 / (1 + z * 4);
+    const row = rowAt(k), z = k / RN, sc = 1 / (1 + z * 8);
     const y0 = horizon + (front - horizon) * sc, halfW = W * 0.62 * sc;
     const amp = H * 0.32 * sc * (1 + (k === 0 ? A.beat * 0.4 : 0));
     for (let i = 0; i < PTS; i++) {
@@ -1161,7 +1421,7 @@ function drawRidges() {
     ctx.globalCompositeOperation = 'source-over';
     ctx.fillStyle = rgba(bg, 0.94); ctx.fill(fillP);
     ctx.globalCompositeOperation = 'lighter';
-    const g = ctx.createLinearGradient(xs[0], 0, xs[PTS - 1], 0), alpha = Math.pow(1 - z, 1.4);
+    const g = ctx.createLinearGradient(xs[0], 0, xs[PTS - 1], 0), alpha = Math.pow(1 - z, 1.15);
     [[0, 2], [0.5 - P_MID / 2, 1], [0.5 - P_LOW / 2, 0], [0.5, 0], [0.5 + P_LOW / 2, 0], [0.5 + P_MID / 2, 1], [1, 2]]
       .forEach(([t, b]) => g.addColorStop(t, rgba(light(pal.band[b], 0.15), alpha)));
     ctx.strokeStyle = g; ctx.lineWidth = (k === 0 ? 1.8 + A.beat * 2 : 1) * (0.5 + sc); ctx.stroke(path);
@@ -1190,7 +1450,7 @@ function makeGrain() {
   return ctx.createPattern(c, 'repeat');
 }
 function drawDaydream(dt) {
-  const pal = P(), bg = pal.bgRgb, [lo, mi, hi] = pal.band, ex = pal.ex, so = A.soft, sp = S.speed;
+  const pal = P(), bg = pal.bgRgb, [lo, mi, hi] = pal.band, ex = pal.ex, so = A.soft, sp = SPD;
   ctx.globalCompositeOperation = 'source-over';
   const skyTop = mix(bg, hi, 0.2), skyMid = mix(bg, mi, 0.42), hor = light(mix(mi, lo, 0.35), 0.12);
   let g = ctx.createLinearGradient(0, 0, 0, H * 0.78);
@@ -1301,12 +1561,12 @@ function newHit(st) { if (st.hitSeen !== A.hitN) { const fresh = st.hitSeen !== 
 // A record spinning on a platter. Outer grooves = lows, inner grooves = highs; each groove glows with its band.
 const VINYL = { rot: 0, ripples: [], last: 0 };
 function drawVinyl(dt) {
-  const pal = P(), bg = pal.bgRgb, [lo, mi, hi] = pal.band, sp = S.speed;
+  const pal = P(), bg = pal.bgRgb, [lo, mi, hi] = pal.band, sp = SPD;
   ctx.globalCompositeOperation = 'source-over';
   let g = ctx.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, Math.max(W, H) * 0.75);
   g.addColorStop(0, rgba(mix(bg, mi, 0.16), 1)); g.addColorStop(1, rgba(mix(bg, BLACK, 0.45), 1));
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-  const portrait = H > W, cx = portrait ? W / 2 : W * 0.46, cy = H / 2, Rr = MIN * (portrait ? 0.4 : 0.42);
+  const portrait = H > W, cx = W / 2, cy = H / 2, Rr = MIN * (portrait ? 0.4 : 0.42);
   VINYL.rot += dt * sp * TAU * 0.555;                                   // 33⅓ rpm
   ctx.fillStyle = rgba(mix(bg, [70, 70, 78], 0.55), 1); disc(cx, cy, Rr * 1.08); ctx.fill();
   const dots = new Path2D();
@@ -1365,7 +1625,7 @@ function drawVinyl(dt) {
 // A mixtape with spinning reels, tape that wobbles with the waveform, and one VU meter per band.
 const CAS = { reel: 0, prog: 0.15, needle: [0, 0, 0], nv: [0, 0, 0], led: 0 };
 function drawCassette(dt) {
-  const pal = P(), bg = pal.bgRgb, mi = pal.band[1], ex = pal.ex, sp = S.speed;
+  const pal = P(), bg = pal.bgRgb, mi = pal.band[1], ex = pal.ex, sp = SPD;
   skyGrad([[0, mix(bg, mi, 0.12)], [1, mix(bg, BLACK, 0.35)]]);
   const portrait = H > W * 1.1;
   const cw = Math.min(W * 0.88, (portrait ? H * 0.3 : H * 0.44) * 1.58), ch = cw / 1.58;
@@ -1450,7 +1710,7 @@ function drawCassette(dt) {
       ctx.beginPath(); ctx.moveTo(pvx + Math.cos(a) * r0, pvy + Math.sin(a) * r0); ctx.lineTo(pvx + Math.cos(a) * rad, pvy + Math.sin(a) * rad); ctx.stroke();
     }
     ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
-    ctx.fillStyle = rgba(mix(pal.band[b], BLACK, 0.4), 1); ctx.font = `750 ${mH * 0.14}px ${SANS}`; ctx.fillText(BAND_NAMES[b].toUpperCase(), mx, fy + mH * 0.72);
+    ctx.fillStyle = rgba(mix(pal.band[b], BLACK, 0.4), 1); ctx.font = `750 ${mH * 0.14}px ${SANS}`; if (S.labels) ctx.fillText(BAND_NAMES[b].toUpperCase(), mx, fy + mH * 0.72);
     ctx.fillStyle = 'rgba(30,24,40,.45)'; ctx.font = `600 ${mH * 0.09}px ${SANS}`; ctx.fillText('VU', mx, fy + mH * 0.52);
     const na = a0 + (a1 - a0) * clamp(CAS.needle[b], 0, 1.04);
     ctx.lineCap = 'round'; ctx.strokeStyle = 'rgba(20,16,24,.9)'; ctx.lineWidth = 1.6;
@@ -1475,7 +1735,7 @@ function bokeh(x, y, r, c, a) {
   ctx.fillStyle = g; disc(x, y, r); ctx.fill();
 }
 function drawRain(dt) {
-  const pal = P(), bg = pal.bgRgb, [lo, mi, hi] = pal.band, sp = S.speed, sc = Math.max(W, H);
+  const pal = P(), bg = pal.bgRgb, [lo, mi, hi] = pal.band, sp = SPD, sc = Math.max(W, H);
   skyGrad([[0, mix(bg, BLACK, 0.35)], [0.7, mix(bg, mi, 0.1)], [1, mix(bg, lo, 0.12)]]);
   ctx.globalCompositeOperation = 'lighter';
   for (const l of RAIN.lights) {
@@ -1529,7 +1789,7 @@ const FF = {
   grass: Array.from({ length: 260 }, (_, i) => ({ x: (i + hash(i * 5.1)) / 260, h: 0.06 + hash(i * 6.3) * 0.13, ph: hash(i * 7.9) * TAU, s: i % 3 })),
 };
 function drawFireflies(dt) {
-  const pal = P(), bg = pal.bgRgb, [lo, mi, hi] = pal.band, ex = pal.ex, sp = S.speed, so = A.soft;
+  const pal = P(), bg = pal.bgRgb, [lo, mi, hi] = pal.band, ex = pal.ex, sp = SPD, so = A.soft;
   skyGrad([[0, mix(bg, BLACK, 0.3)], [0.55, mix(bg, hi, 0.14)], [0.78, mix(bg, mi, 0.18)], [1, mix(bg, BLACK, 0.5)]]);
   drawStars(0.55, 0.8);
   const mx = W * 0.78, my = H * 0.2, mr = MIN * 0.055;
@@ -1645,7 +1905,7 @@ function drawMurmur(dt) {
     }
     for (const b of MUR.sit) if (Math.random() < 0.4) b.hop = 1;
   }
-  const simDt = dt * clamp(S.speed, 0.05, 3);
+  const simDt = dt * clamp(SPD, 0.05, 3);
   stepMur(simDt / 2); stepMur(simDt / 2);
   skyGrad([[0, mix(bg, hi, 0.28)], [0.5, light(mix(mi, lo, 0.25), 0.05)], [0.82, light(mix(mi, ex, 0.5), 0.25)], [1, mix(bg, BLACK, 0.3)]]);
   const sx = W * 0.68, sy = H * 0.8, sr = MIN * 0.09 * (1 + so[1] * 0.08);
@@ -1740,7 +2000,7 @@ function marbTidy(full) {
   while (MARB.rings.length > 1 && (total > 60000 || MARB.rings.length > 180)) total -= MARB.rings.shift().x.length;
 }
 function drawMarble(dt) {
-  const pal = P(), [lo, mi, hi] = pal.band, sp = S.speed;
+  const pal = P(), [lo, mi, hi] = pal.band, sp = SPD;
   const paper = mix([242, 235, 222], pal.ex, 0.1), ink = c => mix(c, BLACK, 0.12);
   const dropFor = (b, x, y) => {
     const c = ink(pal.band[b]), r = MIN * ([0.12, 0.08, 0.04][b] + Math.min(1, A.band[b]) * 0.04);
@@ -1805,7 +2065,7 @@ function flower(cx, cy, Rr, rot, nf, sway) {
   for (let b = 0; b < BK; b++) { ctx.fillStyle = rgba(light(bandCol((b + 0.5) / BK), 0.12), 0.95); ctx.fill(paths[b]); }
 }
 function drawBloom(dt) {
-  const pal = P(), bg = pal.bgRgb, [lo, mi, hi] = pal.band, sp = S.speed;
+  const pal = P(), bg = pal.bgRgb, [lo, mi, hi] = pal.band, sp = SPD;
   ctx.globalCompositeOperation = 'source-over';
   const g = ctx.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, Math.max(W, H) * 0.7);
   g.addColorStop(0, rgba(mix(bg, lo, 0.14), 1)); g.addColorStop(1, rgba(mix(bg, BLACK, 0.35), 1));
@@ -1848,7 +2108,7 @@ function drawBloom(dt) {
 const LAVA = { cv: null, lc: null, img: null, lw: 0, lh: 0,
   blobs: [0, 0, 0, 1, 1, 1, 2, 2, 2, 2].map((b, i) => ({ b, x: 0.12 + hash(i * 3.3) * 0.76, ph: hash(i * 5.7) * TAU, sp: 0.55 + hash(i * 7.1) * 0.6, r0: [0.105, 0.08, 0.06][b], pop: 0 })) };
 function drawLava(dt) {
-  const pal = P(), bg = pal.bgRgb, sp = S.speed;
+  const pal = P(), bg = pal.bgRgb, sp = SPD;
   const lw = TOUCH ? 120 : 210, lh = clamp(Math.round(lw * H / W), 50, 360);
   if (!LAVA.cv || LAVA.lw !== lw || LAVA.lh !== lh) {
     LAVA.cv = document.createElement('canvas'); LAVA.cv.width = lw; LAVA.cv.height = lh;
@@ -1904,7 +2164,7 @@ const FIRE = { p: [], sparks: [], smoke: [],
 const FIRE_RAMP = [[255, 210, 128], [255, 160, 60], [240, 96, 36], [170, 40, 26], [60, 18, 18]];
 function fireCol(t) { const x = (1 - clamp(t, 0, 1)) * (FIRE_RAMP.length - 1), i = Math.min(FIRE_RAMP.length - 2, x | 0); return mix(FIRE_RAMP[i], FIRE_RAMP[i + 1], x - i); }
 function drawCampfire(dt) {
-  const pal = P(), bg = pal.bgRgb, lo = pal.band[0], sp = clamp(S.speed, 0.1, 3), so = A.soft, sc = MIN / 700;
+  const pal = P(), bg = pal.bgRgb, lo = pal.band[0], sp = clamp(SPD, 0.1, 3), so = A.soft, sc = MIN / 700;
   skyGrad([[0, mix(bg, BLACK, 0.45)], [0.75, mix(bg, lo, 0.1)], [1, mix(bg, BLACK, 0.5)]]);
   drawStars(0.55, 0.7);
   const fx = W / 2, fy = H * 0.8;
@@ -2057,17 +2317,173 @@ function drawPoster(dt) {
   filmGrain(0.06); vignette(0.12);
 }
 
+/* ----------------------------------------------------------------- Aurora */
+// Curtains of light, one per band, made of fine vertical strands (in the spirit of Silk).
+// Lows hang low and wide, highs high and thin; the spectrum sets each strand's height.
+const AUR = { cv: null, c: null, w: 0, h: 0 };
+function drawAurora() {
+  const pal = P(), bg = pal.bgRgb, so = A.soft;
+  skyGrad([[0, mix(bg, BLACK, 0.5)], [0.62, mix(bg, pal.band[2], 0.06)], [1, mix(bg, BLACK, 0.3)]]);
+  drawStars(0.8, 0.6);
+  // the curtains are painted small and scaled up, which blurs them into soft light
+  const k = 5, w = Math.ceil(W / k), h = Math.ceil(H / k);
+  if (!AUR.cv || AUR.w !== w || AUR.h !== h) { AUR.cv = document.createElement('canvas'); AUR.cv.width = w; AUR.cv.height = h; AUR.c = AUR.cv.getContext('2d'); AUR.w = w; AUR.h = h; }
+  const g = AUR.c;
+  g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, w, h);
+  g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
+  const N = TOUCH ? 100 : 160, detail = [];
+  for (let b = 0; b < 3; b++) {
+    const [p0, p1] = BAND_RANGE[b], c = light(pal.band[b], 0.2), ph = A.ph[b] * 0.3 + b * 2.1;
+    const baseY = H * (0.64 - b * 0.08), hMax = H * (0.44 - b * 0.08), lift = 0.75 + so[b] * 0.55;
+    const buckets = newPaths(3), fine = new Path2D();
+    for (let i = 0; i < N; i++) {
+      const u = i / (N - 1), x = u * W, env = Math.pow(Math.sin(Math.PI * u), 0.45);
+      const s = Math.min(1.2, specAt(p0 + (p1 - p0) * Math.abs(2 * u - 1)));
+      const fold = Math.sin(u * 5.1 + ph) * 0.6 + Math.sin(u * 13.3 - ph * 1.4) * 0.25;
+      const yb = baseY + Math.sin(u * 2.3 + ph * 0.5) * H * 0.07 + fold * H * 0.015;
+      const shim = 0.7 + 0.3 * Math.sin(i * 0.37 + A.t * (1.2 + b));
+      const ht = hMax * env * (0.35 + 0.65 * s * shim) * lift, lean = fold * H * 0.025;
+      const j = s * shim > 0.6 ? 2 : s * shim > 0.3 ? 1 : 0;
+      buckets[j].moveTo(x / k, yb / k); buckets[j].lineTo((x + lean) / k, (yb - ht) / k);
+      if (i % 2 === 0) { fine.moveTo(x, yb); fine.lineTo(x + lean, yb - ht * 0.85); }
+    }
+    const grad = (sc, y0, y1) => {
+      const gr = (sc === 1 ? ctx : g).createLinearGradient(0, y0 / sc, 0, y1 / sc);
+      gr.addColorStop(0, rgba(c, 0)); gr.addColorStop(0.08, rgba(c, 1)); gr.addColorStop(0.35, rgba(c, 0.45)); gr.addColorStop(1, rgba(c, 0));
+      return gr;
+    };
+    g.strokeStyle = grad(k, baseY + H * 0.05, baseY - hMax);
+    g.lineWidth = Math.max(1.5, (W / N / k) * 1.8);
+    [0.18, 0.32, 0.5].forEach((a, j) => { g.globalAlpha = a * (0.6 + so[b] * 0.6); g.stroke(buckets[j]); });
+    g.globalAlpha = 1;
+    detail.push([fine, grad(1, baseY + H * 0.05, baseY - hMax), b]);
+  }
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(AUR.cv, 0, 0, W, H);
+  ctx.drawImage(AUR.cv, 0, 0, W, H);
+  ctx.lineWidth = 1;
+  for (const [fine, gr, b] of detail) { ctx.strokeStyle = gr; ctx.globalAlpha = 0.07 + so[b] * 0.1; ctx.stroke(fine); }
+  ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = 'source-over';
+  const hills = new Path2D(); hills.moveTo(0, H);
+  for (let x = 0; x <= W + 10; x += 10) hills.lineTo(x, H * 0.85 - (Math.sin(x * 0.006 + 1.2) * 0.5 + Math.sin(x * 0.017) * 0.3 + Math.sin(x * 0.041 + 2) * 0.12 + 0.6) * H * 0.05);
+  hills.lineTo(W + 10, H); hills.closePath();
+  ctx.fillStyle = rgba(mix(bg, BLACK, 0.6), 1); ctx.fill(hills);
+  vignette(0.35);
+}
+
+/* --------------------------------------------------------------- Contours */
+// A topographic map drawn with fine isolines (marching squares). The lows raise a hill in the centre,
+// the mids send rings outward, the highs add fine texture. Colours run from lows (valleys) to highs (peaks).
+const CON = { gw: 0, gh: 0, f: null };
+const MS = [[], [[3, 2]], [[2, 1]], [[3, 1]], [[0, 1]], [[0, 3], [2, 1]], [[0, 2]], [[0, 3]], [[0, 3]], [[0, 2]], [[0, 1], [3, 2]], [[0, 1]], [[3, 1]], [[2, 1]], [[3, 2]], []];
+const MP = [0, 0];
+function msPt(e, v, a, b, c, d, x0, y0, cw, ch) {
+  const t = (p, q) => (q - p ? (v - p) / (q - p) : 0.5);
+  if (e === 0) { MP[0] = x0 + t(a, b) * cw; MP[1] = y0; }
+  else if (e === 1) { MP[0] = x0 + cw; MP[1] = y0 + t(b, c) * ch; }
+  else if (e === 2) { MP[0] = x0 + t(d, c) * cw; MP[1] = y0 + ch; }
+  else { MP[0] = x0; MP[1] = y0 + t(a, d) * ch; }
+}
+function drawContours() {
+  const gw = TOUCH ? 64 : 104, gh = Math.max(8, Math.round(gw * H / W));
+  if (CON.gw !== gw || CON.gh !== gh) { CON.gw = gw; CON.gh = gh; CON.f = new Float32Array((gw + 1) * (gh + 1)); }
+  const f = CON.f, t = A.t * 0.22, lo = A.soft[0], mi = A.soft[1], hi = Math.min(1, A.band[2]), sw = W / MIN, sh = H / MIN;
+  let mn = Infinity, mx = -Infinity;
+  for (let j = 0; j <= gh; j++) for (let i = 0; i <= gw; i++) {
+    const X = (i / gw - 0.5) * sw * 2, Y = (j / gh - 0.5) * sh * 2, r = Math.hypot(X, Y);
+    const v = 0.5 * Math.sin(X * 1.9 + t) * Math.cos(Y * 1.6 - t * 0.8) + 0.3 * Math.sin((X + Y) * 2.9 - t * 1.3) + 0.15 * Math.sin(X * 4.7 - Y * 3.9 + t * 1.7)
+      + (0.5 + lo * 1.1) * Math.exp(-r * r * 1.6)
+      + mi * 0.22 * Math.sin(r * 9 - A.ph[1] * 2.5) * Math.exp(-r * 0.9)
+      + hi * 0.04 * Math.sin(X * 23 + t * 4) * Math.sin(Y * 23 - t * 3);
+    f[j * (gw + 1) + i] = v;
+    if (v < mn) mn = v; if (v > mx) mx = v;
+  }
+  const K = 16, cw = W / gw, ch = H / gh, paths = newPaths(K), lv = [];
+  for (let k = 0; k < K; k++) lv.push(mn + (mx - mn) * (k + 0.5) / K);
+  for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) {
+    const a = f[j * (gw + 1) + i], b = f[j * (gw + 1) + i + 1], c = f[(j + 1) * (gw + 1) + i + 1], d = f[(j + 1) * (gw + 1) + i];
+    const lo2 = Math.min(a, b, c, d), hi2 = Math.max(a, b, c, d), x0 = i * cw, y0 = j * ch;
+    for (let k = 0; k < K; k++) {
+      const v = lv[k];
+      if (v < lo2 || v > hi2) continue;
+      const segs = MS[(a >= v ? 8 : 0) | (b >= v ? 4 : 0) | (c >= v ? 2 : 0) | (d >= v ? 1 : 0)];
+      for (const [e1, e2] of segs) {
+        msPt(e1, v, a, b, c, d, x0, y0, cw, ch); const x1 = MP[0], y1 = MP[1];
+        msPt(e2, v, a, b, c, d, x0, y0, cw, ch);
+        paths[k].moveTo(x1, y1); paths[k].lineTo(MP[0], MP[1]);
+      }
+    }
+  }
+  ctx.globalCompositeOperation = 'lighter';
+  lastPts.length = 0;
+  for (let k = 0; k < K; k++) {
+    const col = light(bandCol(k / (K - 1)), 0.1), major = k % 4 === 0;
+    if (major) { ctx.strokeStyle = rgba(col, 0.08); ctx.lineWidth = 5; ctx.stroke(paths[k]); }
+    ctx.strokeStyle = rgba(col, major ? 0.85 : 0.5); ctx.lineWidth = major ? 1.5 : 1; ctx.stroke(paths[k]);
+  }
+}
+
+/* ---------------------------------------------------------------- Flyover */
+// Fly low over a wireframe landscape made of the music (Ridges' sibling): the newest sound appears on the
+// horizon and rolls towards you. Lows sit in the middle of the valley, highs out at the sides.
+const FLY = { x: new Float32Array(72 * 56), y: new Float32Array(72 * 56) };
+const MIRROR_STOPS = [[0, 2], [0.5 - P_MID / 2, 1], [0.5 - P_LOW / 2, 0], [0.5, 0], [0.5 + P_LOW / 2, 0], [0.5 + P_MID / 2, 1], [1, 2]];
+function drawFlyover() {
+  const pal = P(), bg = pal.bgRgb, [lo, mi] = pal.band, hz = H * 0.44;
+  skyGrad([[0, mix(bg, BLACK, 0.5)], [0.43, mix(bg, lo, 0.2)], [0.44, mix(bg, BLACK, 0.35)], [1, mix(bg, BLACK, 0.15)]]);
+  drawStars(0.38, 0.5);
+  ctx.globalCompositeOperation = 'lighter';
+  const g = ctx.createRadialGradient(W / 2, hz, 0, W / 2, hz, MIN * 0.75);
+  g.addColorStop(0, rgba(mi, 0.16 + A.soft[0] * 0.2)); g.addColorStop(1, rgba(mi, 0));
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  const RN = TOUCH ? 36 : 54, CN = TOUCH ? 44 : 70, dz = 0.34, Fx = W * 0.34, Fy = H * 0.56, cam = 1 + A.band[0] * 0.04;
+  const frac = clamp(A.rowAcc, 0, 1), PX = FLY.x, PY = FLY.y;
+  for (let m = 0; m < RN; m++) {
+    const z = 1.15 + (RN - 1 - m - frac) * dz, row = rowAt(m);
+    for (let c = 0; c < CN; c++) {
+      const X = -3 + 6 * c / (CN - 1), hgt = Math.min(1.4, sampleArr(row, Math.abs(X) / 3)) * (0.25 + 0.75 * Math.exp(-(X * X) / 3.2)) * 0.9;
+      PX[m * CN + c] = W / 2 + X * Fx / z; PY[m * CN + c] = hz + (cam - hgt) * Fy / z;
+    }
+  }
+  ctx.lineWidth = 1; ctx.lineJoin = 'round';
+  for (let m = 0; m < RN; m++) {
+    const a = Math.pow((m + 1 - frac) / RN, 1.3), gr = ctx.createLinearGradient(PX[m * CN], 0, PX[m * CN + CN - 1], 0);
+    MIRROR_STOPS.forEach(([t, b]) => gr.addColorStop(t, rgba(light(pal.band[b], 0.15), clamp(a, 0, 1))));
+    ctx.strokeStyle = gr; ctx.beginPath();
+    for (let c = 0; c < CN; c++) { const i = m * CN + c; c ? ctx.lineTo(PX[i], PY[i]) : ctx.moveTo(PX[i], PY[i]); }
+    ctx.stroke();
+  }
+  const BK = 8, AB = 4, cp = newPaths(AB * BK);
+  for (let c = 0; c < CN; c++) {
+    const cb = Math.min(BK - 1, ((Math.abs(-3 + 6 * c / (CN - 1)) / 3) * BK) | 0);
+    for (let m = 0; m < RN - 1; m++) {
+      const path = cp[Math.min(AB - 1, ((m / RN) * AB) | 0) * BK + cb], i = m * CN + c, j = i + CN;
+      path.moveTo(PX[i], PY[i]); path.lineTo(PX[j], PY[j]);
+    }
+  }
+  for (let ab = 0; ab < AB; ab++) for (let cb = 0; cb < BK; cb++) {
+    ctx.strokeStyle = rgba(light(bandCol((cb + 0.5) / BK), 0.1), 0.06 + 0.32 * ((ab + 1) / AB) ** 1.5);
+    ctx.stroke(cp[ab * BK + cb]);
+  }
+  vignette(0.3);
+}
+
 /* ================================================================ catalogue */
 const MODES = [
   { id: 'waves',     name: 'Waves',     g: ['electronic', 'rock', 'pop'],           trail: 0.28, draw: drawWaves,   tip: 'Layered strings: thick lows, medium mids, thin highs' },
-  { id: 'silk',      name: 'Silk',      g: ['electronic', 'ambient'],               trail: 0.4,  draw: drawSilk,    tip: 'Three ribbons of fine lines: lows swell, mids ripple, highs shimmer' },
-  { id: 'pulse',     name: 'Pulse',     g: ['electronic', 'hiphop', 'rock', 'pop'], trail: 0.55, draw: drawPulse,   tip: 'Mirrored bars on a line: lows in the centre, highs at the ends' },
-  { id: 'mirror',    name: 'Mirror',    g: ['electronic', 'rock'],                  trail: 0.5,  draw: drawMirror,  tip: 'Wireframe spectrum with its reflection' },
+  { id: 'silk',      name: 'Silk',      g: ['electronic', 'techno', 'ambient'],               trail: 0.4,  draw: drawSilk,    tip: 'Three ribbons of fine lines: lows swell, mids ripple, highs shimmer' },
+  { id: 'pulse',     name: 'Pulse',     g: ['electronic', 'techno', 'hiphop', 'rock', 'pop'], trail: 0.55, draw: drawPulse,   tip: 'Mirrored bars on a line: lows in the centre, highs at the ends' },
+  { id: 'mirror',    name: 'Mirror',    g: ['electronic', 'techno', 'rock'],                  trail: 0.5,  draw: drawMirror,  tip: 'Wireframe spectrum with its reflection' },
   { id: 'bars',      name: 'Bars',      g: ['electronic', 'hiphop', 'rock', 'pop'], trail: 1,    draw: drawBars,    tip: 'Classic analyser under a night sky, labelled by band', bg: bgStars },
-  { id: 'halo',      name: 'Halo',      g: ['electronic', 'hiphop', 'pop'],         trail: 0.6,  draw: drawHalo,    tip: 'Radial bars round a dark disc: lows at the top, highs at the bottom' },
-  { id: 'orbit',     name: 'Orbit',     g: ['electronic', 'ambient'],               trail: 0.28, draw: drawOrbit,   tip: 'Circular strings that pulse on the kick' },
-  { id: 'sphere',    name: 'Sphere',    g: ['electronic', 'pop'],                   trail: 0.5,  draw: drawSphere,  tip: 'Spiky globe of dots: lows on the equator, highs at the poles' },
-  { id: 'ridges',    name: 'Ridges',    g: ['electronic', 'ambient'],               trail: 0.6,  draw: drawRidges,  tip: 'Scrolling 3D landscape of the spectrum' },
+  { id: 'halo',      name: 'Halo',      g: ['electronic', 'techno', 'hiphop', 'pop'],         trail: 0.6,  draw: drawHalo,    tip: 'Radial bars round a dark disc: lows at the top, highs at the bottom' },
+  { id: 'orbit',     name: 'Orbit',     g: ['electronic', 'techno', 'ambient'],               trail: 0.28, draw: drawOrbit,   tip: 'Circular strings that pulse on the kick' },
+  { id: 'sphere',    name: 'Sphere',    g: ['electronic', 'techno', 'pop'],                   trail: 0.5,  draw: drawSphere,  tip: 'Spiky globe of dots: lows on the equator, highs at the poles' },
+  { id: 'ridges',    name: 'Ridges',    g: ['electronic', 'techno', 'ambient'],     trail: 0.6,  draw: drawRidges,  tip: 'Scrolling 3D landscape of the spectrum' },
+  { id: 'flyover',   name: 'Flyover',   g: ['techno', 'electronic'],                draw: drawFlyover,  tip: 'Fly over a wireframe landscape made of the music; new sound rolls in from the horizon' },
+  { id: 'contours',  name: 'Contours',  g: ['techno', 'ambient', 'electronic'],     trail: 0.5,  draw: drawContours, tip: 'A topographic map: the lows raise the centre, the mids ripple outward, the highs add texture' },
+  { id: 'aurora',    name: 'Aurora',    g: ['ambient', 'electronic', 'indie'],      draw: drawAurora,   tip: 'Curtains of light, one per band: lows low and wide, highs high and thin' },
   { id: 'daydream',  name: 'Daydream',  g: ['indie', 'ambient'],                    draw: drawDaydream, tip: 'Paper hills under a warm sun; follows vocals, guitars and snare' },
   { id: 'vinyl',     name: 'Vinyl',     g: ['indie', 'hiphop', 'rock'],             draw: drawVinyl,    tip: 'A spinning record: outer grooves are the lows, inner grooves the highs' },
   { id: 'cassette',  name: 'Cassette',  g: ['indie', 'hiphop', 'rock', 'pop'],      draw: drawCassette, tip: 'A mixtape with spinning reels and a VU meter for lows, mids and highs' },
@@ -2089,6 +2505,7 @@ const MODE_BY_ID = Object.fromEntries(MODES.map(m => [m.id, m]));
 const GENRES = [
   { id: 'all',        name: 'All',        pal: 'Neon',   note: 'Every visual. Reacts to both the kick and the snare / vocals.', prof: { hit: 'both', smooth: 0, gains: [1, 1, 1], tempo: 120, flash: 1 } },
   { id: 'electronic', name: 'Electronic', pal: 'Neon',   note: 'Locks onto the kick with a fast, punchy response.', prof: { hit: 'kick', smooth: -0.1, gains: [1, 1, 1], tempo: 126, flash: 1 } },
+  { id: 'techno',     name: 'Techno',     pal: 'Mono',   note: 'Locks onto a driving four-on-the-floor kick. Dark and hypnotic.', prof: { hit: 'kick', smooth: -0.15, gains: [1.15, 0.95, 1.05], tempo: 132, flash: 0.9 } },
   { id: 'indie',      name: 'Indie',      pal: 'Film',   note: 'Follows vocals, guitars and snare with a gentle response.', prof: { hit: 'onset', smooth: 0.15, gains: [0.9, 1.15, 1.1], tempo: 110, flash: 0.7 } },
   { id: 'hiphop',     name: 'Hip-hop',    pal: 'Ember',  note: 'Heavy on the 808s and the kick. Snappy.', prof: { hit: 'kick', smooth: -0.05, gains: [1.2, 1, 0.9], tempo: 90, flash: 1 } },
   { id: 'rock',       name: 'Rock',       pal: 'Sunset', note: 'Drums and guitars. Punchy mids.', prof: { hit: 'both', smooth: -0.05, gains: [1, 1.15, 1], tempo: 120, flash: 1 } },
@@ -2106,16 +2523,615 @@ if (!GENRE_BY_ID[S.genre]) S.genre = 'all';
 R.pal = clamp(S.palBy[S.genre] ?? palDefault(S.genre), 0, PALETTES.length - 1);
 if (!listFor(S.genre).some(m => m.id === S.mode)) S.mode = listFor(S.genre)[0].id;
 
+/* ================================================================= icons */
+const ICON = {
+  prev: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h2.2v14H6zM19 5.5v13L9.5 12z"/></svg>',
+  next: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.8 5H18v14h-2.2zM5 5.5v13l9.5-6.5z"/></svg>',
+  play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"/></svg>',
+  pause: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 4.5h4v15h-4zM13.5 4.5h4v15h-4z"/></svg>',
+  vol: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 9h4l5-4v14l-5-4h-4z"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+  mute: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 9h4l5-4v14l-5-4h-4z"/><path d="M16 9.5l5 5M21 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+};
+function wxIconBody(cond, day) {
+  const sun = '<circle cx="12" cy="12" r="4.6"/><path d="M12 2.2v2.6M12 19.2v2.6M2.2 12h2.6M19.2 12h2.6M5.1 5.1l1.8 1.8M17.1 17.1l1.8 1.8M5.1 18.9l1.8-1.8M17.1 6.9l1.8-1.8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>';
+  const moon = '<path d="M19.5 14.6A8 8 0 1 1 9.4 4.5a6.4 6.4 0 0 0 10.1 10.1z"/>';
+  const cloud = y => `<path transform="translate(0 ${y})" d="M7 18h10.6a4 4 0 0 0 .5-8 6 6 0 0 0-11.7 1.5A3.3 3.3 0 0 0 7 18z"/>`;
+  const lines = d => `<path d="${d}" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/>`;
+  switch (cond) {
+    case 'clear': return day ? sun : moon;
+    case 'fog': return lines('M4 8h16M6 12h12M4 16h16');
+    case 'rain': return cloud(-3) + lines('M8.5 19l-1 2.6M12.5 19l-1 2.6M16.5 19l-1 2.6');
+    case 'snow': return cloud(-3) + '<circle cx="8" cy="20.5" r="1.3"/><circle cx="12" cy="19.5" r="1.3"/><circle cx="16" cy="20.5" r="1.3"/>';
+    case 'storm': return cloud(-3) + '<path d="M12.6 14.5l-3.2 5h3l-1.4 4 4.6-6h-3l1.5-3z"/>';
+    default: return cloud(0);
+  }
+}
+
+/* ======================================================= cover → palette */
+// Reads the album art and builds a calm palette from it: the main hue for the lows and the background,
+// neighbouring hues for the mids and highs, saturation kept moderate so it stays soothing.
+function rgb2hsl(r, g, b) {
+  r /= 255; g /= 255; b /= 255;
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2;
+  let h = 0, s = 0;
+  if (mx !== mn) {
+    const d = mx - mn; s = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn);
+    h = (mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4) / 6;
+  }
+  return [h, s, l];
+}
+function hsl2rgb(h, s, l) {
+  h = ((h % 1) + 1) % 1;
+  const f = n => { const k = (n + h * 12) % 12, a = s * Math.min(l, 1 - l); return 255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1))); };
+  return [f(0), f(8), f(4)];
+}
+function paletteFromImage(img) {
+  const n = 48, cv = document.createElement('canvas'); cv.width = cv.height = n;
+  const g = cv.getContext('2d', { willReadFrequently: true });
+  let d;
+  try { g.drawImage(img, 0, 0, n, n); d = g.getImageData(0, 0, n, n).data; } catch (e) { return null; }   // image without CORS
+  const bins = new Float32Array(36);
+  let sSum = 0, wSum = 0, lSum = 0;
+  for (let i = 0; i < d.length; i += 4) {
+    const [h, s, l] = rgb2hsl(d[i], d[i + 1], d[i + 2]);
+    const w = s * Math.max(0, 1 - Math.abs(l - 0.5) * 1.7);          // vivid pixels, not near black or white
+    bins[Math.floor(h * 36) % 36] += w; sSum += s * w; wSum += w; lSum += l;
+  }
+  const sm = Array.from(bins, (_, i) => bins[(i + 35) % 36] * 0.25 + bins[i] * 0.5 + bins[(i + 1) % 36] * 0.25);
+  const peak = excl => {
+    let bi = -1, bv = 0;
+    sm.forEach((v, i) => { if (v > bv && excl.every(e => Math.min(Math.abs(i - e), 36 - Math.abs(i - e)) >= 4)) { bi = i; bv = v; } });
+    return [bi, bv];
+  };
+  const mono = wSum < n * n * 0.03;                                     // a black-and-white cover
+  let [b1, v1] = peak([]);
+  if (mono || b1 < 0) { b1 = 22; v1 = 1; }
+  const [b2, v2] = peak([b1]), [b3, v3] = peak([b1, b2]);
+  const toH = b => (b + 0.5) / 36, H1 = toH(b1);
+  const pull = h => { let dh = ((h - H1 + 1.5) % 1) - 0.5; if (Math.abs(dh) > 0.22) dh *= 0.55; return H1 + dh; };  // keep hues close
+  const H2 = pull(b2 >= 0 && v2 > v1 * 0.25 ? toH(b2) : H1 + 0.08), H3 = pull(b3 >= 0 && v3 > v1 * 0.15 ? toH(b3) : H1 - 0.07);
+  const sat = mono ? 0.1 : clamp((sSum / (wSum || 1)) * 1.1, 0.4, 0.7);
+  const bgL = clamp(0.05 + (lSum / (n * n)) * 0.06, 0.05, 0.1);
+  const c = (h, s, l) => toHex(hsl2rgb(h, s, l));
+  return prepPalette({ name: 'Cover', soft: true, bg: c(H1, Math.min(0.45, sat * 0.8), bgL),
+    low: c(H1, sat, 0.6), mid: c(H2, sat * 0.85, 0.68), high: c(H3, sat * 0.55, 0.82), extra: c(H1, sat * 0.35, 0.9), refl: c(H2, sat, 0.62) });
+}
+
+/* ========================================================= file tags */
+// Title, artist, album and cover from MP3 (ID3v2), FLAC and M4A/MP4 files, read in the browser.
+async function readTags(file) {
+  try {
+    const head = new Uint8Array(await file.slice(0, 12).arrayBuffer());
+    const sig = String.fromCharCode(...head.subarray(0, 4)), isMp4 = String.fromCharCode(...head.subarray(4, 8)) === 'ftyp';
+    const buf = await file.slice(0, Math.min(file.size, isMp4 ? 60e6 : 8e6)).arrayBuffer();
+    const u8 = new Uint8Array(buf), dv = new DataView(buf);
+    if (sig.startsWith('ID3')) return tagsId3(u8, dv);
+    if (sig === 'fLaC') return tagsFlac(u8, dv);
+    if (isMp4) return tagsMp4(u8, dv);
+  } catch (e) { console.warn('tags', e); }
+  return {};
+}
+const latin1 = a => { let s = ''; for (let i = 0; i < a.length; i++) s += String.fromCharCode(a[i]); return s; };
+const utf8 = a => new TextDecoder('utf-8').decode(a);
+const blobUrl = (bytes, type) => URL.createObjectURL(new Blob([bytes.slice()], { type }));
+function id3Text(d) {
+  const enc = d[0], body = d.subarray(1);
+  const s = enc === 0 ? latin1(body) : enc === 3 ? utf8(body) : new TextDecoder(enc === 2 ? 'utf-16be' : 'utf-16').decode(body);
+  return s.replace(/\u0000.*$/s, '').trim();
+}
+function tagsId3(u8, dv) {
+  const ver = u8[3], ss = o => (u8[o] << 21) | (u8[o + 1] << 14) | (u8[o + 2] << 7) | u8[o + 3];
+  const end = Math.min(u8.length, 10 + ss(6)), out = {};
+  let o = 10;
+  if (u8[5] & 0x40) o += ver === 4 ? ss(10) : dv.getUint32(10) + 4;   // extended header
+  while (o + 10 <= end) {
+    const v2 = ver === 2, id = latin1(u8.subarray(o, o + (v2 ? 3 : 4)));
+    const size = v2 ? (u8[o + 3] << 16) | (u8[o + 4] << 8) | u8[o + 5] : ver === 4 ? ss(o + 4) : dv.getUint32(o + 4);
+    const hdr = v2 ? 6 : 10;
+    if (!/^[A-Z0-9]{3,4}$/.test(id) || size <= 0 || o + hdr + size > u8.length) break;
+    const d = u8.subarray(o + hdr, o + hdr + size);
+    if (id === 'TIT2' || id === 'TT2') out.title = id3Text(d);
+    else if (id === 'TPE1' || id === 'TP1') out.artist = id3Text(d);
+    else if (id === 'TALB' || id === 'TAL') out.album = id3Text(d);
+    else if ((id === 'APIC' || id === 'PIC') && !out.cover) {
+      const enc = d[0]; let p = 1, mime;
+      if (v2) { mime = 'image/' + latin1(d.subarray(1, 4)).toLowerCase().replace('jpg', 'jpeg'); p = 4; }
+      else { const z = d.indexOf(0, 1); mime = latin1(d.subarray(1, z)) || 'image/jpeg'; p = z + 1; }
+      p++;                                                              // picture type
+      if (enc === 1 || enc === 2) { while (p + 1 < d.length && (d[p] || d[p + 1])) p += 2; p += 2; }
+      else { while (p < d.length && d[p]) p++; p++; }
+      out.cover = blobUrl(d.subarray(p), mime.includes('/') ? mime : 'image/jpeg');
+    }
+    o += hdr + size;
+  }
+  return out;
+}
+function tagsFlac(u8, dv) {
+  const out = {};
+  let o = 4;
+  while (o + 4 <= u8.length) {
+    const last = u8[o] & 0x80, type = u8[o] & 0x7f, len = (u8[o + 1] << 16) | (u8[o + 2] << 8) | u8[o + 3], b = o + 4;
+    if (type === 4) {
+      let p = b + 4 + dv.getUint32(b, true);
+      const n = dv.getUint32(p, true); p += 4;
+      for (let i = 0; i < n && p < b + len; i++) {
+        const l = dv.getUint32(p, true); p += 4;
+        const s = utf8(u8.subarray(p, p + l)); p += l;
+        const eq = s.indexOf('='), k = s.slice(0, eq).toUpperCase(), v = s.slice(eq + 1);
+        if (k === 'TITLE') out.title = v; else if (k === 'ARTIST') out.artist = v; else if (k === 'ALBUM') out.album = v;
+      }
+    } else if (type === 6 && !out.cover) {
+      let p = b + 4; const ml = dv.getUint32(p); p += 4;
+      const mime = latin1(u8.subarray(p, p + ml)); p += ml;
+      p += 4 + dv.getUint32(p) + 16;
+      const il = dv.getUint32(p); p += 4;
+      out.cover = blobUrl(u8.subarray(p, p + il), mime || 'image/jpeg');
+    }
+    o = b + len;
+    if (last) break;
+  }
+  return out;
+}
+function tagsMp4(u8, dv) {
+  const out = {}, want = { '©nam': 'title', '©ART': 'artist', '©alb': 'album' };
+  const walk = (s, e) => {
+    let o = s;
+    while (o + 8 <= e) {
+      let size = dv.getUint32(o), h = 8;
+      const type = latin1(u8.subarray(o + 4, o + 8));
+      if (size === 1) { size = Number(dv.getBigUint64(o + 8)); h = 16; }
+      if (size === 0) size = e - o;
+      if (size < 8 || o + size > e) break;
+      if (type === 'moov' || type === 'udta' || type === 'ilst') walk(o + h, o + size);
+      else if (type === 'meta') walk(o + h + 4, o + size);
+      else if (type === 'covr' || want[type]) {
+        const d = o + h, dsz = dv.getUint32(d);
+        if (latin1(u8.subarray(d + 4, d + 8)) === 'data') {
+          const body = u8.subarray(d + 16, d + dsz);
+          if (type === 'covr') { if (!out.cover) out.cover = blobUrl(body, (dv.getUint32(d + 8) & 0xffffff) === 14 ? 'image/png' : 'image/jpeg'); }
+          else out[want[type]] = utf8(body);
+        }
+      }
+      o += size;
+    }
+  };
+  walk(0, u8.length);
+  return out;
+}
+
+/* ======================================================== now playing */
+const coverImg = $('#npCover');
+let coverUrl = '';
+function setNowPlaying(np) {
+  if (coverUrl.startsWith('blob:') && (!np || np.cover !== coverUrl)) URL.revokeObjectURL(coverUrl);
+  R.np = np;
+  coverUrl = (np && np.cover) || '';
+  if (np) {
+    $('#npTitle').textContent = np.title || 'Unknown title';
+    $('#npArtist').textContent = [np.artist, np.album].filter(Boolean).join(' · ');
+  }
+  if (coverUrl) {
+    coverImg.hidden = false;
+    if (/^https?:/.test(coverUrl)) coverImg.crossOrigin = 'anonymous'; else coverImg.removeAttribute('crossorigin');
+    coverImg.src = coverUrl;
+  } else { coverImg.hidden = true; coverImg.removeAttribute('src'); R.coverPal = null; }
+  loadLyrics(np);
+  mediaSession(np);
+  applyOverlays();
+}
+coverImg.addEventListener('load', () => { R.coverPal = paletteFromImage(coverImg); });
+coverImg.addEventListener('error', () => {
+  if (coverImg.hasAttribute('crossorigin') && coverUrl) { coverImg.removeAttribute('crossorigin'); coverImg.src = coverUrl; return; }  // show it, colours unreadable
+  coverImg.hidden = true; R.coverPal = null;
+});
+function mediaSession(np) {
+  if (!('mediaSession' in navigator) || (np && np.source === 'spotify')) return;
+  try {
+    navigator.mediaSession.metadata = np ? new MediaMetadata({ title: np.title || '', artist: np.artist || '', album: np.album || '', artwork: np.cover ? [{ src: np.cover, sizes: '512x512' }] : [] }) : null;
+    const h = { play: () => R.player && !R.player.playing() && R.player.toggle(), pause: () => R.player && R.player.playing() && R.player.toggle(),
+      nexttrack: () => R.player && R.player.next(), previoustrack: () => R.player && R.player.prev() };
+    for (const k in h) navigator.mediaSession.setActionHandler(k, h[k]);
+  } catch (e) {}
+}
+function applyOverlays() {
+  const run = R.running;
+  $('#legend').classList.toggle('off', !S.legend);
+  $('#np').hidden = !(run && S.nowPlaying && R.np);
+  $('#wx').hidden = !(run && S.weather && S.showWx && (WX.data || WX.err || WX.loading));
+  $('#lyrics').hidden = !(run && S.lyricsOn && LY.lines && LY.lines.length && !S.study.on);
+  $('#study').hidden = !(run && S.study.on);
+}
+
+/* ============================================================= player */
+// R.player is whatever the transport buttons control: the local file playlist, the demo, or Spotify.
+function filePlayer() {
+  return {
+    kind: 'file', local: true,
+    toggle() { audioEl.paused ? audioEl.play().catch(() => {}) : audioEl.pause(); },
+    next() { playIndex(R.plIdx + 1); },
+    prev() { if (audioEl.currentTime > 3) audioEl.currentTime = 0; else playIndex(R.plIdx - 1); },
+    seek(f) { if (audioEl.duration) audioEl.currentTime = f * audioEl.duration; },
+    playing: () => !audioEl.paused, pos: () => audioEl.currentTime, dur: () => audioEl.duration || null,
+  };
+}
+async function playIndex(i) {
+  const list = R.playlist || [];
+  if (!list.length) return;
+  R.plIdx = (i + list.length) % list.length;
+  const file = list[R.plIdx], base = file.name.replace(/\.[^.]+$/, '');
+  if (audioEl.src) URL.revokeObjectURL(audioEl.src);
+  audioEl.src = URL.createObjectURL(file);
+  audioEl.play().catch(() => {});
+  setSrcLabel(list.length > 1 ? `${base} (${R.plIdx + 1}/${list.length})` : base);
+  const tags = await readTags(file);
+  if (list[R.plIdx] !== file) return;
+  setNowPlaying({ title: tags.title || base, artist: tags.artist || '', album: tags.album || '', cover: tags.cover || null, source: 'file' });
+}
+audioEl.addEventListener('ended', () => { if (R.player && R.player.kind === 'file') R.player.next(); });
+audioEl.addEventListener('loadedmetadata', () => { if (R.np && R.np.source === 'file') { R.np.duration = audioEl.duration; } });
+
+const SPOTIFY_PLAYER = {
+  kind: 'spotify',
+  toggle() { spCmd(R.sp && R.sp.playing ? 'pause' : 'play'); },
+  next() { spCmd('next'); }, prev() { spCmd('previous'); },
+  seek(f) { if (R.sp && R.sp.dur) spCmd('seek', f * R.sp.dur); },
+  playing: () => !!(R.sp && R.sp.playing),
+  pos: () => (R.sp ? R.sp.progress + (R.sp.playing ? (performance.now() - R.sp.at) / 1000 : 0) : null),
+  dur: () => (R.sp && R.sp.dur) || null,
+};
+let lastPlayIcon = '';
+function updatePlayerUI() {
+  const p = R.player, has = !!p;
+  for (const id of ['#prevBtn', '#nextBtn', '#playBtn']) $(id).disabled = !has;
+  const icon = has && p.playing() ? 'pause' : 'play';
+  if (icon !== lastPlayIcon) { $('#playBtn').innerHTML = ICON[icon]; $('#playBtn').title = icon === 'pause' ? 'Pause (Space)' : 'Play (Space)'; lastPlayIcon = icon; }
+  const vol = $('#vol'), sp = has && p.kind === 'spotify', usable = (has && p.local) || sp;
+  vol.disabled = !usable;
+  if (document.activeElement !== vol) vol.value = sp ? ((R.sp && R.sp.vol) ?? 50) / 100 : S.volume;
+  $('output[for=vol]').textContent = usable ? Math.round(vol.value * 100) + '%' : '';
+  $('#volCtl').title = usable ? 'Volume (+ and −, M to mute)' : 'This source plays somewhere else: use its own volume, or connect Spotify to control it here';
+  const vi = +vol.value === 0 ? ICON.mute : ICON.vol;
+  if ($('#volBtn').dataset.i !== vi) { $('#volBtn').innerHTML = vi; $('#volBtn').dataset.i = vi; }
+  const pos = has && p.pos ? p.pos() : null, dur = has && p.dur ? p.dur() : null, ok = pos != null && !!dur;
+  $('.npbar').hidden = !ok;
+  if (ok) $('#npProg').style.width = clamp(pos / dur, 0, 1) * 100 + '%';
+}
+function setVolume(v) {
+  v = clamp(+v, 0, 1);
+  if (R.player && R.player.kind === 'spotify') {
+    if (R.sp) R.sp.vol = Math.round(v * 100);
+    clearTimeout(R.volT); R.volT = setTimeout(() => spCmd('volume', v), 250);
+  } else {
+    S.volume = v; save();
+    if (R.outGain) R.outGain.gain.setTargetAtTime(v, actx.currentTime, 0.03);
+  }
+  updatePlayerUI();
+}
+function toggleMute() { const cur = +$('#vol').value; if (cur > 0) { R.unmute = cur; setVolume(0); } else setVolume(R.unmute || 0.8); }
+
+/* ============================================================= lyrics */
+// Synced lyrics from LRCLIB (a free, open lyrics database) when it has the song.
+const LY = { key: '', lines: null, idx: -2 };
+async function loadLyrics(np) {
+  LY.lines = null; LY.idx = -2; $('#lyCur').textContent = ''; $('#lyNext').textContent = '';
+  const key = np ? `${np.artist}|${np.title}` : ''; LY.key = key;
+  applyOverlays();
+  if (!np || !np.title || !np.artist || np.source === 'demo') return;
+  try {
+    const artist = np.artist.split(',')[0].trim(), q = new URLSearchParams({ track_name: np.title, artist_name: artist });
+    if (np.album) q.set('album_name', np.album);
+    if (np.duration) q.set('duration', Math.round(np.duration));
+    let r = await fetch('https://lrclib.net/api/get?' + q), j = r.ok ? await r.json() : null;
+    if (!(j && j.syncedLyrics)) {
+      r = await fetch('https://lrclib.net/api/search?' + new URLSearchParams({ track_name: np.title, artist_name: artist }));
+      const list = r.ok ? await r.json() : [];
+      j = (Array.isArray(list) && list.find(x => x.syncedLyrics)) || j;
+    }
+    if (LY.key !== key) return;
+    LY.lines = j && j.syncedLyrics ? parseLrc(j.syncedLyrics) : null;
+  } catch (e) { /* offline or blocked: no lyrics */ }
+  applyOverlays();
+}
+function parseLrc(t) {
+  const out = [];
+  for (const line of t.split('\n')) {
+    const text = line.replace(/\[[^\]]*\]/g, '').trim();
+    for (const m of line.matchAll(/\[(\d+):(\d+(?:\.\d+)?)\]/g)) out.push({ t: +m[1] * 60 + +m[2], text });
+  }
+  return out.sort((a, b) => a.t - b.t);
+}
+function tickLyrics() {
+  if ($('#lyrics').hidden || !LY.lines || !R.player || !R.player.pos) return;
+  const p = R.player.pos();
+  if (p == null) return;
+  let i = -1;
+  for (let k = 0; k < LY.lines.length && LY.lines[k].t <= p + 0.25; k++) i = k;
+  if (i === LY.idx) return;
+  LY.idx = i;
+  const cur = $('#lyCur');
+  cur.classList.remove('in'); void cur.offsetWidth;
+  cur.textContent = i >= 0 ? LY.lines[i].text || '♪' : '';
+  cur.classList.add('in');
+  $('#lyNext').textContent = (LY.lines[i + 1] && LY.lines[i + 1].text) || '';
+}
+
+/* ============================================================ Spotify */
+// Song, cover and playback control from the user's own Spotify account (Authorization Code + PKCE, no server).
+// Spotify requires every user to register a free developer app and paste its Client ID here.
+const SP_KEY = 'pulsewave.spotify', SP_SCOPES = 'user-read-currently-playing user-read-playback-state user-modify-playback-state';
+const spTok = () => { try { return JSON.parse(localStorage.getItem(SP_KEY) || 'null'); } catch (e) { return null; } };
+const spSave = t => { try { t ? localStorage.setItem(SP_KEY, JSON.stringify(t)) : localStorage.removeItem(SP_KEY); } catch (e) {} };
+const b64url = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const spRedirect = () => location.origin + location.pathname;
+function spWhereProblem() {
+  if (location.protocol === 'file:') return 'Spotify can’t send you back to a file. Serve this folder instead (in a terminal: python3 -m http.server 8000 --bind 127.0.0.1) and open http://127.0.0.1:8000/';
+  if (location.hostname === 'localhost') return `Spotify doesn’t accept “localhost”. Open this page as http://127.0.0.1${location.port ? ':' + location.port : ''}${location.pathname} instead.`;
+  if (location.protocol === 'http:' && location.hostname !== '127.0.0.1' && location.hostname !== '[::1]') return 'Spotify needs this page on https (or on http://127.0.0.1).';
+  return '';
+}
+async function spConnect() {
+  const id = (S.spotifyId || '').trim();
+  if (!id) { openSpotify(); $('#spId').focus(); return; }
+  const problem = spWhereProblem();
+  if (problem || !(window.crypto && crypto.subtle)) { openSpotify(); toast(problem || 'This browser can’t do the secure Spotify sign-in here.'); return; }
+  const verifier = b64url(crypto.getRandomValues(new Uint8Array(48)));
+  const challenge = b64url(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)));
+  const state = b64url(crypto.getRandomValues(new Uint8Array(12)));
+  sessionStorage.setItem('pw_sp', JSON.stringify({ verifier, state }));
+  location.href = 'https://accounts.spotify.com/authorize?' + new URLSearchParams({ response_type: 'code', client_id: id, scope: SP_SCOPES,
+    redirect_uri: spRedirect(), code_challenge_method: 'S256', code_challenge: challenge, state });
+}
+async function spToken(body) {
+  const r = await fetch('https://accounts.spotify.com/api/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ client_id: (S.spotifyId || '').trim(), ...body }) });
+  if (!r.ok) { if (body.grant_type === 'refresh_token') spSave(null); throw new Error(`Spotify sign-in failed (${r.status}).`); }
+  const j = await r.json(), old = spTok() || {};
+  const t = { access: j.access_token, refresh: j.refresh_token || old.refresh, exp: Date.now() + (j.expires_in - 60) * 1000 };
+  spSave(t);
+  return t;
+}
+async function spHandleRedirect() {
+  const q = new URLSearchParams(location.search);
+  if (!q.get('code') && !q.get('error')) return;
+  const saved = JSON.parse(sessionStorage.getItem('pw_sp') || 'null');
+  history.replaceState(null, '', spRedirect());
+  if (q.get('error')) { toast('Spotify connection was cancelled.'); return; }
+  if (!saved || saved.state !== q.get('state')) return;
+  try {
+    await spToken({ grant_type: 'authorization_code', code: q.get('code'), redirect_uri: spRedirect(), code_verifier: saved.verifier });
+    toast('Spotify connected. Start a source (system audio or mic) and the song shows up here.');
+  } catch (e) { toast(e.message); }
+}
+async function spApi(path, opt = {}) {
+  let t = spTok();
+  if (!t) throw new Error('not connected');
+  if (Date.now() > t.exp) t = await spToken({ grant_type: 'refresh_token', refresh_token: t.refresh });
+  const go = tok => fetch('https://api.spotify.com/v1' + path, { ...opt, headers: { Authorization: 'Bearer ' + tok.access } });
+  let r = await go(t);
+  if (r.status === 401) { t = await spToken({ grant_type: 'refresh_token', refresh_token: t.refresh }); r = await go(t); }
+  return r;
+}
+async function spPoll() {
+  if (!spTok()) return;
+  try {
+    const r = await spApi('/me/player?additional_types=episode');
+    if (r.status === 204 || r.status === 202) { R.sp = null; if (R.player === SPOTIFY_PLAYER && R.np) { R.spTrack = null; setNowPlaying(null); } return; }
+    if (!r.ok) return;
+    const j = await r.json(), it = j.item;
+    R.sp = { playing: !!j.is_playing, progress: (j.progress_ms || 0) / 1000, at: performance.now(), dur: it ? it.duration_ms / 1000 : 0, vol: j.device ? j.device.volume_percent : null };
+    if (R.player === SPOTIFY_PLAYER && it && it.id !== R.spTrack) {
+      R.spTrack = it.id;
+      const imgs = (it.album && it.album.images) || it.images || [];
+      setNowPlaying({ title: it.name, artist: (it.artists || (it.show ? [it.show] : [])).map(a => a.name).join(', '),
+        album: it.album ? it.album.name : '', cover: imgs[0] && imgs[0].url, duration: it.duration_ms / 1000, source: 'spotify' });
+    }
+  } catch (e) { if (e.message !== 'not connected') console.warn(e); }
+  renderSpotify();
+}
+async function spCmd(cmd, arg) {
+  const map = { play: ['PUT', '/me/player/play'], pause: ['PUT', '/me/player/pause'], next: ['POST', '/me/player/next'], previous: ['POST', '/me/player/previous'],
+    seek: ['PUT', `/me/player/seek?position_ms=${Math.round((arg || 0) * 1000)}`], volume: ['PUT', `/me/player/volume?volume_percent=${Math.round((arg || 0) * 100)}`] };
+  try {
+    const [method, path] = map[cmd], r = await spApi(path, { method });
+    if (r.status === 403) toast('Spotify only allows playback control with Premium.');
+    else if (r.status === 404) toast('No active Spotify device: press play in Spotify first.');
+    else if (R.sp && (cmd === 'play' || cmd === 'pause')) { R.sp.progress = SPOTIFY_PLAYER.pos(); R.sp.at = performance.now(); R.sp.playing = cmd === 'play'; }
+  } catch (e) { toast('Spotify: ' + e.message); }
+  setTimeout(spPoll, 500);
+}
+let spTimer = 0;
+function spStart() {
+  clearInterval(spTimer);
+  if (spTok()) spTimer = setInterval(() => { if (R.player === SPOTIFY_PLAYER && document.visibilityState === 'visible') spPoll(); }, 3000);
+  if ((R.srcKind === 'tab' || R.srcKind === 'mic') && R.running) useSpotifyPlayer();
+  renderSpotify();
+}
+function useSpotifyPlayer() {
+  R.player = spTok() ? SPOTIFY_PLAYER : null; R.spTrack = null;
+  if (R.player) spPoll();
+}
+function spDisconnect() { spSave(null); clearInterval(spTimer); if (R.player === SPOTIFY_PLAYER) { R.player = null; setNowPlaying(null); } R.sp = null; renderSpotify(); toast('Spotify disconnected.'); }
+function openSpotify() { renderSpotify(); $('#spDlg').hidden = false; }
+function renderSpotify() {
+  const on = !!spTok();
+  $('#spState').textContent = on ? 'Spotify: connected' : 'Spotify: not connected';
+  $('#spUri').textContent = spRedirect();
+  if (document.activeElement !== $('#spId')) $('#spId').value = S.spotifyId || '';
+  $('#spGo').textContent = on ? 'Reconnect' : 'Connect';
+  $('#spOff').hidden = !on;
+  $('#spNote').textContent = spWhereProblem();
+}
+
+/* ============================================================ weather */
+// Open-Meteo (free, no key) for the weather; your location only goes to them (and OpenStreetMap for the town name).
+const WX = { data: null, at: 0, loading: false, err: '' };
+const COND_NAME = { clear: 'Clear', cloudy: 'Cloudy', fog: 'Fog', rain: 'Rain', snow: 'Snow', storm: 'Thunderstorm' };
+const PHASE_NAME = { dawn: 'dawn', day: 'daytime', golden: 'golden hour', dusk: 'dusk', night: 'night' };
+const WX_PAL = {
+  clear: { day: ['#061a30', '#ffc65c', '#6cc6ff', '#eef8ff'], golden: ['#1a0c10', '#ff7a45', '#ffb36b', '#ffe3b0'], dawn: ['#120f22', '#ff9a8b', '#c3a6ff', '#ffe0d1'],
+    dusk: ['#0c0a1c', '#ff6f91', '#8f7bff', '#ffc2d1'], night: ['#03040c', '#3b4bd8', '#8d7bff', '#dfe6ff'] },
+  cloudy: { day: ['#0f141a', '#8fa3b8', '#b9c7d4', '#e8eef3'], night: ['#07090d', '#4d5b6e', '#7d8ca0', '#c3ccd6'] },
+  fog: { any: ['#121416', '#7f8b90', '#a9b3b6', '#dde2e3'] },
+  rain: { day: ['#071019', '#3d7fb0', '#6fb2d1', '#c2e6f2'], night: ['#04070c', '#2a4f80', '#4f86b0', '#9cc7de'] },
+  snow: { any: ['#0b1118', '#9db8d8', '#d3e2f2', '#ffffff'] },
+  storm: { any: ['#07060d', '#5b3cc4', '#8a7dff', '#eef0ff'] },
+};
+const WX_VIS = { clear_day: ['bloom', 'daydream', 'silk', 'murmur'], golden: ['daydream', 'murmur', 'silk', 'ridges'], clear_night: ['aurora', 'fireflies', 'ridges', 'silk'],
+  cloudy: ['silk', 'contours', 'ridges', 'lava'], rain: ['rain', 'silk', 'ridges', 'contours'], snow: ['aurora', 'silk', 'contours', 'fireflies'],
+  storm: ['rain', 'flyover', 'mirror', 'ridges'], fog: ['silk', 'lava', 'contours', 'marble'] };
+function wxCond(code) {
+  if (code <= 1) return 'clear';
+  if (code <= 3) return 'cloudy';
+  if (code === 45 || code === 48) return 'fog';
+  if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82)) return 'rain';
+  if ((code >= 71 && code <= 77) || code === 85 || code === 86) return 'snow';
+  if (code >= 95) return 'storm';
+  return 'cloudy';
+}
+function wxPhase() {
+  const d = WX.data, now = Date.now() + (d ? d.utcOffset * 1000 : -new Date().getTimezoneOffset() * 60e3);
+  let rise, set;
+  if (d) { rise = Date.parse(d.sunrise + 'Z'); set = Date.parse(d.sunset + 'Z'); }
+  else { const day = new Date(now); day.setUTCHours(0, 0, 0, 0); rise = +day + 6.5 * 3600e3; set = +day + 18.5 * 3600e3; }
+  const m = 60e3;
+  if (now < rise - 40 * m || now > set + 50 * m) return 'night';
+  if (now < rise + 50 * m) return 'dawn';
+  if (now > set) return 'dusk';
+  if (now > set - 70 * m) return 'golden';
+  return 'day';
+}
+const wxKind = () => { const c = WX.data ? wxCond(WX.data.code) : 'clear', ph = wxPhase(); return c === 'clear' ? (ph === 'night' ? 'clear_night' : ph === 'day' ? 'clear_day' : 'golden') : c; };
+const wxVisuals = () => (WX.data ? WX_VIS[wxKind()] || [] : []);
+const wxSpeed = () => { if (!WX.data) return 1; const c = wxCond(WX.data.code); return { rain: 0.85, fog: 0.8, snow: 0.85, storm: 1.1 }[c] || (wxPhase() === 'night' ? 0.85 : 1); };
+async function getJSON(url) { const r = await fetch(url); if (!r.ok) throw new Error('Weather service error ' + r.status); return r.json(); }
+async function wxRefresh(force) {
+  if (WX.loading || (!force && WX.data && Date.now() - WX.at < 15 * 60e3)) return;
+  WX.loading = true; WX.err = ''; renderWeather();
+  try {
+    let lat, lon, place = '';
+    const city = (S.city || '').trim();
+    if (city) {
+      const g = await getJSON('https://geocoding-api.open-meteo.com/v1/search?count=1&name=' + encodeURIComponent(city));
+      const hit = g.results && g.results[0];
+      if (!hit) throw new Error(`Couldn’t find “${city}”.`);
+      lat = hit.latitude; lon = hit.longitude; place = hit.name;
+    } else {
+      if (!navigator.geolocation) throw new Error('Location isn’t available here: type a city instead.');
+      const pos = await new Promise((ok, no) => navigator.geolocation.getCurrentPosition(ok, no, { timeout: 12000, maximumAge: 30 * 60e3 }));
+      lat = pos.coords.latitude; lon = pos.coords.longitude;
+      try {   // town name from OpenStreetMap (Nominatim); only called when the weather refreshes
+        const rg = await getJSON(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=10&lat=${lat.toFixed(3)}&lon=${lon.toFixed(3)}`);
+        const ad = rg.address || {};
+        place = ad.city || ad.town || ad.village || ad.municipality || ad.county || rg.name || '';
+      } catch (e) {}
+    }
+    const f = await getJSON(`https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(3)}&longitude=${lon.toFixed(3)}&current=temperature_2m,weather_code,is_day&daily=sunrise,sunset&timezone=auto&forecast_days=1`);
+    WX.data = { temp: f.current.temperature_2m, code: f.current.weather_code, isDay: !!f.current.is_day, sunrise: f.daily.sunrise[0], sunset: f.daily.sunset[0], utcOffset: f.utc_offset_seconds, place };
+    WX.at = Date.now();
+  } catch (e) {
+    WX.err = e && e.code === 1 ? 'Location is blocked: type a city instead.' : (e && e.message) || 'Weather unavailable.';
+  }
+  WX.loading = false;
+  wxApply(true); renderWeather();
+}
+let wxKey = '';
+function wxApply(force) {
+  if (!WX.data) { R.weatherPal = null; return; }
+  const cond = wxCond(WX.data.code), ph = wxPhase(), set = WX_PAL[cond];
+  const arr = set.any || set[ph] || (ph === 'night' || ph === 'dusk' ? set.night : set.day);
+  const key = cond + ph;
+  if (key !== wxKey || !R.weatherPal) R.weatherPal = prepPalette({ name: 'Weather', soft: true, bg: arr[0], low: arr[1], mid: arr[2], high: arr[3], extra: arr[3], refl: arr[1] });
+  if (S.weather && !S.adapt && R.running && (key !== wxKey || force)) {     // a visual that suits the sky
+    const list = listFor(S.genre).map(m => m.id), pick = wxVisuals().find(id => list.includes(id));
+    if (pick && pick !== S.mode) { S.mode = pick; R.particles.length = 0; applyUI(); }
+  }
+  wxKey = key;
+}
+function renderWeather() {
+  const d = WX.data, cond = d ? wxCond(d.code) : 'cloudy', icon = `<svg viewBox="0 0 24 24" aria-hidden="true">${wxIconBody(cond, d ? d.isDay : true)}</svg>`;
+  const status = WX.loading ? 'Getting the weather…' : WX.err || 'Set a city, or allow your location';
+  $('#wxIcon').innerHTML = icon; $('#stWxIcon').innerHTML = icon;
+  $('#wxText').textContent = d ? `${Math.round(d.temp)}°${d.place ? '  ' + d.place : ''}` : status;
+  $('#wxPhase').textContent = d ? `${COND_NAME[cond]} · ${PHASE_NAME[wxPhase()]}` : '';
+  $('#stWxTemp').textContent = d ? Math.round(d.temp) + '°' : '—';
+  $('#stWxText').textContent = d ? `${COND_NAME[cond]}${d.place ? ' in ' + d.place : ''} · ${PHASE_NAME[wxPhase()]}` : status;
+  applyOverlays();
+}
+function toggleWeather() {
+  S.weather = !S.weather;
+  if (S.weather) {
+    S.colorSrc = 'weather';
+    wxRefresh(!WX.data);
+    toast(((S.city || '').trim() ? `Weather on: colours and visuals follow the sky over ${S.city.trim()}.` : 'Weather on: allow your location, or type a city in Tuning.') + ' Press P for cover colours.');
+  } else {
+    if (S.colorSrc === 'weather') S.colorSrc = 'cover';
+    toast('Weather off.');
+  }
+  applyUI(); save();
+}
+
+/* ============================================================== study */
+const ST = { tmLeft: null, tmEnd: 0, tmRun: false, swAcc: 0, swStart: 0, swRun: false, laps: [] };
+const fmtClock = (sec, tenths) => {
+  sec = Math.max(0, sec);
+  const h = Math.floor(sec / 3600), m = Math.floor(sec / 60) % 60, s = Math.floor(sec % 60);
+  const t = (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s).padStart(2, '0');
+  return tenths ? t + '.' + Math.floor((sec % 1) * 10) : t;
+};
+function tickStudy() {
+  if ($('#study').hidden) return;
+  const now = new Date(), st = S.study;
+  let h = now.getHours();
+  const suf = st.h24 ? '' : h < 12 ? 'AM' : 'PM';
+  if (!st.h24) h = h % 12 || 12;
+  $('#stTime').textContent = `${st.h24 ? String(h).padStart(2, '0') : h}:${String(now.getMinutes()).padStart(2, '0')}${st.secs ? ':' + String(now.getSeconds()).padStart(2, '0') : ''}`;
+  $('#stSuf').textContent = suf;
+  $('#stDate').textContent = now.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
+  const total = st.timerMin * 60;
+  if (ST.tmLeft == null) ST.tmLeft = total;
+  if (ST.tmRun) { ST.tmLeft = (ST.tmEnd - performance.now()) / 1000; if (ST.tmLeft <= 0) { ST.tmLeft = 0; ST.tmRun = false; timerDone(); } }
+  $('#tmTime').textContent = fmtClock(Math.ceil(ST.tmLeft));
+  $('#tmBar').style.width = (1 - ST.tmLeft / total) * 100 + '%';
+  $('#tmGo').textContent = ST.tmRun ? 'Pause' : ST.tmLeft > 0 && ST.tmLeft < total ? 'Resume' : 'Start';
+  const sw = ST.swAcc + (ST.swRun ? (performance.now() - ST.swStart) / 1000 : 0);
+  $('#swTime').textContent = fmtClock(sw, true);
+  $('#swGo').textContent = ST.swRun ? 'Pause' : sw > 0 ? 'Resume' : 'Start';
+}
+function timerDone() {
+  chime();
+  toast(`Time’s up${S.study.label ? ': ' + S.study.label : ''}.`);
+  const card = $('#study [data-w=timer]'); card.classList.add('done'); setTimeout(() => card.classList.remove('done'), 3200);
+}
+let chimeCtx = null;
+function chime() {
+  const c = actx || (chimeCtx = chimeCtx || new (window.AudioContext || window.webkitAudioContext)());
+  [659.25, 880, 1318.5].forEach((f, i) => {
+    const o = c.createOscillator(), g = c.createGain(), t = c.currentTime + i * 0.28;
+    o.type = 'sine'; o.frequency.value = f;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.22, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.6);
+    o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + 1.7);
+  });
+}
+function setTimerMin(m) {
+  S.study.timerMin = clamp(Math.round(+m) || 25, 1, 600); save();
+  if (!ST.tmRun) ST.tmLeft = S.study.timerMin * 60;
+  $('#tmMin').value = S.study.timerMin;
+}
+function toggleStudy() {
+  S.study.on = !S.study.on;
+  if (S.study.on && S.study.weatherW) wxRefresh(false);
+  applyUI(); save();
+}
 /* ================================================================== Auto */
 // Auto listens to the song and decides what it sounds like (tempo, how steady the kick is, how busy the
 // hits are, the balance of lows / mids / highs). From that it picks the genre profile, palette and visual,
 // and keeps speed, sensitivity and smoothness suited to the song. A short silence or a lasting tempo
 // change counts as a new song. Touching any control hands control back to you.
-const ENERGY = { waves: 0.8, silk: 0.4, pulse: 0.7, mirror: 0.7, bars: 0.8, halo: 0.9, orbit: 0.6, sphere: 0.8, ridges: 0.5,
+const ENERGY = { waves: 0.8, silk: 0.4, pulse: 0.7, mirror: 0.7, bars: 0.8, halo: 0.9, orbit: 0.6, sphere: 0.8, ridges: 0.5, flyover: 0.75, contours: 0.45, aurora: 0.35,
   daydream: 0.3, vinyl: 0.5, cassette: 0.6, rain: 0.3, fireflies: 0.2, murmur: 0.4, marble: 0.3, bloom: 0.5, lava: 0.3, campfire: 0.6, poster: 0.8 };
-const AUTO_POOLS = { electronic: ['Neon', 'Cobalt', 'Toxic', 'Ice', 'Aurora'], hiphop: ['Ember', 'Sunset', 'Lo-fi', 'Cobalt'],
+const AUTO_POOLS = { techno: ['Mono', 'Acid', 'Cobalt', 'Ice'], electronic: ['Neon', 'Cobalt', 'Toxic', 'Ice', 'Aurora'], hiphop: ['Ember', 'Sunset', 'Lo-fi', 'Cobalt'],
   rock: ['Sunset', 'Ember', 'Toxic'], indie: ['Film', 'Dusk', 'Lo-fi', 'Forest'], ambient: ['Dusk', 'Ice', 'Forest', 'Cobalt'], pop: ['Toxic', 'Neon', 'Lo-fi', 'Sunset'] };
-const AUTO_SPEED = { electronic: 1.1, hiphop: 0.9, rock: 1.1, indie: 0.85, ambient: 0.55, pop: 1 };
+const AUTO_SPEED = { techno: 1.05, electronic: 1.1, hiphop: 0.9, rock: 1.1, indie: 0.85, ambient: 0.55, pop: 1 };
 const AUTO = { genre: '', f: null, scores: {}, recent: [], lastVisual: -99, lastPal: -99, levelAvg: 0.5, sensT: 0, secEn: 0, hitSeen: 0 };
 const near = (x, c, w) => Math.exp(-0.5 * ((x - c) / w) ** 2);
 
@@ -2130,7 +3146,7 @@ function autoStep(dt) {
   if (!AUTO.f) autoNewSong();
   const f = AUTO.f, raw = A.raw3, en = (raw[0] + raw[1] + raw[2]) / 3;
   if (en < 0.02) { AUTO.quiet += dt; AUTO.lastKickN = A.kickN; AUTO.lastOnsetN = A.onsetN; return; }
-  if (AUTO.quiet > 1.5 && AUTO.songT > 5) { AUTO.songs = (AUTO.songs || 0) + 1; autoNewSong(); }   // a gap between songs
+  if (AUTO.quiet > 1.5 && AUTO.songT > 1) { AUTO.songs = (AUTO.songs || 0) + 1; autoNewSong(); }   // a gap between songs
   AUTO.quiet = 0;
   AUTO.songT += dt;
   const k = Math.max(dt / 10, dt / AUTO.songT);                     // running mean at first, then a ~10 s window
@@ -2155,7 +3171,7 @@ function autoStep(dt) {
   // parameters glide towards values that suit the song
   const g = Math.min(1, dt / 3), bpm = A.bpm || 100, enN = clamp((f.en - 0.08) / 0.2, 0, 1);
   const breakdown = AUTO.songT > 12 && AUTO.secEn < f.en * 0.72;
-  let sp = Math.pow(clamp(bpm / 120, 0.6, 1.5), 0.8) * (0.7 + 0.6 * enN) * AUTO_SPEED[AUTO.genre];
+  let sp = Math.pow(clamp(bpm / 120, 0.6, 1.5), 0.8) * (0.7 + 0.6 * enN) * AUTO_SPEED[AUTO.genre] * (S.weather ? wxSpeed() : 1);
   if (breakdown) sp *= 0.75;
   if (A.drop > 0.3) sp *= 1.15;
   S.speed += (clamp(sp, 0.3, 2.2) - S.speed) * g;
@@ -2192,7 +3208,8 @@ function autoFeatures() {
 function autoClassify() {
   const x = autoFeatures(), bpm = x.bpm;
   const sc = AUTO.scores = {
-    electronic: 1.6 * x.steady + 0.8 * near(bpm, 126, 18) + 0.4 * x.lowN + 0.3 * x.punch,
+    electronic: 1.6 * x.steady + 0.8 * near(bpm, 124, 8) + 0.4 * x.lowN + 0.3 * x.punch + 0.4 * x.midN,
+    techno:     1.6 * x.steady + 0.9 * near(bpm, 134, 6) + 0.5 * (1 - x.midN) + 0.3 * x.punch,
     hiphop:     (1.2 * near(bpm, 90, 10) + 1.2 * x.lowN + 0.8 * (1 - x.midN) + 0.5 * x.punch + 0.3 * near(x.steady, 0.3, 0.3)) * (0.5 + 0.5 * x.lowN),
     rock:       (0.9 * x.midN + 0.8 * x.punch + 0.6 * near(x.onRate, 5, 2) + 0.5 * near(bpm, 135, 22) + 0.4 * near(x.steady, 0.4, 0.3)) * clamp(0.3 + x.punch, 0.3, 1),
     indie:      (1.2 * x.midN + 0.7 * near(bpm, 105, 15) + 0.6 * near(x.onRate, 3.5, 1.5) + 0.5 * near(x.punch, 0.75, 0.35) + 0.3 * near(x.steady, 0.2, 0.3)) * clamp(0.4 + x.punch, 0.4, 1),
@@ -2221,7 +3238,8 @@ function autoSetGenre(id, fresh) {
 function autoPickVisual(target) {
   const list = listFor(AUTO.genre || S.genre);
   const en = target ?? clamp((AUTO.secEn - 0.08) / 0.2, 0, 1);
-  const ws = list.map(m => near(ENERGY[m.id] ?? 0.5, en, 0.3) * (m.id === S.mode ? 0.02 : 1) * (AUTO.recent.includes(m.id) ? 0.3 : 1) + 1e-3);
+  const wx = S.weather ? wxVisuals() : [];
+  const ws = list.map(m => near(ENERGY[m.id] ?? 0.5, en, 0.3) * (m.id === S.mode ? 0.02 : 1) * (AUTO.recent.includes(m.id) ? 0.3 : 1) * (wx.includes(m.id) ? 2.5 : 1) + 1e-3);
   let r = Math.random() * ws.reduce((a, b) => a + b, 0), i = 0;
   while ((r -= ws[i]) > 0 && i < ws.length - 1) i++;
   S.mode = list[i].id;
@@ -2260,8 +3278,19 @@ let lastT = performance.now(), frameNo = 0, lastHitN = 0;
 const lgBars = $$('#legend u');
 function frame(nowMs) {
   const dt = Math.min(0.05, (nowMs - lastT) / 1000) || 0.016; lastT = nowMs;
-  const now = nowMs / 1000, sp = S.speed;
+  R.speedMul = S.study.on && S.study.calm ? 0.6 : 1;
+  SPD = S.speed * R.speedMul;
+  const now = nowMs / 1000, sp = SPD;
   R.now = now;
+  // colours glide to the new cover / weather / palette
+  const tp = targetPal();
+  if (tp !== R.palTo) { R.palFrom = R.shown || tp; R.palTo = tp; R.palT = 0; }
+  if (R.palT < 1) {
+    R.palT = Math.min(1, R.palT + dt / (S.colorSrc === 'palette' ? 0.5 : 2.2));
+    const e = R.palT * R.palT * (3 - 2 * R.palT);
+    R.shown = R.palT >= 1 ? tp : blendPal(R.palFrom, tp, e);
+    if (frameNo % 4 === 0 || R.palT >= 1) applyColors();
+  }
   analyse(now, dt);
   A.hit *= Math.pow(0.006, dt);
   for (let b = 0; b < 3; b++) A.ph[b] += dt * sp * (0.6 + b * 0.9 + A.band[b] * 1.2);
@@ -2287,23 +3316,26 @@ function frame(nowMs) {
   if (!mode.noBurst) drawParticles(dt);
   ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
 
+  tickLyrics();
+  if (frameNo % 6 === 0) { tickStudy(); updatePlayerUI(); }
   if (++frameNo % 3 === 0) {
     lgBars.forEach((u, k) => { u.style.width = Math.min(100, A.band[k] / 1.1 * 100) + '%'; });
     if (frameNo % 12 === 0) { $('#bpm').textContent = A.bpm ? `${Math.round(A.bpm)} BPM` : '— BPM'; if (S.adapt) syncAutoUI(); }
   }
-  if (R.hud && R.running && performance.now() - R.lastMove > 3000 && !$('#hud').matches(':hover') && $('#panel').hidden) hideHud();
+  if (R.hud && R.running && performance.now() - R.lastMove > 3000 && !$('#hud').matches(':hover') && $('#panel').hidden && $('#showMenu').hidden && !$('#hud').contains(document.activeElement)) hideHud();
   requestAnimationFrame(frame);
 }
 
 /* =================================================================== UI */
 function setMsg(t) { $('#msg').textContent = t; }
 function setSrcLabel(t) { $('#src').textContent = t; $('#src').title = t; }
-function showHud() { if (R.hud && R.running) $('#hud').classList.remove('hidden'); document.body.classList.remove('idle'); }
-function hideHud() { $('#hud').classList.add('hidden'); if (R.running) document.body.classList.add('idle'); }
+function showHud() { if (R.hud && R.running) { $('#hud').classList.remove('hidden'); document.body.classList.add('hud-on'); } document.body.classList.remove('idle'); }
+function hideHud() { $('#hud').classList.add('hidden'); document.body.classList.remove('hud-on'); if (R.running) document.body.classList.add('idle'); }
 function wake() { R.lastMove = performance.now(); showHud(); }
 function backToSplash(msg) {
   teardown(); R.running = false; hideHud(); document.body.classList.remove('idle', 'running');
   $('#splash').classList.remove('gone'); setMsg(msg || '');
+  applyOverlays();
 }
 
 function renderChips() {
@@ -2339,7 +3371,8 @@ function toggleAdapt() {
 // Reset: every setting back to its default (sliders, switches, this genre's palette). Auto turns off. Undo is offered.
 function resetAll() {
   const snap = JSON.stringify({ S, pal: R.pal });
-  const keep = { genre: S.genre, mode: S.mode, modeBy: S.modeBy, text: S.text, palBy: { ...S.palBy } };
+  const keep = { genre: S.genre, mode: S.mode, modeBy: S.modeBy, text: S.text, palBy: { ...S.palBy }, spotifyId: S.spotifyId, city: S.city,
+    study: S.study, volume: S.volume, weather: S.weather };
   delete keep.palBy[S.genre];
   Object.assign(S, JSON.parse(JSON.stringify(DEFAULTS)), keep);
   R.pal = palDefault(S.genre);
@@ -2372,16 +3405,22 @@ function stepMode(dir) {
   const list = listFor(S.genre), i = list.findIndex(m => m.id === S.mode);
   setMode(list[(i + dir + list.length) % list.length].id);
 }
-function setPalette(i) { takeControl(); R.pal = (i + PALETTES.length) % PALETTES.length; S.palBy[S.genre] = R.pal; applyUI(); save(); }
+function setPalette(i) { takeControl(); S.colorSrc = 'palette'; R.pal = (i + PALETTES.length) % PALETTES.length; S.palBy[S.genre] = R.pal; applyUI(); save(); }
 function setSens(v) { takeControl(); S.sens = clamp(+v, 0.3, 3); applyUI(); save(); }
 function setSpeed(v) { takeControl(); S.speed = clamp(Math.round(v * 20) / 20, 0, 3); applyUI(); save(); }
 function toggleKey(k) { S[k] = !S[k]; applyUI(); save(); }
 
-function applyUI() {
+function applyColors() {
   const pal = P(), root = document.documentElement.style;
   root.setProperty('--low', pal.low); root.setProperty('--mid', pal.mid); root.setProperty('--high', pal.high);
   document.body.style.background = pal.bg;
-  $('#palBtn').textContent = pal.name;
+  const fallback = PALETTES[R.pal].name;
+  $('#palBtn').textContent = S.colorSrc === 'cover' ? 'Cover colours' : S.colorSrc === 'weather' ? 'Weather colours' : fallback;
+  $('#palBtn').title = S.colorSrc === 'cover' ? (R.coverPal ? 'Colours taken from the album cover (P to change)' : `Cover colours: no cover yet, using ${fallback} (P to change)`)
+    : S.colorSrc === 'weather' ? 'Colours follow the weather and time of day (P to change)' : 'Palette (P to change)';
+}
+function applyUI() {
+  applyColors();
   $$('[data-genre]').forEach(b => { const on = b.dataset.genre === S.genre && !(S.adapt && b.closest('#splashGenres')); b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
   $('#splashAuto')?.classList.toggle('on', S.adapt);
   $$('#modes button').forEach(b => { const on = b.dataset.mode === S.mode; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
@@ -2390,38 +3429,52 @@ function applyUI() {
   $('#speed').value = S.speed; $('output[for=speed]').textContent = S.speed === 0 ? 'still' : S.speed.toFixed(2) + '×';
   for (let k = 0; k < 3; k++) { $('#g' + k).value = S.gains[k]; $(`output[for=g${k}]`).textContent = Math.round(S.gains[k] * 100) + '%'; }
   $('#smooth').value = S.smooth; $('output[for=smooth]').textContent = Math.round(S.smooth * 100) + '%';
-  $$('#panel .toggle').forEach(b => b.classList.toggle('on', !!S[b.dataset.key]));
-  $('#legend').classList.toggle('off', !S.legend);
+  $$('.toggle[data-key]').forEach(b => b.classList.toggle('on', !!S[b.dataset.key]));
   $('#setBtn').classList.toggle('on', !$('#panel').hidden);
+  $('#showBtn').classList.toggle('on', !$('#showMenu').hidden);
+  $('#wxBtn').classList.toggle('on', S.weather); $('#studyBtn').classList.toggle('on', S.study.on);
+  $$('#study [data-w]').forEach(el => { el.hidden = !S.study[el.dataset.w]; });
+  $$('#study [data-st]').forEach(b => b.classList.toggle('on', !!S.study[b.dataset.st]));
+  for (const [id, v] of [['#city', S.city], ['#stCity', S.city], ['#tmLabel', S.study.label], ['#stTask', S.study.task], ['#tmMin', S.study.timerMin]])
+    if (document.activeElement !== $(id)) $(id).value = v;
+  applyOverlays(); renderSpotify(); updatePlayerUI();
   $('#gnote').textContent = S.adapt ? `${autoLabel()}. It sets the genre, visual, palette, speed and sensitivity; touch any of them to take over.` : `${genre().name}: ${genre().note}`;
   $('#adaptBtn').classList.toggle('on', S.adapt); $('#adaptBtn').setAttribute('aria-pressed', S.adapt);
   syncAutoUI();
   if (document.activeElement !== $('#txt')) $('#txt').value = S.text;
 }
-function togglePanel(force) { const p = $('#panel'); p.hidden = force === undefined ? !p.hidden : !force; applyUI(); wake(); }
+function togglePanel(force) { const p = $('#panel'); p.hidden = force === undefined ? !p.hidden : !force; if (!p.hidden) $('#showMenu').hidden = true; applyUI(); wake(); }
+function toggleShow(force) { const p = $('#showMenu'); p.hidden = force === undefined ? !p.hidden : !force; if (!p.hidden) $('#panel').hidden = true; applyUI(); wake(); }
+// P cycles through: cover colours, weather colours (when Weather is on), then the palettes
+function cycleColours(dir) {
+  takeControl();
+  const opts = [{ src: 'cover' }, ...(S.weather ? [{ src: 'weather' }] : []), ...PALETTES.map((_, i) => ({ src: 'palette', i }))];
+  const cur = opts.findIndex(o => o.src === S.colorSrc && (o.src !== 'palette' || o.i === R.pal));
+  const o = opts[(cur + dir + opts.length) % opts.length];
+  S.colorSrc = o.src;
+  if (o.src === 'palette') { R.pal = o.i; S.palBy[S.genre] = o.i; }
+  applyUI(); save();
+}
 function fullscreen() {
   if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.().catch(() => {});
 }
-function togglePlay() {
-  if ($('#playBtn').hidden) return;
-  if (audioEl.paused) { audioEl.play(); $('#playBtn').textContent = '❚❚'; } else { audioEl.pause(); $('#playBtn').textContent = '▶'; }
-}
+function togglePlay() { if (R.player) { R.player.toggle(); setTimeout(updatePlayerUI, 50); } }
 
 renderChips();
 $$('.sources button[data-src]').forEach(b => b.addEventListener('click', () => startSource(b.dataset.src, null, b.dataset.style)));
-$('#file').addEventListener('change', e => { if (e.target.files[0]) startSource('file', e.target.files[0]); e.target.value = ''; });
+$('#file').addEventListener('change', e => { const f = [...e.target.files]; if (f.length) startSource('file', f); e.target.value = ''; });
 for (const id of ['#genres', '#splashGenres']) $(id).addEventListener('click', e => {
   if (e.target.closest('#splashAuto')) { if (!S.adapt) toggleAdapt(); return; }
   const b = e.target.closest('button[data-genre]'); if (b) { setGenre(b.dataset.genre); wake(); }
 });
 $('#modes').addEventListener('click', e => { const b = e.target.closest('button[data-mode]'); if (b) setMode(b.dataset.mode); });
-$('#palBtn').addEventListener('click', () => setPalette(R.pal + 1));
+$('#palBtn').addEventListener('click', () => cycleColours(1));
 $('#sens').addEventListener('input', e => setSens(e.target.value));
 $('#speed').addEventListener('input', e => setSpeed(+e.target.value));
 for (let k = 0; k < 3; k++) $('#g' + k).addEventListener('input', e => { takeControl(); S.gains[k] = +e.target.value; applyUI(); save(); });
 $('#smooth').addEventListener('input', e => { takeControl(); S.smooth = +e.target.value; applyUI(); save(); });
 $('#txt').addEventListener('input', e => { S.text = e.target.value.slice(0, 24); save(); });
-$$('#panel .toggle').forEach(b => b.addEventListener('click', () => toggleKey(b.dataset.key)));
+$$('.toggle[data-key]').forEach(b => b.addEventListener('click', () => toggleKey(b.dataset.key)));
 $('#resetBtn').addEventListener('click', resetAll);
 $('#resetMain').addEventListener('click', () => { resetAll(); wake(); });
 $('#adaptBtn').addEventListener('click', () => { toggleAdapt(); wake(); });
@@ -2429,6 +3482,58 @@ $('#setBtn').addEventListener('click', () => togglePanel());
 $('#fsBtn').addEventListener('click', fullscreen);
 $('#srcBtn').addEventListener('click', () => backToSplash());
 $('#playBtn').addEventListener('click', togglePlay);
+$('#prevBtn').innerHTML = ICON.prev; $('#nextBtn').innerHTML = ICON.next;
+$('#prevBtn').addEventListener('click', () => { if (R.player) { R.player.prev(); wake(); } });
+$('#nextBtn').addEventListener('click', () => { if (R.player) { R.player.next(); wake(); } });
+$('#vol').addEventListener('input', e => setVolume(e.target.value));
+$('#volBtn').addEventListener('click', toggleMute);
+$('.npbar').addEventListener('click', e => { const r = e.currentTarget.getBoundingClientRect(); if (R.player && R.player.seek) R.player.seek(clamp((e.clientX - r.left) / r.width, 0, 1)); });
+$('#showBtn').addEventListener('click', () => toggleShow());
+$('#wxBtn').addEventListener('click', () => { toggleWeather(); wake(); });
+$('#studyBtn').addEventListener('click', () => { toggleStudy(); wake(); });
+document.addEventListener('click', e => {                    // the × on overlays
+  const x = e.target.closest('[data-hide]');
+  if (!x) return;
+  const k = x.dataset.hide, key = { legend: 'L', nowPlaying: 'I', lyricsOn: 'Y' }[k];
+  S[k] = false; applyUI(); save();
+  toast(`Hidden. Bring it back from Show${key ? ' or with ' + key : ''}.`);
+});
+// Spotify
+$('#spOpen').addEventListener('click', openSpotify);
+$('#spBtn').addEventListener('click', openSpotify);
+$('#spClose').addEventListener('click', () => { $('#spDlg').hidden = true; });
+$('#spDlg').addEventListener('click', e => { if (e.target === e.currentTarget) $('#spDlg').hidden = true; });
+$('#spId').addEventListener('input', e => { S.spotifyId = e.target.value.trim(); save(); });
+$('#spGo').addEventListener('click', spConnect);
+$('#spOff').addEventListener('click', spDisconnect);
+$('#spCopy').addEventListener('click', () => { navigator.clipboard?.writeText(spRedirect()).then(() => toast('Redirect URI copied.'), () => toast('Copy it by hand: ' + spRedirect())); });
+// weather location
+const setCity = v => { S.city = v.trim(); save(); WX.data = null; if (S.weather || S.study.on) wxRefresh(true); };
+$('#city').addEventListener('change', e => setCity(e.target.value));
+$('#stCity').addEventListener('change', e => setCity(e.target.value));
+$('#stLoc').addEventListener('click', () => setCity(''));
+// study mode
+$('#stTask').addEventListener('input', e => { S.study.task = e.target.value; save(); });
+$('#tmLabel').addEventListener('input', e => { S.study.label = e.target.value; save(); });
+$('#tmMin').addEventListener('change', e => setTimerMin(e.target.value));
+$$('#study [data-min]').forEach(b => b.addEventListener('click', () => { ST.tmRun = false; setTimerMin(b.dataset.min); }));
+$('#tmGo').addEventListener('click', () => {
+  if (ST.tmRun) { ST.tmRun = false; ST.tmLeft = (ST.tmEnd - performance.now()) / 1000; }
+  else { if (!(ST.tmLeft > 0)) ST.tmLeft = S.study.timerMin * 60; ST.tmEnd = performance.now() + ST.tmLeft * 1000; ST.tmRun = true; }
+});
+$('#tmReset').addEventListener('click', () => { ST.tmRun = false; ST.tmLeft = S.study.timerMin * 60; });
+$('#swGo').addEventListener('click', () => { if (ST.swRun) { ST.swAcc += (performance.now() - ST.swStart) / 1000; ST.swRun = false; } else { ST.swStart = performance.now(); ST.swRun = true; } });
+$('#swLap').addEventListener('click', () => {
+  const t = ST.swAcc + (ST.swRun ? (performance.now() - ST.swStart) / 1000 : 0);
+  if (t > 0) { ST.laps.unshift(t); const li = document.createElement('li'); li.textContent = fmtClock(t, true); $('#swLaps').prepend(li); }
+});
+$('#swReset').addEventListener('click', () => { ST.swRun = false; ST.swAcc = 0; ST.laps = []; $('#swLaps').textContent = ''; });
+$$('#study [data-st]').forEach(b => b.addEventListener('click', () => {
+  const k = b.dataset.st; S.study[k] = !S.study[k];
+  if (k === 'weatherW' && S.study[k]) wxRefresh(false);
+  applyUI(); save();
+}));
+$('#stClose').addEventListener('click', () => { if (S.study.on) toggleStudy(); });
 
 // No pointer interaction with the visuals: moving the mouse or tapping only shows the controls.
 document.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') wake(); });
@@ -2440,14 +3545,24 @@ canvas.addEventListener('wheel', e => { e.preventDefault(); setSens(S.sens * (e.
 
 addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
-  if (e.target instanceof HTMLInputElement && e.target.type === 'text') return;   // typing the poster text
+  if (e.target instanceof HTMLInputElement && e.target.type !== 'range') return;   // typing in a text box
+  if (!$('#spDlg').hidden) { if (e.key === 'Escape') $('#spDlg').hidden = true; return; }
   const k = e.key.toLowerCase();
   if (/^[0-9]$/.test(k)) { const m = listFor(S.genre)[(+k + 9) % 10]; if (m) setMode(m.id); }
   else if (k === 'n' || k === '.') stepMode(1);
   else if (k === ',') stepMode(-1);
   else if (k === 'c') { const i = GENRES.findIndex(g => g.id === S.genre); setGenre(GENRES[(i + (e.shiftKey ? -1 : 1) + GENRES.length) % GENRES.length].id); }
-  else if (k === 'p' || k === 'arrowright') setPalette(R.pal + 1);
-  else if (k === 'arrowleft') setPalette(R.pal - 1);
+  else if (k === 'p' || k === 'arrowright') cycleColours(1);
+  else if (k === 'arrowleft') cycleColours(-1);
+  else if (k === 'k') toggleKey('labels');
+  else if (k === 'i') toggleKey('nowPlaying');
+  else if (k === 'y') toggleKey('lyricsOn');
+  else if (k === 'w') toggleWeather();
+  else if (k === 'u') toggleStudy();
+  else if (k === 'm') toggleMute();
+  else if (k === '+' || k === '=') setVolume(+$('#vol').value + 0.05);
+  else if (k === '-' || k === '_') setVolume(+$('#vol').value - 0.05);
+  else if (k === 'escape') { togglePanel(false); toggleShow(false); }
   else if (k === 'arrowup') { setSens(S.sens * 1.1); e.preventDefault(); }
   else if (k === 'arrowdown') { setSens(S.sens / 1.1); e.preventDefault(); }
   else if (k === ']') setSpeed(S.speed + 0.1);
@@ -2469,8 +3584,8 @@ addEventListener('keydown', e => {
 addEventListener('dragover', e => e.preventDefault());
 addEventListener('drop', e => {
   e.preventDefault();
-  const f = [...e.dataTransfer.files].find(f => f.type.startsWith('audio/') || /\.(mp3|wav|flac|ogg|m4a|aac|opus)$/i.test(f.name));
-  if (f) startSource('file', f);
+  const f = [...e.dataTransfer.files].filter(f => f.type.startsWith('audio/') || /\.(mp3|wav|flac|ogg|m4a|aac|opus)$/i.test(f.name));
+  if (f.length) startSource('file', f);
 });
 
 addEventListener('resize', () => { resize(); POSTER.key = ''; });
@@ -2486,9 +3601,11 @@ addEventListener('pointerdown', () => { if (actx && R.running && actx.state !== 
 resize();
 applyUI();
 requestAnimationFrame(frame);
+spHandleRedirect().then(spStart);
+setInterval(() => { if (S.weather || (S.study.on && S.study.weatherW)) { wxRefresh(false); wxApply(false); renderWeather(); } }, 60e3);
 
 // test hook (read-only snapshot of the analysis)
-window.__pulsewave = { A, S, R, AUTO, MODES, GENRES, listFor, setMode, setGenre, setPalette, setSpeed, setSens, backToSplash, toggleAdapt, resetAll, autoFeatures };
+window.__pulsewave = { A, S, R, AUTO, WX, LY, MODES, GENRES, setNowPlaying, readTags, paletteFromImage, wxApply, renderWeather, toggleWeather, toggleStudy, cycleColours, listFor, setMode, setGenre, setPalette, setSpeed, setSens, backToSplash, toggleAdapt, resetAll, autoFeatures };
 }
 </script>
 </body>
