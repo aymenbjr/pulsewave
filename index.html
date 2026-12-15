@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pulsewave — music visualizer</title>
+<style>
+  :root { --fg: #f2eefe; --dim: rgba(242,238,254,.55); --line: rgba(255,255,255,.14); --glass: rgba(10,6,20,.55); }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #05010d; color: var(--fg); overflow: hidden;
+    font: 14px/1.4 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  canvas#c { position: fixed; inset: 0; display: block; touch-action: none; }
+  body.idle, body.idle * { cursor: none !important; }
+
+  button, .btn { font: inherit; color: var(--fg); background: rgba(255,255,255,.06); border: 1px solid var(--line);
+    border-radius: 999px; padding: 8px 14px; cursor: pointer; transition: background .15s, border-color .15s; white-space: nowrap; }
+  button:hover, .btn:hover { background: rgba(255,255,255,.14); border-color: rgba(255,255,255,.3); }
+  button:focus-visible, .btn:focus-within { outline: 2px solid #b9a6ff; outline-offset: 2px; }
+
+  #splash { position: fixed; inset: 0; display: grid; place-items: center; text-align: center; padding: 24px;
+    background: radial-gradient(ellipse at center, rgba(5,1,13,.35), rgba(5,1,13,.85)); transition: opacity .5s; z-index: 5; }
+  #splash.gone { opacity: 0; pointer-events: none; }
+  #splash h1 { margin: 0 0 6px; font-size: clamp(40px, 8vw, 84px); letter-spacing: .18em; font-weight: 800;
+    background: linear-gradient(90deg, #ff2bd6, #7a5cff, #00e5ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  #splash .sub { margin: 0 0 28px; color: var(--dim); font-size: 16px; }
+  .sources { display: grid; grid-template-columns: repeat(2, minmax(220px, 1fr)); gap: 12px; max-width: 560px; margin: 0 auto; }
+  .sources button, .sources .btn { border-radius: 14px; padding: 16px; text-align: left; background: var(--glass); backdrop-filter: blur(8px); }
+  .sources b { display: block; font-size: 15px; margin-bottom: 2px; }
+  .sources small { color: var(--dim); }
+  .tips { max-width: 560px; margin: 22px auto 0; color: var(--dim); font-size: 12.5px; text-align: left; }
+  .tips summary { cursor: pointer; text-align: center; }
+  .tips li { margin: 4px 0; }
+  #msg { min-height: 1.4em; margin: 16px 0 0; color: #ffb3c7; }
+  @media (max-width: 560px) { .sources { grid-template-columns: 1fr; } }
+
+  #hud { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 4; display: flex; flex-direction: column;
+    align-items: center; gap: 8px; transition: opacity .4s, transform .4s; max-width: calc(100vw - 24px); }
+  #hud.hidden { opacity: 0; transform: translate(-50%, 12px); pointer-events: none; }
+  #hud .bar { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; padding: 8px 10px;
+    background: var(--glass); border: 1px solid var(--line); border-radius: 999px; backdrop-filter: blur(10px); }
+  #hud .bar button { padding: 6px 12px; }
+  .seg { display: flex; gap: 2px; background: rgba(255,255,255,.05); border-radius: 999px; padding: 2px; }
+  .seg button { border: 0; background: transparent; }
+  .seg button.on, .toggle.on { background: rgba(185,166,255,.28); border-color: rgba(185,166,255,.55); }
+  #hud label { display: flex; align-items: center; gap: 6px; color: var(--dim); font-size: 12px; }
+  #hud input[type=range] { width: 90px; accent-color: #b9a6ff; }
+  .stat { font-variant-numeric: tabular-nums; color: var(--dim); font-size: 12px; padding: 0 4px; min-width: 64px; text-align: center; }
+  .meter { display: flex; gap: 2px; align-items: flex-end; height: 18px; padding: 0 4px; }
+  .meter i { width: 4px; background: #b9a6ff; border-radius: 2px; height: 2px; transition: height .05s; }
+  #hud .keys { font-size: 11.5px; color: var(--dim); text-align: center; text-shadow: 0 1px 4px #000; }
+  #src { max-width: 180px; overflow: hidden; text-overflow: ellipsis; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="splash">
+  <div>
+    <h1>PULSEWAVE</h1>
+    <p class="sub">Interactive waves that move with whatever you're playing.</p>
+    <div class="sources">
+      <button data-src="tab"><b>Capture tab / system audio</b><small>Spotify Web, YouTube, SoundCloud, Mixcloud…</small></button>
+      <button data-src="mic"><b>Microphone / line-in</b><small>Speakers in the room, or a loopback device</small></button>
+      <label class="btn"><b>Open audio file</b><small>MP3, WAV, FLAC… (or drop it anywhere)</small><input id="file" type="file" accept="audio/*" hidden></label>
+      <button data-src="demo"><b>Play demo beat</b><small>Built-in 126 BPM synth track, no setup</small></button>
+    </div>
+    <p id="msg" role="status"></p>
+    <details class="tips">
+      <summary>How do I get my music in here?</summary>
+      <ul>
+        <li><b>Chrome / Edge, music in a browser tab:</b> click "Capture tab", pick the tab that's playing, and keep <i>Share tab audio</i> switched on.</li>
+        <li><b>Windows, desktop app (Spotify, Apple Music, a DJ app):</b> click "Capture", choose <i>Entire screen</i> and switch on <i>Share system audio</i>.</li>
+        <li><b>macOS desktop apps:</b> recent Chrome on macOS 14.2+ can share system audio from <i>Entire screen</i>. Otherwise install a loopback device such as BlackHole, route your output through it and pick "Microphone".</li>
+        <li><b>Firefox / Safari:</b> they can't capture tab audio. Use the microphone or open a file.</li>
+        <li>Captured audio isn't played back by the page, so you won't hear an echo. Nothing leaves your machine.</li>
+      </ul>
+    </details>
+  </div>
+</div>
+
+<div id="hud" class="hidden">
+  <div class="bar">
+    <span class="stat" id="src">—</span>
+    <span class="meter" id="meter" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+    <span class="stat" id="bpm">— BPM</span>
+    <div class="seg" id="modes">
+      <button data-mode="0" class="on">Waves</button><button data-mode="1">Orbit</button><button data-mode="2">Ridges</button>
+    </div>
+    <button id="palBtn" title="Palette (P)">Neon</button>
+    <label title="Sensitivity (↑ ↓ or mouse wheel)">Gain <input type="range" id="sens" min="0.3" max="3" step="0.05" value="1"></label>
+    <button id="flashBtn" class="toggle on" title="Beat flashes (B)">Flash</button>
+    <button id="autoBtn" class="toggle" title="Change palette on drops (A)">Auto</button>
+    <button id="playBtn" title="Play / pause (Space)" hidden>❚❚</button>
+    <button id="fsBtn" title="Fullscreen (F)">⛶</button>
+    <button id="srcBtn" title="Change source (S)">Source</button>
+  </div>
+  <div class="keys">Move, click and drag to play with the waves · 1–3 mode · P palette · ↑↓ gain · F fullscreen · H hide controls</div>
+</div>
+
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+const canvas = $('#c');
+const ctx = canvas.getContext('2d');
+let W = 0, H = 0, DPR = 1;
+
+function resize() {
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  W = innerWidth; H = innerHeight;
+  canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR);
+  canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  ctx.fillStyle = P().bg; ctx.fillRect(0, 0, W, H);
+}
+
+/* ---------------------------------------------------------------- palettes */
+const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const PALETTES = [
+  { name: 'Neon',     bg: '#05010d', cols: ['#ff2bd6', '#7a5cff', '#00e5ff', '#00ffa3'] },
+  { name: 'Acid',     bg: '#010601', cols: ['#d4ff00', '#00ff6a', '#00ffd5', '#fff200'] },
+  { name: 'Sunset',   bg: '#0b0206', cols: ['#ff004c', '#ff6a00', '#ffc400', '#ff2fa0'] },
+  { name: 'Ice',      bg: '#00040b', cols: ['#e8fbff', '#7fdcff', '#3d7bff', '#8f6bff'] },
+  { name: 'Infrared', bg: '#070000', cols: ['#ff1e1e', '#ff7a00', '#ff00a8', '#ffffff'] },
+  { name: 'Toxic',    bg: '#030008', cols: ['#9dff00', '#b100ff', '#00ffcc', '#ff00e1'] },
+].map(p => ({ ...p, rgb: p.cols.map(hex), bgRgb: hex(p.bg) }));
+
+const S = {
+  mode: 0, pal: 0, sens: 1, flash: true, auto: false, trails: true, hud: true,
+  mouse: { x: -1, y: -1, px: -1, py: -1, down: false, inside: false, lastMove: 0 },
+  ripples: [], particles: [], running: false,
+};
+const P = () => PALETTES[S.pal];
+function palColor(pos) {
+  const c = P().rgb, n = c.length;
+  pos = ((pos % n) + n) % n;
+  const i = Math.floor(pos), f = pos - i, a = c[i], b = c[(i + 1) % n];
+  return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f];
+}
+const rgba = (c, a) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
+
+/* ------------------------------------------------------------------- audio */
+let actx = null, analyser = null, freq = null, wave = null, stopCurrent = null;
+const audioEl = new Audio(); audioEl.loop = true;
+let elNode = null;
+
+function ensureCtx() {
+  if (!actx) {
+    actx = new (window.AudioContext || window.webkitAudioContext)();
+    analyser = actx.createAnalyser();
+    analyser.fftSize = 2048;
+    analyser.smoothingTimeConstant = 0.55;
+    analyser.minDecibels = -92;
+    analyser.maxDecibels = -12;
+    freq = new Uint8Array(analyser.frequencyBinCount);
+    wave = new Uint8Array(analyser.fftSize);
+    buildBinMaps();
+  }
+  if (actx.state === 'suspended') actx.resume();
+}
+
+function teardown() {
+  if (stopCurrent) { try { stopCurrent(); } catch (e) {} }
+  stopCurrent = null;
+  $('#playBtn').hidden = true;
+}
+
+async function startSource(kind, file) {
+  ensureCtx();
+  setMsg('');
+  try {
+    if (kind === 'tab') await startCapture();
+    else if (kind === 'mic') await startMic();
+    else if (kind === 'file') startFile(file);
+    else if (kind === 'demo') startDemo();
+    S.running = true;
+    $('#splash').classList.add('gone');
+    showHud();
+  } catch (err) {
+    teardown();
+    console.warn(err);
+    setMsg(err && err.name === 'NotAllowedError' ? 'Permission was denied or the dialog was cancelled.' : (err.message || String(err)));
+  }
+}
+
+async function startCapture() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia)
+    throw new Error('This browser can’t capture tab audio. Try Chrome or Edge, or use the microphone / a file.');
+  const stream = await navigator.mediaDevices.getDisplayMedia({
+    video: true,
+    audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+    systemAudio: 'include', selfBrowserSurface: 'exclude', surfaceSwitching: 'include',
+  });
+  const audio = stream.getAudioTracks();
+  if (!audio.length) {
+    stream.getTracks().forEach(t => t.stop());
+    throw new Error('No audio was shared. Pick a tab (or Entire screen on Windows) and switch on “Share audio”.');
+  }
+  teardown();
+  stream.getVideoTracks().forEach(t => t.stop()); // we only want the sound
+  const node = actx.createMediaStreamSource(new MediaStream(audio));
+  node.connect(analyser);
+  audio[0].addEventListener('ended', () => { if (stopCurrent === stop) backToSplash('Sharing stopped.'); });
+  const stop = () => { node.disconnect(); stream.getTracks().forEach(t => t.stop()); };
+  stopCurrent = stop;
+  setSrcLabel(audio[0].label || 'Captured audio');
+}
+
+async function startMic() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia)
+    throw new Error('Microphone access isn’t available here (the page must be served over https or localhost).');
+  const stream = await navigator.mediaDevices.getUserMedia({
+    audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+  });
+  teardown();
+  const node = actx.createMediaStreamSource(stream);
+  node.connect(analyser);
+  stopCurrent = () => { node.disconnect(); stream.getTracks().forEach(t => t.stop()); };
+  setSrcLabel(stream.getAudioTracks()[0].label || 'Microphone');
+}
+
+function startFile(file) {
+  if (!file) return;
+  teardown();
+  if (audioEl.src) URL.revokeObjectURL(audioEl.src);
+  audioEl.src = URL.createObjectURL(file);
+  if (!elNode) elNode = actx.createMediaElementSource(audioEl);
+  elNode.connect(analyser); elNode.connect(actx.destination);
+  audioEl.play();
+  stopCurrent = () => { audioEl.pause(); elNode.disconnect(); };
+  setSrcLabel(file.name.replace(/\.[^.]+$/, ''));
+  const pb = $('#playBtn'); pb.hidden = false; pb.textContent = '❚❚';
+}
+
+/* A small generative techno track so the visualizer works with zero setup. */
+function startDemo() {
+  teardown();
+  const master = actx.createGain(); master.gain.value = 0.55;
+  const comp = actx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4;
+  master.connect(comp); comp.connect(analyser); comp.connect(actx.destination);
+  const delay = actx.createDelay(1); const fb = actx.createGain(); const dl = actx.createGain();
+  delay.delayTime.value = (60 / 126) * 0.75; fb.gain.value = 0.38; dl.gain.value = 0.35;
+  delay.connect(fb); fb.connect(delay); delay.connect(dl); dl.connect(master);
+
+  const sr = actx.sampleRate, nb = actx.createBuffer(1, sr, sr), nd = nb.getChannelData(0);
+  for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+
+  const bpm = 126, s16 = 60 / bpm / 4;
+  const chords = [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62]]; // Am F C G
+  const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+  let step = 0, next = actx.currentTime + 0.08;
+
+  const env = (g, t, peak, a, d) => { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d); };
+  function kick(t) {
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.frequency.setValueAtTime(170, t); o.frequency.exponentialRampToValueAtTime(44, t + 0.11);
+    g.gain.setValueAtTime(1.1, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.42);
+    o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.45);
+  }
+  function noise(t, dur, type, f, q, vol, out = master) {
+    const s = actx.createBufferSource(), fl = actx.createBiquadFilter(), g = actx.createGain();
+    s.buffer = nb; fl.type = type; fl.frequency.value = f; fl.Q.value = q;
+    env(g, t, vol, 0.002, dur);
+    s.connect(fl); fl.connect(g); g.connect(out); s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.05);
+  }
+  function synth(t, f, dur, type, cutoff, vol, q, toDelay) {
+    const o = actx.createOscillator(), fl = actx.createBiquadFilter(), g = actx.createGain();
+    o.type = type; o.frequency.value = f; fl.type = 'lowpass'; fl.Q.value = q;
+    fl.frequency.setValueAtTime(cutoff, t); fl.frequency.exponentialRampToValueAtTime(Math.max(80, cutoff * 0.12), t + dur);
+    env(g, t, vol, 0.005, dur);
+    o.connect(fl); fl.connect(g); g.connect(master); if (toDelay) g.connect(delay);
+    o.start(t); o.stop(t + dur + 0.05);
+  }
+  function tick(t, st) {
+    const bar = Math.floor(st / 16), pos = st % 16, sec = Math.floor(bar / 8) % 4; // 8-bar sections
+    const chord = chords[Math.floor(bar / 2) % 4];
+    const breakdown = sec === 3, build = sec === 2 && bar % 8 === 7;
+    if (!breakdown && pos % 4 === 0 && !(build && pos >= 8)) kick(t);
+    if (!breakdown && pos % 4 === 2) noise(t, 0.09, 'highpass', 8000, 0.7, 0.22);             // open-ish hat
+    if (sec >= 1 && !breakdown && pos % 2 === 1) noise(t, 0.025, 'highpass', 10000, 0.7, 0.08); // ticks
+    if (!breakdown && (pos === 4 || pos === 12)) noise(t, 0.16, 'bandpass', 1500, 1.2, 0.5);  // clap
+    if (build && pos >= 8) noise(t, 0.08, 'bandpass', 1200 + pos * 300, 2, 0.35);              // snare roll
+    if (!breakdown && pos % 4 !== 0) synth(t, mtof(chord[0] - 24), s16 * 1.6, 'sawtooth', 900 + 700 * (sec === 1 ? 1 : 0.4), 0.28, 9);
+    const sweep = 600 + 3800 * ((bar % 8) / 8);
+    synth(t, mtof(chord[(pos * 2 + (pos >> 2)) % 3] + 12 + (pos % 8 === 7 ? 12 : 0)), s16 * 0.9, 'square', sweep, breakdown ? 0.07 : 0.05, 4, true);
+    if (pos === 0 && bar % 2 === 0) chord.forEach(n => synth(t, mtof(n), s16 * 30, 'sawtooth', breakdown ? 2400 : 1200, breakdown ? 0.07 : 0.035, 1, true));
+  }
+  const timer = setInterval(() => {
+    while (next < actx.currentTime + 0.15) { tick(next, step); step++; next += s16; }
+  }, 25);
+  stopCurrent = () => {
+    clearInterval(timer);
+    const t = actx.currentTime;
+    master.gain.setTargetAtTime(0, t, 0.05);
+    setTimeout(() => { master.disconnect(); comp.disconnect(); dl.disconnect(); }, 400);
+  };
+  setSrcLabel('Demo beat · 126 BPM');
+}
+
+/* ---------------------------------------------------------------- analysis */
+const NPTS = 200, LAYERS = 7;
+let binMap = new Float32Array(NPTS);  // freq bin index for each wave point (bass in the middle)
+let ridgeBins = [];
+const RIDGE_N = 96, RIDGE_ROWS = 52;
+function buildBinMaps() {
+  const binHz = actx.sampleRate / analyser.fftSize;
+  const fOf = p => 32 * Math.pow(15000 / 32, p);
+  for (let i = 0; i < NPTS; i++) {
+    const u = i / (NPTS - 1), p = Math.abs(2 * u - 1);
+    binMap[i] = fOf(p) / binHz;
+  }
+  ridgeBins = [];
+  for (let i = 0; i <= RIDGE_N; i++) ridgeBins.push(fOf(i / RIDGE_N) / binHz);
+}
+function binVal(b) { // interpolated, tilt-compensated magnitude 0..1
+  const i = Math.floor(b), f = b - i;
+  const v = (freq[i] || 0) * (1 - f) + (freq[i + 1] || 0) * f;
+  return v / 255;
+}
+function bandRaw(lo, hi) {
+  const binHz = actx.sampleRate / analyser.fftSize;
+  const a = Math.max(1, Math.floor(lo / binHz)), b = Math.min(freq.length - 1, Math.ceil(hi / binHz));
+  let s = 0; for (let i = a; i <= b; i++) s += freq[i];
+  return s / ((b - a + 1) * 255);
+}
+
+const BANDS = [[25, 90], [90, 250], [250, 1200], [1200, 5000], [5000, 15000]]; // sub, bass, low-mid, hi-mid, air
+const A = {
+  raw: new Float32Array(5), peak: new Float32Array(5).fill(0.2), lvl: new Float32Array(5),
+  energy: 0, beat: 0, beatCount: 0, lastBeat: 0, beats: [], bpm: 0, hist: [], quiet: 0, drop: 0,
+  spec: new Float32Array(NPTS), ridges: [], wavePts: new Float32Array(NPTS),
+};
+
+function analyse(now, dt) {
+  if (!analyser || !S.running) {
+    for (let k = 0; k < 5; k++) A.lvl[k] *= 0.95;
+    A.beat *= Math.pow(0.02, dt); A.energy *= 0.95;
+    for (let i = 0; i < NPTS; i++) { A.spec[i] *= 0.95; A.wavePts[i] *= 0.9; }
+    return;
+  }
+  analyser.getByteFrequencyData(freq);
+  analyser.getByteTimeDomainData(wave);
+  const sens = S.sens;
+  for (let k = 0; k < 5; k++) {
+    const r = bandRaw(BANDS[k][0], BANDS[k][1]);
+    A.raw[k] = r;
+    A.peak[k] = Math.max(r, A.peak[k] * Math.pow(0.5, dt / 6), 0.12); // auto-gain with ~6 s half-life
+    let n = Math.min(1.4, Math.pow(r / A.peak[k], 1.6) * sens);
+    if (r < 0.04) n = 0;
+    A.lvl[k] += (n - A.lvl[k]) * (n > A.lvl[k] ? 0.6 : 0.12);
+  }
+  A.energy = (A.lvl[0] + A.lvl[1] + A.lvl[2] * 0.8 + A.lvl[3] * 0.6 + A.lvl[4] * 0.4) / 3.8;
+
+  // spectrum per wave point
+  for (let i = 0; i < NPTS; i++) {
+    const p = Math.abs(2 * (i / (NPTS - 1)) - 1);
+    let v = binVal(binMap[i]) * (1 + p * 0.5);
+    v = Math.max(0, (v - 0.3) / 0.7); v = Math.min(1.3, v * v * 1.6 * sens);
+    A.spec[i] += (v - A.spec[i]) * (v > A.spec[i] ? 0.55 : 0.18);
+    const w = (wave[Math.floor(i / NPTS * wave.length)] - 128) / 128;
+    A.wavePts[i] += (w - A.wavePts[i]) * 0.5;
+  }
+
+  // ridge history (spectrum snapshots)
+  const row = new Float32Array(RIDGE_N + 1);
+  for (let i = 0; i <= RIDGE_N; i++) {
+    let v = binVal(ridgeBins[i]) * (1 + i / RIDGE_N * 0.5);
+    row[i] = Math.min(1.3, Math.pow(Math.max(0, (v - 0.28) / 0.72), 1.7) * 1.5 * sens);
+  }
+  A.ridges.unshift(row); if (A.ridges.length > RIDGE_ROWS) A.ridges.pop();
+
+  // kick / beat detection on the low end (spectral energy jump vs. recent average)
+  const kickE = A.raw[0] * 0.6 + A.raw[1] * 0.4;
+  A.hist.push(kickE); if (A.hist.length > 45) A.hist.shift();
+  const avg = A.hist.reduce((a, b) => a + b, 0) / A.hist.length;
+  const prev = A.hist.length > 2 ? A.hist[A.hist.length - 3] : 0;
+  A.beat *= Math.pow(0.004, dt);
+  A.drop = Math.max(0, A.drop - dt * 0.7);
+  if (A.lvl[0] + A.lvl[1] < 0.25) A.quiet += dt;
+  if (kickE > avg * 1.18 && kickE - prev > 0.035 && kickE > 0.18 && now - A.lastBeat > 0.27) {
+    onBeat(now, Math.min(1, (kickE - avg) * 6 + 0.4));
+  }
+}
+
+function onBeat(now, strength) {
+  const gap = now - A.lastBeat;
+  A.lastBeat = now; A.beat = Math.max(A.beat, strength); A.beatCount++;
+  if (gap > 0.27 && gap < 2) {
+    let g = gap; while (60 / g < 88) g /= 2; while (60 / g > 180) g *= 2;
+    A.beats.push(60 / g); if (A.beats.length > 24) A.beats.shift();
+    const sorted = [...A.beats].sort((a, b) => a - b);
+    A.bpm = A.beats.length >= 6 ? sorted[sorted.length >> 1] : 0;
+  }
+  // a drop: the beat comes back after a breakdown
+  if (A.quiet > 3.5) {
+    A.drop = 1;
+    S.ripples.push({ x: W / 2, y: H / 2, t0: now, amp: Math.min(W, H) * 0.12 });
+    burst(90, 1.6);
+    if (S.auto) setPalette(S.pal + 1);
+  }
+  A.quiet = 0;
+  // the kick plucks the strings
+  for (let k = 0; k < 3; k++) {
+    const idx = Math.floor(NPTS * (0.2 + Math.random() * 0.6));
+    pluck(idx, (Math.random() < 0.5 ? -1 : 1) * H * 0.012 * strength, 5);
+  }
+  burst(Math.floor(10 + 25 * strength), strength);
+}
+
+/* -------------------------------------------------------- interaction field */
+// A 1-D string per wave point: mouse motion, clicks and kicks inject energy and it ripples outward.
+const field = new Float32Array(NPTS), fieldV = new Float32Array(NPTS);
+function pluck(idx, v, width) {
+  for (let j = -width * 2; j <= width * 2; j++) {
+    const i = ((idx + j) % NPTS + NPTS) % NPTS;
+    fieldV[i] += v * Math.exp(-(j * j) / (width * width));
+  }
+}
+let fieldAcc = 0;
+function stepField(dt) {
+  fieldAcc = Math.min(fieldAcc + dt, 0.1);
+  while (fieldAcc > 1 / 120) {
+    fieldAcc -= 1 / 120;
+    for (let i = 0; i < NPTS; i++) {
+      const l = field[(i - 1 + NPTS) % NPTS], r = field[(i + 1) % NPTS];
+      fieldV[i] += (l + r - 2 * field[i]) * 0.42 - field[i] * 0.004;
+      fieldV[i] *= 0.988;
+    }
+    for (let i = 0; i < NPTS; i++) field[i] += fieldV[i];
+  }
+}
+
+/* ---------------------------------------------------------------- particles */
+const lastPts = []; // last frame's wave points, used as particle emitters
+function burst(n, strength) {
+  if (!lastPts.length) return;
+  for (let k = 0; k < n && S.particles.length < 900; k++) {
+    const src = lastPts[Math.floor(Math.random() * lastPts.length)];
+    const a = Math.random() * Math.PI * 2, sp = (40 + Math.random() * 220) * strength;
+    S.particles.push({ x: src[0], y: src[1], vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1, decay: 0.5 + Math.random() * 0.9, c: src[2], r: 0.8 + Math.random() * 2 * strength });
+  }
+}
+function drawParticles(dt) {
+  const ps = S.particles;
+  for (let i = ps.length - 1; i >= 0; i--) {
+    const p = ps[i];
+    p.life -= p.decay * dt;
+    if (p.life <= 0) { ps[i] = ps[ps.length - 1]; ps.pop(); continue; }
+    p.vx *= Math.pow(0.25, dt); p.vy *= Math.pow(0.25, dt);
+    p.x += p.vx * dt; p.y += p.vy * dt;
+    ctx.fillStyle = rgba(p.c, p.life * 0.9);
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.r * (0.5 + p.life), 0, Math.PI * 2); ctx.fill();
+  }
+}
+
+/* ----------------------------------------------------------------- drawing */
+const xs = new Float32Array(NPTS), ys = new Float32Array(NPTS);
+function smoothPath(n, closed) {
+  const p = new Path2D();
+  if (closed) {
+    p.moveTo((xs[n - 1] + xs[0]) / 2, (ys[n - 1] + ys[0]) / 2);
+    for (let i = 0; i < n; i++) { const j = (i + 1) % n; p.quadraticCurveTo(xs[i], ys[i], (xs[i] + xs[j]) / 2, (ys[i] + ys[j]) / 2); }
+    p.closePath();
+  } else {
+    p.moveTo(xs[0], ys[0]);
+    for (let i = 1; i < n - 1; i++) p.quadraticCurveTo(xs[i], ys[i], (xs[i] + xs[i + 1]) / 2, (ys[i] + ys[i + 1]) / 2);
+    p.lineTo(xs[n - 1], ys[n - 1]);
+  }
+  return p;
+}
+function glowStroke(path, c, core, alpha) {
+  ctx.strokeStyle = rgba(c, 0.05 * alpha); ctx.lineWidth = core * 9; ctx.stroke(path);
+  ctx.strokeStyle = rgba(c, 0.16 * alpha); ctx.lineWidth = core * 3.5; ctx.stroke(path);
+  ctx.strokeStyle = rgba([c[0] * 0.5 + 127, c[1] * 0.5 + 127, c[2] * 0.5 + 127], 0.95 * alpha); ctx.lineWidth = core; ctx.stroke(path);
+}
+
+// Displacement of point i on layer L: what makes a wave a wave.
+function displacement(L, i, t, closedLoop) {
+  const u = i / (NPTS - 1);
+  const lv = A.lvl, f = L / (LAYERS - 1);                       // f: 0 = bass layer … 1 = treble layer
+  const band = f < 0.34 ? lv[0] * 0.6 + lv[1] * 0.4 : f < 0.67 ? lv[2] * 0.6 + lv[1] * 0.4 : lv[3] * 0.6 + lv[4] * 0.4;
+  const scale = Math.min(W, H);
+  const k1 = closedLoop ? 2 + (L % 3) : 1.2 + L * 0.35, k2 = closedLoop ? 5 + L : 3 + L * 0.9;
+  const sp = 0.6 + f * 1.8 + A.energy * 2;
+  const idle = 0.018 + 0.012 * Math.sin(t * 0.3 + L);
+  const osc = Math.sin(u * k1 * Math.PI * 2 + t * sp + L * 1.3) * (idle + band * 0.07) +
+              Math.sin(u * k2 * Math.PI * 2 - t * sp * 1.7 + L * 0.7) * (0.006 + band * 0.03);
+  const dir = L % 2 === 0 ? -1 : 1;
+  const spec = A.spec[i] * (0.09 + 0.05 * (1 - f)) * dir * (1 + A.beat * 0.6);
+  const jitter = A.wavePts[i] * 0.05 * f * (0.3 + A.lvl[4]);
+  return (osc + spec + jitter) * scale * 1.15 + field[i] * (1.1 - f * 0.5);
+}
+
+function rippleAt(x, y, now) {
+  let d = 0;
+  for (const r of S.ripples) {
+    const age = now - r.t0, rad = age * 520, dist = Math.hypot(x - r.x, y - r.y) - rad;
+    if (Math.abs(dist) < 140) d += r.amp * Math.exp(-(dist * dist) / 2200) * Math.sin(dist / 14) * Math.exp(-age * 1.4);
+  }
+  return d;
+}
+
+function background(dt) {
+  const bg = P().bgRgb;
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.fillStyle = rgba(bg, S.trails ? 0.28 : 1);
+  ctx.fillRect(0, 0, W, H);
+  const flash = S.flash ? A.beat * 0.16 + A.drop * 0.25 : 0;
+  const glow = 0.05 + A.energy * 0.12 + flash;
+  const c = palColor(performance.now() / 8000);
+  const g = ctx.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, Math.max(W, H) * 0.7);
+  g.addColorStop(0, rgba(c, glow * 0.6)); g.addColorStop(1, rgba(c, 0));
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+}
+
+function drawWaves(t, now) {
+  const m = S.mouse, sigma = W * 0.07;
+  const spread = H * (0.028 + A.lvl[1] * 0.02 + A.beat * 0.012);
+  lastPts.length = 0;
+  for (let L = 0; L < LAYERS; L++) {
+    const c = palColor(L / (LAYERS - 1) * (P().rgb.length - 1) + t * 0.04);
+    const base = H / 2 + (L - (LAYERS - 1) / 2) * spread;
+    for (let i = 0; i < NPTS; i++) {
+      const u = i / (NPTS - 1), x = u * W;
+      const env = Math.pow(Math.sin(Math.PI * u), 0.7);
+      let y = base + displacement(L, i, t, false) * env;
+      if (m.inside) { // waves lean toward the cursor
+        const gx = Math.exp(-((x - m.x) ** 2) / (2 * sigma * sigma));
+        y += (m.y - y) * gx * (m.down ? 0.55 : 0.22);
+      }
+      y += rippleAt(x, y, now) * env;
+      xs[i] = x; ys[i] = y;
+      if (i % 9 === 0) lastPts.push([x, y, c]);
+    }
+    const core = 1.1 + A.lvl[1] * 1.6 + A.beat * 1.2;
+    glowStroke(smoothPath(NPTS, false), c, core, 0.55 + 0.45 * (1 - Math.abs(L - (LAYERS - 1) / 2) / LAYERS));
+  }
+}
+
+const orbitC = { x: 0, y: 0 };
+function drawOrbit(t, now) {
+  const m = S.mouse;
+  const tx = m.inside ? W / 2 + (m.x - W / 2) * 0.25 : W / 2, ty = m.inside ? H / 2 + (m.y - H / 2) * 0.25 : H / 2;
+  orbitC.x += (tx - orbitC.x) * 0.06; orbitC.y += (ty - orbitC.y) * 0.06;
+  const R = Math.min(W, H) * (0.2 + A.lvl[0] * 0.04 + A.beat * 0.03);
+  const rot = t * (0.05 + A.energy * 0.15);
+  lastPts.length = 0;
+  for (let L = 0; L < LAYERS; L++) {
+    const c = palColor(L / (LAYERS - 1) * (P().rgb.length - 1) + t * 0.04);
+    const rL = R + (L - (LAYERS - 1) / 2) * Math.min(W, H) * (0.018 + A.lvl[1] * 0.012);
+    for (let i = 0; i < NPTS; i++) {
+      // point i = angle; mirror the spectrum so bass sits at the bottom and top
+      const a = i / NPTS * Math.PI * 2 + rot * (L % 2 ? 1 : -1) + Math.PI / 2;
+      let r = rL + displacement(L, i, t, true) * 0.7;
+      let x = orbitC.x + Math.cos(a) * r, y = orbitC.y + Math.sin(a) * r;
+      if (m.inside) {
+        const d = Math.hypot(x - m.x, y - m.y), g = Math.exp(-(d * d) / (2 * (W * 0.08) ** 2));
+        const push = (m.down ? -1 : 1) * g * 40;
+        r += push; x = orbitC.x + Math.cos(a) * r; y = orbitC.y + Math.sin(a) * r;
+      }
+      const rp = rippleAt(x, y, now) * 0.6;
+      xs[i] = x + Math.cos(a) * rp; ys[i] = y + Math.sin(a) * rp;
+      if (i % 9 === 0) lastPts.push([xs[i], ys[i], c]);
+    }
+    glowStroke(smoothPath(NPTS, true), c, 1.1 + A.lvl[1] * 1.6 + A.beat * 1.2, 0.85);
+  }
+  // inner core pulse
+  const c = palColor(t * 0.1);
+  const g = ctx.createRadialGradient(orbitC.x, orbitC.y, 0, orbitC.x, orbitC.y, R * 0.8);
+  g.addColorStop(0, rgba(c, 0.12 + A.beat * 0.3)); g.addColorStop(1, rgba(c, 0));
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(orbitC.x, orbitC.y, R * 0.8, 0, Math.PI * 2); ctx.fill();
+}
+
+const cam = { vx: 0.5, hz: 0.3 };
+function drawRidges(t) {
+  const m = S.mouse;
+  cam.vx += ((m.inside ? m.x / W : 0.5) - cam.vx) * 0.05;
+  cam.hz += ((m.inside ? 0.15 + (m.y / H) * 0.3 : 0.3) - cam.hz) * 0.05;
+  const rows = A.ridges, bg = P().bgRgb;
+  const horizon = H * cam.hz, front = H * 0.92, vpx = W * cam.vx;
+  lastPts.length = 0;
+  for (let k = Math.min(rows.length, RIDGE_ROWS) - 1; k >= 0; k--) {
+    const row = rows[k], z = k / RIDGE_ROWS, s = 1 / (1 + z * 4);
+    const y0 = horizon + (front - horizon) * s;
+    const halfW = W * 0.62 * s, amp = H * 0.32 * s * (1 + (k === 0 ? A.beat * 0.4 : 0));
+    const n = RIDGE_N + 1;
+    for (let i = 0; i < n; i++) {
+      // mirrored: bass in the centre, highs out at the edges
+      const u = i / (n - 1), src = row[Math.round(Math.abs(2 * u - 1) * RIDGE_N)];
+      const bell = Math.exp(-((u - 0.5) ** 2) / 0.09);
+      xs[i] = vpx + (u - 0.5) * 2 * halfW;
+      ys[i] = y0 - src * amp * (0.35 + 0.65 * bell) - Math.sin(u * 9 + t + k * 0.3) * 2 * s;
+    }
+    const path = smoothPath(n, false);
+    const fillP = new Path2D(path); fillP.lineTo(xs[n - 1], H); fillP.lineTo(xs[0], H); fillP.closePath();
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.fillStyle = rgba(bg, 0.92); ctx.fill(fillP);
+    ctx.globalCompositeOperation = 'lighter';
+    const c = palColor((1 - z) * (P().rgb.length - 1) + t * 0.05);
+    glowStroke(path, c, (k === 0 ? 1.6 + A.beat * 2 : 1) * (0.5 + s), Math.pow(1 - z, 1.4));
+    if (k === 0) for (let i = 0; i < n; i += 6) lastPts.push([xs[i], ys[i], c]);
+  }
+}
+
+/* -------------------------------------------------------------------- loop */
+let lastT = performance.now();
+const meterBars = [...document.querySelectorAll('#meter i')];
+let hudTick = 0;
+function frame(nowMs) {
+  const dt = Math.min(0.05, (nowMs - lastT) / 1000); lastT = nowMs;
+  const now = nowMs / 1000, t = now;
+  analyse(now, dt);
+
+  const m = S.mouse;
+  if (m.inside && m.px >= 0 && S.mode !== 2) {
+    const dy = m.y - m.py, dx = m.x - m.px;
+    let idx;
+    if (S.mode === 0) idx = Math.round(m.x / W * (NPTS - 1));
+    else idx = Math.round((((Math.atan2(m.y - orbitC.y, m.x - orbitC.x) - Math.PI / 2) / (Math.PI * 2)) % 1 + 1) % 1 * NPTS);
+    const v = S.mode === 0 ? dy : Math.hypot(dx, dy) * 0.5;
+    if (Math.abs(v) > 0.5) pluck(idx, Math.max(-40, Math.min(40, v)) * 0.25, 4);
+  }
+  m.px = m.x; m.py = m.y;
+  stepField(dt);
+  S.ripples = S.ripples.filter(r => now - r.t0 < 3);
+
+  background(dt);
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  if (S.mode === 0) drawWaves(t, now);
+  else if (S.mode === 1) drawOrbit(t, now);
+  else drawRidges(t);
+  ctx.globalCompositeOperation = 'lighter';
+  if (A.lvl[4] > 0.5 && Math.random() < A.lvl[4] * 0.6) burst(1, 0.4); // hi-hats sparkle
+  drawParticles(dt);
+  ctx.globalCompositeOperation = 'source-over';
+
+  if (++hudTick % 4 === 0) {
+    meterBars.forEach((b, k) => { b.style.height = (2 + Math.min(1, A.lvl[k]) * 16) + 'px'; });
+    $('#bpm').textContent = A.bpm ? `${Math.round(A.bpm)} BPM` : '— BPM';
+  }
+  if (S.hud && S.running && performance.now() - m.lastMove > 2800 && !$('#hud').matches(':hover')) hideHud();
+  requestAnimationFrame(frame);
+}
+
+/* ---------------------------------------------------------------------- UI */
+function setMsg(t) { $('#msg').textContent = t; }
+function setSrcLabel(t) { $('#src').textContent = t; $('#src').title = t; }
+function showHud() { if (S.hud && S.running) $('#hud').classList.remove('hidden'); document.body.classList.remove('idle'); }
+function hideHud() { $('#hud').classList.add('hidden'); if (S.running) document.body.classList.add('idle'); }
+function backToSplash(msg) {
+  teardown(); S.running = false; hideHud(); document.body.classList.remove('idle');
+  $('#splash').classList.remove('gone'); setMsg(msg || '');
+}
+function setMode(mo) {
+  S.mode = mo;
+  document.querySelectorAll('#modes button').forEach(b => b.classList.toggle('on', +b.dataset.mode === mo));
+}
+function setPalette(i) {
+  S.pal = (i + PALETTES.length) % PALETTES.length;
+  $('#palBtn').textContent = P().name;
+  document.body.style.background = P().bg;
+}
+function setSens(v) { S.sens = Math.max(0.3, Math.min(3, v)); $('#sens').value = S.sens; }
+function toggle(key, btn) { S[key] = !S[key]; $(btn).classList.toggle('on', S[key]); }
+function fullscreen() {
+  if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.().catch(() => {});
+}
+function togglePlay() {
+  if ($('#playBtn').hidden) return;
+  if (audioEl.paused) { audioEl.play(); $('#playBtn').textContent = '❚❚'; } else { audioEl.pause(); $('#playBtn').textContent = '▶'; }
+}
+
+document.querySelectorAll('.sources button').forEach(b => b.addEventListener('click', () => startSource(b.dataset.src)));
+$('#file').addEventListener('change', e => { if (e.target.files[0]) startSource('file', e.target.files[0]); e.target.value = ''; });
+document.querySelectorAll('#modes button').forEach(b => b.addEventListener('click', () => setMode(+b.dataset.mode)));
+$('#palBtn').addEventListener('click', () => setPalette(S.pal + 1));
+$('#sens').addEventListener('input', e => setSens(+e.target.value));
+$('#flashBtn').addEventListener('click', () => toggle('flash', '#flashBtn'));
+$('#autoBtn').addEventListener('click', () => toggle('auto', '#autoBtn'));
+$('#fsBtn').addEventListener('click', fullscreen);
+$('#srcBtn').addEventListener('click', () => backToSplash());
+$('#playBtn').addEventListener('click', togglePlay);
+
+function pointer(e) {
+  const m = S.mouse;
+  m.x = e.clientX; m.y = e.clientY; m.inside = true; m.lastMove = performance.now();
+  showHud();
+}
+canvas.addEventListener('pointermove', pointer);
+canvas.addEventListener('pointerdown', e => {
+  pointer(e); S.mouse.down = true; canvas.setPointerCapture(e.pointerId);
+  S.ripples.push({ x: e.clientX, y: e.clientY, t0: performance.now() / 1000, amp: Math.min(W, H) * 0.06 });
+  if (S.mode === 0) pluck(Math.round(e.clientX / W * (NPTS - 1)), H * 0.02 * (e.clientY < H / 2 ? -1 : 1), 6);
+  burst(20, 0.8);
+});
+const up = () => { S.mouse.down = false; };
+canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
+canvas.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') S.mouse.inside = false; });
+document.addEventListener('pointermove', e => { S.mouse.lastMove = performance.now(); if (e.target !== canvas) showHud(); });
+canvas.addEventListener('wheel', e => { e.preventDefault(); setSens(S.sens * (e.deltaY < 0 ? 1.08 : 1 / 1.08)); showHud(); S.mouse.lastMove = performance.now(); }, { passive: false });
+
+addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' && e.target.type !== 'range') return;
+  const k = e.key.toLowerCase();
+  if (k >= '1' && k <= '3') setMode(+k - 1);
+  else if (k === 'p' || k === 'arrowright') setPalette(S.pal + 1);
+  else if (k === 'arrowleft') setPalette(S.pal - 1);
+  else if (k === 'arrowup') { setSens(S.sens * 1.1); e.preventDefault(); }
+  else if (k === 'arrowdown') { setSens(S.sens / 1.1); e.preventDefault(); }
+  else if (k === 'f') fullscreen();
+  else if (k === 'b') toggle('flash', '#flashBtn');
+  else if (k === 'a') toggle('auto', '#autoBtn');
+  else if (k === 't') S.trails = !S.trails;
+  else if (k === 'h') { S.hud = !S.hud; S.hud ? showHud() : hideHud(); }
+  else if (k === 's' && S.running) backToSplash();
+  else if (k === ' ') { togglePlay(); e.preventDefault(); }
+  else return;
+  S.mouse.lastMove = performance.now();
+});
+
+// drop a file anywhere
+addEventListener('dragover', e => e.preventDefault());
+addEventListener('drop', e => {
+  e.preventDefault();
+  const f = [...e.dataTransfer.files].find(f => f.type.startsWith('audio/') || /\.(mp3|wav|flac|ogg|m4a|aac|opus)$/i.test(f.name));
+  if (f) startSource('file', f);
+});
+
+addEventListener('resize', resize);
+resize();
+orbitC.x = W / 2; orbitC.y = H / 2;
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
