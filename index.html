@@ -10,7 +10,8 @@
 <meta name="theme-color" content="#05010d">
 <title>Pulsewave — music visualizer</title>
 <style>
-  :root { --fg: #f2eefe; --dim: rgba(242,238,254,.55); --line: rgba(255,255,255,.14); --glass: rgba(10,6,20,.55); }
+  :root { --fg: #f2eefe; --dim: rgba(242,238,254,.6); --line: rgba(255,255,255,.14); --glass: rgba(10,6,20,.6);
+    --low: #ff2bd6; --mid: #7a5cff; --high: #00e5ff; --acc: #b9a6ff; }
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; background: #05010d; color: var(--fg); overflow: hidden;
     font: 14px/1.4 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
@@ -20,80 +21,122 @@
   button, .btn { font: inherit; color: var(--fg); background: rgba(255,255,255,.06); border: 1px solid var(--line);
     border-radius: 999px; padding: 8px 14px; cursor: pointer; transition: background .15s, border-color .15s; white-space: nowrap; }
   button:hover, .btn:hover { background: rgba(255,255,255,.14); border-color: rgba(255,255,255,.3); }
-  button:focus-visible, .btn:focus-within { outline: 2px solid #b9a6ff; outline-offset: 2px; }
+  button:focus-visible, .btn:focus-within, input:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+  button:disabled { opacity: .45; cursor: default; }
+  input[type=range] { accent-color: var(--acc); min-height: 28px; }
 
-  #splash { position: fixed; inset: 0; display: grid; place-items: center; text-align: center; padding: 24px;
-    background: radial-gradient(ellipse at center, rgba(5,1,13,.35), rgba(5,1,13,.85)); transition: opacity .5s; z-index: 5; }
+  /* ---------- start screen */
+  #splash { position: fixed; inset: 0; display: grid; place-items: center; text-align: center; padding: 24px; overflow-y: auto;
+    padding-top: max(24px, env(safe-area-inset-top)); padding-bottom: max(24px, env(safe-area-inset-bottom));
+    background: radial-gradient(ellipse at center, rgba(5,1,13,.35), rgba(5,1,13,.88)); transition: opacity .5s; z-index: 6; }
   #splash.gone { opacity: 0; pointer-events: none; }
   #splash > div { width: 100%; max-width: 600px; }
   #splash h1 { margin: 0 0 6px; font-size: clamp(30px, 9vw, 84px); letter-spacing: .14em; font-weight: 800;
     background: linear-gradient(90deg, #ff2bd6, #7a5cff, #00e5ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
   #splash .sub { margin: 0 0 28px; color: var(--dim); font-size: 16px; }
-  .sources { display: grid; grid-template-columns: repeat(2, minmax(220px, 1fr)); gap: 12px; max-width: 560px; margin: 0 auto; }
-  .sources button, .sources .btn { border-radius: 14px; padding: 16px; text-align: left; background: var(--glass); backdrop-filter: blur(8px); }
-  .sources button, .sources .btn { white-space: normal; min-width: 0; }
+  .sources { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; max-width: 560px; margin: 0 auto; }
+  .sources > button, .sources > .btn { border-radius: 14px; padding: 16px; text-align: left; background: var(--glass);
+    backdrop-filter: blur(8px); white-space: normal; min-width: 0; }
   .sources b { display: block; font-size: 15px; margin-bottom: 2px; }
   .sources small { color: var(--dim); }
+  .sources .demo { cursor: default; }
+  .sources .demo .row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .sources .demo button { padding: 7px 12px; font-size: 13px; }
   .tips { max-width: 560px; margin: 22px auto 0; color: var(--dim); font-size: 12.5px; text-align: left; }
   .tips summary { cursor: pointer; text-align: center; }
   .tips li { margin: 4px 0; }
   #msg { min-height: 1.4em; margin: 16px 0 0; color: #ffb3c7; }
   @media (max-width: 560px) { .sources { grid-template-columns: 1fr; } }
-
-  #hud { position: fixed; left: 50%; bottom: calc(14px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 4; display: flex; flex-direction: column;
-    align-items: center; gap: 8px; transition: opacity .4s, transform .4s; max-width: calc(100vw - 24px); }
-  #hud.hidden { opacity: 0; transform: translate(-50%, 12px); pointer-events: none; }
-  #hud .bar { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; padding: 8px 10px;
-    background: var(--glass); border: 1px solid var(--line); border-radius: 999px; backdrop-filter: blur(10px); }
-  #hud .bar button { padding: 6px 12px; }
-  .seg { display: flex; gap: 2px; background: rgba(255,255,255,.05); border-radius: 999px; padding: 2px; }
-  .seg button { border: 0; background: transparent; }
-  .seg button.on, .toggle.on { background: rgba(185,166,255,.28); border-color: rgba(185,166,255,.55); }
-  #hud label { display: flex; align-items: center; gap: 6px; color: var(--dim); font-size: 12px; }
-  #hud input[type=range] { width: 90px; accent-color: #b9a6ff; }
-  .stat { font-variant-numeric: tabular-nums; color: var(--dim); font-size: 12px; padding: 0 4px; min-width: 64px; text-align: center; }
-  .meter { display: flex; gap: 2px; align-items: flex-end; height: 18px; padding: 0 4px; }
-  .meter i { width: 4px; background: #b9a6ff; border-radius: 2px; height: 2px; transition: height .05s; }
-  #hud .keys { font-size: 11.5px; color: var(--dim); text-align: center; text-shadow: 0 1px 4px #000; }
-  button:disabled { opacity: .45; cursor: default; }
-  .sources .mobile-hide { display: block; }
-  body.ios .sources .mobile-hide { display: none; }
+  .iphone-only { display: none; } body.ios .iphone-only { display: block; } body.ios .desktop-only { display: none; }
   body.ios .sources { grid-template-columns: 1fr; }
-  .iphone-only { display: none; } body.ios .iphone-only { display: block; }
-  body.ios .desktop-only { display: none; }
+
+  /* ---------- band legend (lows / mids / highs) */
+  #legend { position: fixed; z-index: 3; top: calc(12px + env(safe-area-inset-top)); left: calc(12px + env(safe-area-inset-left));
+    display: grid; gap: 5px; padding: 9px 12px; background: rgba(0,0,0,.32); border: 1px solid rgba(255,255,255,.08);
+    border-radius: 12px; backdrop-filter: blur(6px); pointer-events: none; transition: opacity .4s; font-size: 12px; }
+  #legend.off { opacity: 0; }
+  body.idle #legend { opacity: .75; }
+  .lg { display: grid; grid-template-columns: 9px 40px 86px auto; align-items: center; gap: 8px; }
+  .lg[data-b="0"], .dot[data-b="0"] { --c: var(--low); }
+  .lg[data-b="1"], .dot[data-b="1"] { --c: var(--mid); }
+  .lg[data-b="2"], .dot[data-b="2"] { --c: var(--high); }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--c); box-shadow: 0 0 8px var(--c); flex: none; }
+  .lg span { font-weight: 650; color: var(--c); }
+  .lg b { height: 5px; background: rgba(255,255,255,.1); border-radius: 3px; overflow: hidden; }
+  .lg u { display: block; height: 100%; width: 0; background: var(--c); border-radius: 3px; box-shadow: 0 0 6px var(--c); }
+  .lg em { font-style: normal; color: var(--dim); font-size: 11px; font-variant-numeric: tabular-nums; }
+  @media (max-width: 600px) { .lg { grid-template-columns: 9px 38px 64px; } .lg em { display: none; } }
+
+  /* ---------- controls */
+  #hud { position: fixed; left: 50%; bottom: calc(12px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 4;
+    display: flex; flex-direction: column; align-items: center; gap: 8px; transition: opacity .4s, transform .4s;
+    width: max-content; max-width: calc(100vw - 20px); }
+  #hud.hidden { opacity: 0; transform: translate(-50%, 12px); pointer-events: none; }
+  #hud .bar { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; padding: 7px 10px;
+    background: var(--glass); border: 1px solid var(--line); border-radius: 999px; backdrop-filter: blur(10px); max-width: 100%; }
+  #hud .bar button { padding: 6px 12px; }
+  #modes { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; max-width: calc(100vw - 44px); padding: 0; }
+  #modes::-webkit-scrollbar { display: none; }
+  #modes button { border: 0; background: transparent; flex: none; }
+  #modes button.on, .toggle.on { background: rgba(185,166,255,.26); border-color: rgba(185,166,255,.55); }
+  #modes button small { color: var(--dim); font-size: 11px; margin-left: 4px; }
+  .ctl { display: flex; align-items: center; gap: 6px; color: var(--dim); font-size: 12px; }
+  .ctl input { width: 96px; }
+  .ctl output { min-width: 34px; font-variant-numeric: tabular-nums; color: var(--fg); font-size: 12px; }
+  .stat { font-variant-numeric: tabular-nums; color: var(--dim); font-size: 12px; padding: 0 4px; text-align: center; }
+  #src { max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #hud .keys { font-size: 11.5px; color: var(--dim); text-align: center; text-shadow: 0 1px 4px #000; }
   body.touch #hud .keys { display: none; }
-  #splash { padding-top: max(24px, env(safe-area-inset-top)); padding-bottom: max(24px, env(safe-area-inset-bottom)); overflow-y: auto; }
+
+  #panel { width: min(440px, calc(100vw - 20px)); padding: 14px 16px; background: rgba(10,6,20,.82); border: 1px solid var(--line);
+    border-radius: 18px; backdrop-filter: blur(14px); display: grid; gap: 9px; }
+  #panel[hidden] { display: none; }
+  #panel h3 { margin: 0; font-size: 12px; font-weight: 650; color: var(--dim); }
+  #panel h3:not(:first-child) { margin-top: 4px; }
+  .sl { display: grid; grid-template-columns: 104px minmax(0,1fr) 44px; align-items: center; gap: 10px; font-size: 13px; }
+  .sl label { display: flex; align-items: center; gap: 7px; }
+  .sl input { width: 100%; }
+  .sl output { text-align: right; color: var(--dim); font-variant-numeric: tabular-nums; font-size: 12px; }
+  .tgs { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tgs button { padding: 6px 12px; font-size: 13px; }
+
   @media (max-width: 600px) {
-    #hud .bar { border-radius: 22px; gap: 6px; padding: 8px; }
-    #hud .bar button { padding: 9px 12px; }
-    #hud label { order: 10; width: 100%; justify-content: center; }
-    #hud input[type=range] { width: 60%; }
+    #hud .bar { border-radius: 20px; gap: 6px; padding: 7px; }
+    #hud .bar button { padding: 9px 12px; font-size: 13px; }
+    .ctl { flex: 1 1 140px; justify-content: center; } .ctl input { flex: 1; width: auto; }
     #src { display: none; }
-    #hud .bar button { font-size: 13px; }
   }
-  #src { max-width: 180px; overflow: hidden; text-overflow: ellipsis; }
+  @media (prefers-reduced-motion: reduce) { #hud, #splash, #legend { transition: none; } }
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
 
+<div id="legend" aria-hidden="true">
+  <div class="lg" data-b="0"><i class="dot"></i><span>Lows</span><b><u></u></b><em>20–250 Hz</em></div>
+  <div class="lg" data-b="1"><i class="dot"></i><span>Mids</span><b><u></u></b><em>250 Hz–4 kHz</em></div>
+  <div class="lg" data-b="2"><i class="dot"></i><span>Highs</span><b><u></u></b><em>4–16 kHz</em></div>
+</div>
+
 <div id="splash">
   <div>
     <h1>PULSEWAVE</h1>
-    <p class="sub">Interactive waves that move with whatever you're playing.</p>
+    <p class="sub">Visuals that move with whatever you're playing.</p>
     <div class="sources">
-      <button data-src="mic" class="iphone-only"><b>Listen with the iPhone mic</b><small>Play your music on a speaker, Bluetooth speaker, TV or another phone and point the iPhone at it</small></button>
-      <button data-src="tab" class="mobile-hide"><b>Capture tab / system audio</b><small>Spotify Web, YouTube, SoundCloud, Mixcloud…</small></button>
+      <button data-src="mic" class="iphone-only"><b>Listen with the iPhone mic</b><small>Play your music on a speaker, Bluetooth speaker, TV or another phone and keep the iPhone near it</small></button>
+      <button data-src="tab" class="desktop-only"><b>Capture tab / system audio</b><small>Spotify Web, YouTube, SoundCloud, Mixcloud…</small></button>
       <button data-src="mic" class="desktop-only"><b>Microphone / line-in</b><small>Speakers in the room, or a loopback device (also catches an iPhone AirPlaying to this computer)</small></button>
       <label class="btn"><b>Open audio file</b><small class="desktop-only">MP3, WAV, FLAC… (or drop it anywhere)</small><small class="iphone-only">From the Files app: downloaded tracks, DJ mixes, voice memos</small><input id="file" type="file" accept="audio/*" hidden></label>
-      <button data-src="demo"><b>Play demo beat</b><small>Built-in 126 BPM synth track, no setup</small></button>
+      <div class="btn demo"><b>Play a demo</b><small>Built-in tracks, no setup</small>
+        <span class="row"><button data-src="demo" data-style="electro">Electronic · 126 BPM</button><button data-src="demo" data-style="indie">Indie · 96 BPM</button></span>
+      </div>
     </div>
     <p id="msg" role="status"></p>
     <details class="tips iphone-only" open>
       <summary>Using it on iPhone</summary>
       <ul>
         <li><b>iOS doesn't let any web page (or normal app) record what Spotify or Apple Music is playing.</b> Pulsewave hears your music through the microphone instead.</li>
-        <li><b>Best results:</b> play the music from a speaker (AirPlay or Bluetooth speaker, TV, laptop) and keep the iPhone near it. Bass-heavy electronic music works great.</li>
+        <li><b>Best results:</b> play the music from a speaker (AirPlay or Bluetooth speaker, TV, laptop) and keep the iPhone near it.</li>
         <li>Playing from the iPhone's own speaker also works, but iOS may turn playback down while the mic is on. Headphones won't work, because the mic can't hear them.</li>
         <li><b>Visuals on a big screen:</b> AirPlay the iPhone to a Mac (System Settings → AirPlay Receiver), open Pulsewave on the Mac in Chrome and use "Capture … system audio". That captures the iPhone's real output, not the room sound.</li>
         <li>For fullscreen, tap Share → <i>Add to Home Screen</i> and open it from there. The screen stays awake while it runs.</li>
@@ -114,71 +157,124 @@
 </div>
 
 <div id="hud" class="hidden">
+  <div id="panel" hidden>
+    <h3>Band sensitivity</h3>
+    <div class="sl"><label for="g0"><i class="dot" data-b="0"></i>Lows</label><input type="range" id="g0" min="0" max="2.5" step="0.05"><output for="g0"></output></div>
+    <div class="sl"><label for="g1"><i class="dot" data-b="1"></i>Mids</label><input type="range" id="g1" min="0" max="2.5" step="0.05"><output for="g1"></output></div>
+    <div class="sl"><label for="g2"><i class="dot" data-b="2"></i>Highs</label><input type="range" id="g2" min="0" max="2.5" step="0.05"><output for="g2"></output></div>
+    <h3>Motion</h3>
+    <div class="sl"><label for="smooth">Smoothness</label><input type="range" id="smooth" min="0" max="1" step="0.05"><output for="smooth"></output></div>
+    <div class="tgs">
+      <button class="toggle" data-key="flash" title="B">Beat flashes</button>
+      <button class="toggle" data-key="auto" title="A">New palette on drops</button>
+      <button class="toggle" data-key="trails" title="T">Trails</button>
+      <button class="toggle" data-key="particles">Particles</button>
+      <button class="toggle" data-key="legend" title="L">Band legend</button>
+      <button id="resetBtn">Reset</button>
+    </div>
+  </div>
+  <div class="bar"><div id="modes" role="tablist" aria-label="Visual"></div></div>
   <div class="bar">
     <span class="stat" id="src">—</span>
-    <span class="meter" id="meter" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
     <span class="stat" id="bpm">— BPM</span>
-    <div class="seg" id="modes">
-      <button data-mode="0" class="on">Waves</button><button data-mode="1">Orbit</button><button data-mode="2">Ridges</button>
-    </div>
+    <label class="ctl" title="Sensitivity (↑ ↓ or mouse wheel)">Sensitivity <input type="range" id="sens" min="0.3" max="3" step="0.05"><output for="sens"></output></label>
+    <label class="ctl" title="Speed of the motion ([ and ])">Speed <input type="range" id="speed" min="0" max="3" step="0.05"><output for="speed"></output></label>
     <button id="palBtn" title="Palette (P)">Neon</button>
-    <label title="Sensitivity (↑ ↓ or mouse wheel)">Gain <input type="range" id="sens" min="0.3" max="3" step="0.05" value="1"></label>
-    <button id="flashBtn" class="toggle on" title="Beat flashes (B)">Flash</button>
-    <button id="autoBtn" class="toggle" title="Change palette on drops (A)">Auto</button>
+    <button id="setBtn" class="toggle" title="Tuning (G)">Tuning</button>
     <button id="playBtn" title="Play / pause (Space)" hidden>❚❚</button>
     <button id="fsBtn" title="Fullscreen (F)">⛶</button>
     <button id="srcBtn" title="Change source (S)">Source</button>
   </div>
-  <div class="keys">Move, click and drag to play with the waves · 1–3 mode · P palette · ↑↓ gain · F fullscreen · H hide controls</div>
+  <div class="keys">1–9, 0 visual · P palette · ↑↓ sensitivity · [ ] speed · G tuning · L legend · F fullscreen · H hide</div>
 </div>
 
 <script>
 'use strict';
+{
 const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
 const IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const TOUCH = matchMedia('(pointer: coarse)').matches;
 if (IOS) document.body.classList.add('ios');
 if (TOUCH) document.body.classList.add('touch');
+
 const canvas = $('#c');
 const ctx = canvas.getContext('2d');
-let W = 0, H = 0, DPR = 1;
+let W = 0, H = 0, MIN = 0, DPR = 1;
+
+/* ============================================================ constants */
+const TAU = Math.PI * 2;
+const NPTS = 200;                                   // points per wave line
+const SPEC_N = 160, F_LO = 30, F_HI = 16000;        // log-spaced analysis bins
+const pOfF = f => Math.log(f / F_LO) / Math.log(F_HI / F_LO);
+const P_LOW = pOfF(250), P_MID = pOfF(4000);        // band edges on the 0..1 log-frequency axis
+const BAND_RANGE = [[0, P_LOW], [P_LOW, P_MID], [P_MID, 1]];
+const BAND_HZ = [[20, 250], [250, 4000], [4000, 16000]];
+const BAND_NAMES = ['Lows', 'Mids', 'Highs'];
+const bandOf = p => (p < P_LOW ? 0 : p < P_MID ? 1 : 2);
+
+const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+const mix = (a, b, f) => [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f];
+const WHITE = [255, 255, 255], BLACK = [0, 0, 0];
+const light = (c, f) => mix(c, WHITE, f);
+const rgba = (c, a) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
+const hash = n => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+
+/* ============================================================= palettes */
+function bandMix(b, p) {
+  const w = 0.035;
+  if (p < P_LOW - w) return b[0];
+  if (p < P_LOW + w) return mix(b[0], b[1], (p - P_LOW + w) / (2 * w));
+  if (p < P_MID - w) return b[1];
+  if (p < P_MID + w) return mix(b[1], b[2], (p - P_MID + w) / (2 * w));
+  return b[2];
+}
+const PALETTES = [
+  { name: 'Neon',   bg: '#05010d', low: '#ff2bd6', mid: '#7a5cff', high: '#00e5ff', extra: '#00ffa3', refl: '#ff7ad9' },
+  { name: 'Aurora', bg: '#000000', low: '#a6ff3a', mid: '#b98cff', high: '#ff9a5c', extra: '#dfe8ff', refl: '#ff8a4c' },
+  { name: 'Cobalt', bg: '#01010a', low: '#4b3bff', mid: '#7f8cff', high: '#d2dcff', extra: '#ffffff', refl: '#8a6bff' },
+  { name: 'Ember',  bg: '#000000', low: '#ff2d6f', mid: '#ff8a00', high: '#ffd166', extra: '#3a5bff', refl: '#ff5a36' },
+  { name: 'Sunset', bg: '#0b0206', low: '#ff004c', mid: '#ff6a00', high: '#ffc400', extra: '#ff2fa0', refl: '#ff2fa0' },
+  { name: 'Ice',    bg: '#00040b', low: '#3d7bff', mid: '#9a7bff', high: '#e8fbff', extra: '#7fdcff', refl: '#7fdcff' },
+  { name: 'Toxic',  bg: '#030008', low: '#b100ff', mid: '#ff00e1', high: '#9dff00', extra: '#00ffcc', refl: '#00ffcc' },
+  { name: 'Film',   bg: '#1a1210', low: '#e07a5f', mid: '#f2cc8f', high: '#81b29a', extra: '#f4f1de', refl: '#e07a5f', soft: true },
+  { name: 'Dusk',   bg: '#140f22', low: '#e76f51', mid: '#f4a261', high: '#8ab6d6', extra: '#ffe8c2', refl: '#e76f51', soft: true },
+].map(p => {
+  const band = [hex(p.low), hex(p.mid), hex(p.high)];
+  const lut = []; for (let i = 0; i < 256; i++) lut.push(bandMix(band, i / 255));
+  return { ...p, band, lut, ex: hex(p.extra), rf: hex(p.refl), bgRgb: hex(p.bg) };
+});
+const FILM = PALETTES.findIndex(p => p.name === 'Film');
+
+/* ============================================================= settings */
+const STORE = 'pulsewave.settings.v2';
+const DEFAULTS = { mode: 0, pal: 0, sens: 1, speed: 1, gains: [1, 1, 1], smooth: 0.5,
+  flash: true, auto: false, trails: true, particles: true, legend: true };
+const S = JSON.parse(JSON.stringify(DEFAULTS));
+try {
+  const saved = JSON.parse(localStorage.getItem(STORE) || 'null');
+  if (saved) for (const k in DEFAULTS) if (typeof saved[k] === typeof DEFAULTS[k]) S[k] = saved[k];
+  if (!Array.isArray(S.gains) || S.gains.length !== 3 || S.gains.some(g => typeof g !== 'number')) S.gains = [1, 1, 1];
+} catch (e) {}
+let saveTimer = 0;
+function save() { clearTimeout(saveTimer); saveTimer = setTimeout(() => { try { localStorage.setItem(STORE, JSON.stringify(S)); } catch (e) {} }, 300); }
+
+const R = { running: false, hud: true, lastMove: 0, particles: [], palBeforeIndie: -1 };
+const P = () => PALETTES[S.pal];
+const bandCol = p => P().lut[clamp((p * 255) | 0, 0, 255)];
 
 function resize() {
-  DPR = Math.min(window.devicePixelRatio || 1, TOUCH ? 1.5 : 2); // phones: keep it smooth
-  W = innerWidth; H = innerHeight;
+  DPR = Math.min(window.devicePixelRatio || 1, TOUCH ? 1.5 : 2);
+  W = innerWidth; H = innerHeight; MIN = Math.min(W, H);
   canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR);
   canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   ctx.fillStyle = P().bg; ctx.fillRect(0, 0, W, H);
 }
 
-/* ---------------------------------------------------------------- palettes */
-const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
-const PALETTES = [
-  { name: 'Neon',     bg: '#05010d', cols: ['#ff2bd6', '#7a5cff', '#00e5ff', '#00ffa3'] },
-  { name: 'Acid',     bg: '#010601', cols: ['#d4ff00', '#00ff6a', '#00ffd5', '#fff200'] },
-  { name: 'Sunset',   bg: '#0b0206', cols: ['#ff004c', '#ff6a00', '#ffc400', '#ff2fa0'] },
-  { name: 'Ice',      bg: '#00040b', cols: ['#e8fbff', '#7fdcff', '#3d7bff', '#8f6bff'] },
-  { name: 'Infrared', bg: '#070000', cols: ['#ff1e1e', '#ff7a00', '#ff00a8', '#ffffff'] },
-  { name: 'Toxic',    bg: '#030008', cols: ['#9dff00', '#b100ff', '#00ffcc', '#ff00e1'] },
-].map(p => ({ ...p, rgb: p.cols.map(hex), bgRgb: hex(p.bg) }));
-
-const S = {
-  mode: 0, pal: 0, sens: 1, flash: true, auto: false, trails: true, hud: true,
-  mouse: { x: -1, y: -1, px: -1, py: -1, down: false, inside: false, lastMove: 0 },
-  ripples: [], particles: [], running: false,
-};
-const P = () => PALETTES[S.pal];
-function palColor(pos) {
-  const c = P().rgb, n = c.length;
-  pos = ((pos % n) + n) % n;
-  const i = Math.floor(pos), f = pos - i, a = c[i], b = c[(i + 1) % n];
-  return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f];
-}
-const rgba = (c, a) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
-
-/* ------------------------------------------------------------------- audio */
-let actx = null, analyser = null, freq = null, wave = null, stopCurrent = null;
+/* ================================================================ audio */
+let actx = null, analyser = null, freq = null, wave = null, stopCurrent = null, edges = null;
 const audioEl = new Audio(); audioEl.loop = true;
 let elNode = null;
 
@@ -187,30 +283,34 @@ function ensureCtx() {
     actx = new (window.AudioContext || window.webkitAudioContext)();
     analyser = actx.createAnalyser();
     analyser.fftSize = 2048;
-    analyser.smoothingTimeConstant = 0.55;
+    analyser.smoothingTimeConstant = 0.5;
     analyser.minDecibels = -92;
     analyser.maxDecibels = -12;
     freq = new Uint8Array(analyser.frequencyBinCount);
     wave = new Uint8Array(analyser.fftSize);
-    buildBinMaps();
+    const binHz = actx.sampleRate / analyser.fftSize;
+    edges = new Float32Array(SPEC_N + 1);
+    for (let i = 0; i <= SPEC_N; i++) edges[i] = F_LO * Math.pow(F_HI / F_LO, i / SPEC_N) / binHz;
   }
   if (actx.state === 'suspended') actx.resume();
 }
-
 function teardown() {
   if (stopCurrent) { try { stopCurrent(); } catch (e) {} }
   stopCurrent = null;
   $('#playBtn').hidden = true;
 }
-
-function setAudioSession(type) {
-  try { if (navigator.audioSession) navigator.audioSession.type = type; } catch (e) {}
-}
+function setAudioSession(type) { try { if (navigator.audioSession) navigator.audioSession.type = type; } catch (e) {} }
 let wakeLock = null;
 async function keepAwake() {
-  try { if ('wakeLock' in navigator && !wakeLock) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => { wakeLock = null; }); } } catch (e) {}
+  try {
+    if ('wakeLock' in navigator && !wakeLock) {
+      wakeLock = await navigator.wakeLock.request('screen');
+      wakeLock.addEventListener('release', () => { wakeLock = null; });
+    }
+  } catch (e) {}
 }
-async function startSource(kind, file) {
+
+async function startSource(kind, file, style) {
   setAudioSession(kind === 'mic' ? 'play-and-record' : kind === 'tab' ? 'auto' : 'playback');
   ensureCtx();
   setMsg('');
@@ -218,11 +318,12 @@ async function startSource(kind, file) {
     if (kind === 'tab') await startCapture();
     else if (kind === 'mic') await startMic();
     else if (kind === 'file') startFile(file);
-    else if (kind === 'demo') startDemo();
-    S.running = true;
+    else if (kind === 'demo') startDemo(style);
+    A.bpm = 0; A.quiet = 0; A.oT.length = 0; A.oV.length = 0; A.since = 0;
+    R.running = true;
     keepAwake();
     $('#splash').classList.add('gone');
-    showHud();
+    wake();
   } catch (err) {
     teardown();
     console.warn(err);
@@ -232,7 +333,8 @@ async function startSource(kind, file) {
 
 async function startCapture() {
   if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia)
-    throw new Error(IOS ? 'iPhone and iPad can’t capture audio output. Use the mic (play music on a speaker) or open a file.' : 'This browser can’t capture tab audio. Try Chrome or Edge, or use the microphone / a file.');
+    throw new Error(IOS ? 'iPhone and iPad can’t capture audio output. Use the mic (play music on a speaker) or open a file.'
+                        : 'This browser can’t capture tab audio. Try Chrome or Edge, or use the microphone / a file.');
   const stream = await navigator.mediaDevices.getDisplayMedia({
     video: true,
     audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
@@ -244,11 +346,11 @@ async function startCapture() {
     throw new Error('No audio was shared. Pick a tab (or Entire screen on Windows) and switch on “Share audio”.');
   }
   teardown();
-  stream.getVideoTracks().forEach(t => t.stop()); // we only want the sound
+  stream.getVideoTracks().forEach(t => t.stop()); // only the sound is needed
   const node = actx.createMediaStreamSource(new MediaStream(audio));
   node.connect(analyser);
-  audio[0].addEventListener('ended', () => { if (stopCurrent === stop) backToSplash('Sharing stopped.'); });
   const stop = () => { node.disconnect(); stream.getTracks().forEach(t => t.stop()); };
+  audio[0].addEventListener('ended', () => { if (stopCurrent === stop) backToSplash('Sharing stopped.'); });
   stopCurrent = stop;
   setSrcLabel(audio[0].label || 'Captured audio');
 }
@@ -264,7 +366,7 @@ async function startMic() {
   teardown();
   const node = actx.createMediaStreamSource(stream);
   const hp = actx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 28; // rumble / handling noise
-  const boost = actx.createGain(); boost.gain.value = IOS ? 4 : 2;
+  const boost = actx.createGain(); boost.gain.value = IOS ? 4 : 2;                     // phone mics are quiet
   node.connect(hp); hp.connect(boost); boost.connect(analyser);
   stopCurrent = () => { node.disconnect(); boost.disconnect(); stream.getTracks().forEach(t => t.stop()); };
   setSrcLabel(stream.getAudioTracks()[0].label || 'Microphone');
@@ -283,183 +385,268 @@ function startFile(file) {
   const pb = $('#playBtn'); pb.hidden = false; pb.textContent = '❚❚';
 }
 
-/* A small generative techno track so the visualizer works with zero setup. */
-function startDemo() {
+/* Two small generative tracks so the visualizer works with zero setup. */
+function startDemo(style) {
   teardown();
-  const master = actx.createGain(); master.gain.value = 0.55;
+  const indie = style === 'indie';
+  const master = actx.createGain(); master.gain.value = indie ? 0.6 : 0.55;
   const comp = actx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4;
   master.connect(comp); comp.connect(analyser); comp.connect(actx.destination);
-  const delay = actx.createDelay(1); const fb = actx.createGain(); const dl = actx.createGain();
-  delay.delayTime.value = (60 / 126) * 0.75; fb.gain.value = 0.38; dl.gain.value = 0.35;
+  const bpm = indie ? 96 : 126, s16 = 60 / bpm / 4;
+  const delay = actx.createDelay(1), fb = actx.createGain(), dl = actx.createGain();
+  delay.delayTime.value = (60 / bpm) * 0.75; fb.gain.value = 0.36; dl.gain.value = 0.32;
   delay.connect(fb); fb.connect(delay); delay.connect(dl); dl.connect(master);
 
   const sr = actx.sampleRate, nb = actx.createBuffer(1, sr, sr), nd = nb.getChannelData(0);
   for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
-
-  const bpm = 126, s16 = 60 / bpm / 4;
-  const chords = [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62]]; // Am F C G
   const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
-  let step = 0, next = actx.currentTime + 0.08;
-
   const env = (g, t, peak, a, d) => { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d); };
-  function kick(t) {
+
+  function kick(t, vol = 1.1, f0 = 170) {
     const o = actx.createOscillator(), g = actx.createGain();
-    o.frequency.setValueAtTime(170, t); o.frequency.exponentialRampToValueAtTime(44, t + 0.11);
-    g.gain.setValueAtTime(1.1, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.42);
+    o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(44, t + 0.11);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.42);
     o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.45);
   }
-  function noise(t, dur, type, f, q, vol, out = master) {
+  function noise(t, dur, type, f, q, vol) {
     const s = actx.createBufferSource(), fl = actx.createBiquadFilter(), g = actx.createGain();
     s.buffer = nb; fl.type = type; fl.frequency.value = f; fl.Q.value = q;
     env(g, t, vol, 0.002, dur);
-    s.connect(fl); fl.connect(g); g.connect(out); s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.05);
+    s.connect(fl); fl.connect(g); g.connect(master); s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.05);
   }
-  function synth(t, f, dur, type, cutoff, vol, q, toDelay) {
+  function synth(t, f, dur, type, cutoff, vol, q, toDelay, detune = 0) {
     const o = actx.createOscillator(), fl = actx.createBiquadFilter(), g = actx.createGain();
-    o.type = type; o.frequency.value = f; fl.type = 'lowpass'; fl.Q.value = q;
+    o.type = type; o.frequency.value = f; o.detune.value = detune; fl.type = 'lowpass'; fl.Q.value = q;
     fl.frequency.setValueAtTime(cutoff, t); fl.frequency.exponentialRampToValueAtTime(Math.max(80, cutoff * 0.12), t + dur);
-    env(g, t, vol, 0.005, dur);
+    env(g, t, vol, 0.004, dur);
     o.connect(fl); fl.connect(g); g.connect(master); if (toDelay) g.connect(delay);
     o.start(t); o.stop(t + dur + 0.05);
   }
-  function tick(t, st) {
-    const bar = Math.floor(st / 16), pos = st % 16, sec = Math.floor(bar / 8) % 4; // 8-bar sections
+
+  // --- electronic: 126 BPM, 8-bar sections with a build, breakdown and drop
+  const chords = [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62]];
+  function tickElectro(t, st) {
+    const bar = Math.floor(st / 16), pos = st % 16, sec = Math.floor(bar / 8) % 4;
     const chord = chords[Math.floor(bar / 2) % 4];
     const breakdown = sec === 3, build = sec === 2 && bar % 8 === 7;
     if (!breakdown && pos % 4 === 0 && !(build && pos >= 8)) kick(t);
-    if (!breakdown && pos % 4 === 2) noise(t, 0.09, 'highpass', 8000, 0.7, 0.22);             // open-ish hat
-    if (sec >= 1 && !breakdown && pos % 2 === 1) noise(t, 0.025, 'highpass', 10000, 0.7, 0.08); // ticks
-    if (!breakdown && (pos === 4 || pos === 12)) noise(t, 0.16, 'bandpass', 1500, 1.2, 0.5);  // clap
-    if (build && pos >= 8) noise(t, 0.08, 'bandpass', 1200 + pos * 300, 2, 0.35);              // snare roll
+    if (!breakdown && pos % 4 === 2) noise(t, 0.09, 'highpass', 8000, 0.7, 0.22);
+    if (sec >= 1 && !breakdown && pos % 2 === 1) noise(t, 0.025, 'highpass', 10000, 0.7, 0.08);
+    if (!breakdown && (pos === 4 || pos === 12)) noise(t, 0.16, 'bandpass', 1500, 1.2, 0.5);
+    if (build && pos >= 8) noise(t, 0.08, 'bandpass', 1200 + pos * 300, 2, 0.35);
     if (!breakdown && pos % 4 !== 0) synth(t, mtof(chord[0] - 24), s16 * 1.6, 'sawtooth', 900 + 700 * (sec === 1 ? 1 : 0.4), 0.28, 9);
     const sweep = 600 + 3800 * ((bar % 8) / 8);
     synth(t, mtof(chord[(pos * 2 + (pos >> 2)) % 3] + 12 + (pos % 8 === 7 ? 12 : 0)), s16 * 0.9, 'square', sweep, breakdown ? 0.07 : 0.05, 4, true);
     if (pos === 0 && bar % 2 === 0) chord.forEach(n => synth(t, mtof(n), s16 * 30, 'sawtooth', breakdown ? 2400 : 1200, breakdown ? 0.07 : 0.035, 1, true));
   }
+
+  // --- indie: 96 BPM, strummed I–V–vi–IV, live-ish drums, a sparse melody in the chorus
+  const gChords = [[48, 55, 60, 64, 67], [43, 50, 55, 59, 62, 67], [45, 52, 57, 60, 64], [41, 48, 53, 57, 60, 65]];
+  const roots = [36, 31, 33, 29];
+  const scale = [72, 74, 76, 79, 81, 84];
+  function guitar(t, f, vol) {
+    synth(t, f, 0.9, 'sawtooth', 2600, vol, 1.5, false, -6);
+    synth(t, f, 0.9, 'triangle', 3200, vol * 0.8, 0.7, true, 7);
+  }
+  function strum(t, notes, down, vol) {
+    (down ? notes : [...notes].reverse()).forEach((n, i) => guitar(t + i * 0.013, mtof(n), vol * (down ? 1 : 0.7)));
+  }
+  function snare(t) {
+    noise(t, 0.2, 'bandpass', 1900, 0.8, 0.5);
+    synth(t, 185, 0.09, 'triangle', 2000, 0.25, 0.5);
+  }
+  function tickIndie(t, st) {
+    const bar = Math.floor(st / 16), pos = st % 16, sec = Math.floor(bar / 4) % 4, chorus = sec >= 2;
+    const ch = gChords[bar % 4];
+    if (pos === 0 || pos === 8 || (chorus && pos === 10)) kick(t, 0.85, 120);
+    if (pos === 4 || pos === 12) snare(t);
+    if (pos % 2 === 0) noise(t, chorus ? 0.12 : 0.04, 'highpass', 8500, 0.7, chorus ? 0.1 : 0.06);
+    if ([0, 3, 6, 8, 10, 11, 14].includes(pos)) strum(t, ch, pos % 4 !== 3 && pos !== 11, pos === 0 ? 0.05 : 0.032);
+    if (pos === 0 || pos === 7 || pos === 10) synth(t, mtof(roots[bar % 4]), s16 * (pos === 0 ? 5 : 3), 'triangle', 700, 0.42, 1);
+    if (chorus && pos % 4 === 2 && hash(st * 0.37) > 0.35) synth(t, mtof(scale[Math.floor(hash(bar * 3.1 + pos) * scale.length)]), s16 * 3, 'triangle', 3200, 0.09, 0.5, true);
+  }
+
+  const tick = indie ? tickIndie : tickElectro;
+  let step = 0, next = actx.currentTime + 0.08;
   const timer = setInterval(() => {
     while (next < actx.currentTime + 0.15) { tick(next, step); step++; next += s16; }
   }, 25);
   stopCurrent = () => {
     clearInterval(timer);
-    const t = actx.currentTime;
-    master.gain.setTargetAtTime(0, t, 0.05);
+    master.gain.setTargetAtTime(0, actx.currentTime, 0.05);
     setTimeout(() => { master.disconnect(); comp.disconnect(); dl.disconnect(); }, 400);
   };
-  setSrcLabel('Demo beat · 126 BPM');
+  setSrcLabel(indie ? 'Demo · indie 96 BPM' : 'Demo · electronic 126 BPM');
 }
 
-/* ---------------------------------------------------------------- analysis */
-const NPTS = 200, LAYERS = 7;
-let binMap = new Float32Array(NPTS);  // freq bin index for each wave point (bass in the middle)
-let ridgeBins = [];
-const RIDGE_N = 96, RIDGE_ROWS = 52;
-function buildBinMaps() {
-  const binHz = actx.sampleRate / analyser.fftSize;
-  const fOf = p => 32 * Math.pow(15000 / 32, p);
-  for (let i = 0; i < NPTS; i++) {
-    const u = i / (NPTS - 1), p = Math.abs(2 * u - 1);
-    binMap[i] = fOf(p) / binHz;
-  }
-  ridgeBins = [];
-  for (let i = 0; i <= RIDGE_N; i++) ridgeBins.push(fOf(i / RIDGE_N) / binHz);
+/* ============================================================= analysis */
+const ROWS_MAX = 60;
+const A = {
+  spec: new Float32Array(SPEC_N), tmp: new Float32Array(SPEC_N), prevV: new Float32Array(SPEC_N),
+  band: new Float32Array(3), soft: new Float32Array(3), bandPeak: new Float32Array(3).fill(0.15),
+  specPeak: new Float32Array(3).fill(0.5), bmax: new Float32Array(3), kickPeak: 0.2, energy: 0,
+  beat: 0, onset: 0, lastBeat: 0, lastOnset: 0, bpm: 0, kickHist: [], fluxHist: [], quiet: 0, drop: 0,
+  oT: [], oV: [], lastTempo: 0, prevKick: 0, since: 0,
+  wavePts: new Float32Array(NPTS), rows: [], rowAcc: 0,
+  ph: [0, 0, 0], rot: 0, t: 0,
+};
+function sampleArr(arr, p) {
+  const x = clamp(p, 0, 1) * (SPEC_N - 1), i = x | 0, f = x - i;
+  return arr[i] * (1 - f) + arr[i < SPEC_N - 1 ? i + 1 : i] * f;
 }
-function binVal(b) { // interpolated, tilt-compensated magnitude 0..1
-  const i = Math.floor(b), f = b - i;
-  const v = (freq[i] || 0) * (1 - f) + (freq[i + 1] || 0) * f;
-  return v / 255;
-}
+const specAt = p => sampleArr(A.spec, p);
+const rowAt = k => (k <= 0 ? A.spec : A.rows[Math.min(k, A.rows.length) - 1] || A.spec);
+
 function bandRaw(lo, hi) {
   const binHz = actx.sampleRate / analyser.fftSize;
   const a = Math.max(1, Math.floor(lo / binHz)), b = Math.min(freq.length - 1, Math.ceil(hi / binHz));
   let s = 0; for (let i = a; i <= b; i++) s += freq[i];
   return s / ((b - a + 1) * 255);
 }
-
-const BANDS = [[25, 90], [90, 250], [250, 1200], [1200, 5000], [5000, 15000]]; // sub, bass, low-mid, hi-mid, air
-const A = {
-  raw: new Float32Array(5), peak: new Float32Array(5).fill(0.2), lvl: new Float32Array(5),
-  energy: 0, beat: 0, beatCount: 0, lastBeat: 0, beats: [], bpm: 0, hist: [], quiet: 0, drop: 0,
-  spec: new Float32Array(NPTS), ridges: [], wavePts: new Float32Array(NPTS),
-};
+const ease = (k, dt) => 1 - Math.pow(1 - k, dt * 60); // frame-rate independent smoothing
 
 function analyse(now, dt) {
-  if (!analyser || !S.running) {
-    for (let k = 0; k < 5; k++) A.lvl[k] *= 0.95;
-    A.beat *= Math.pow(0.02, dt); A.energy *= 0.95;
-    for (let i = 0; i < NPTS; i++) { A.spec[i] *= 0.95; A.wavePts[i] *= 0.9; }
+  if (!analyser || !R.running) {
+    const d = Math.pow(0.05, dt);
+    for (let k = 0; k < 3; k++) { A.band[k] *= d; A.soft[k] *= d; }
+    for (let i = 0; i < SPEC_N; i++) A.spec[i] *= d;
+    for (let i = 0; i < NPTS; i++) A.wavePts[i] *= d;
+    A.beat *= Math.pow(0.004, dt); A.onset *= Math.pow(0.002, dt); A.energy *= d;
     return;
   }
   analyser.getByteFrequencyData(freq);
   analyser.getByteTimeDomainData(wave);
-  const sens = S.sens;
-  for (let k = 0; k < 5; k++) {
-    const r = bandRaw(BANDS[k][0], BANDS[k][1]);
-    A.raw[k] = r;
-    A.peak[k] = Math.max(r, A.peak[k] * Math.pow(0.5, dt / 6), 0.12); // auto-gain with ~6 s half-life
-    let n = Math.min(1.4, Math.pow(r / A.peak[k], 1.6) * sens);
-    if (r < 0.015) n = 0;
-    A.lvl[k] += (n - A.lvl[k]) * (n > A.lvl[k] ? 0.6 : 0.12);
-  }
-  A.energy = (A.lvl[0] + A.lvl[1] + A.lvl[2] * 0.8 + A.lvl[3] * 0.6 + A.lvl[4] * 0.4) / 3.8;
+  const att = ease(0.75 - 0.4 * S.smooth, dt), rel = ease(0.3 - 0.25 * S.smooth, dt);
 
-  // spectrum per wave point
+  // log-frequency spectrum, auto-gained, with per-band sensitivity
+  let flux = 0;
+  A.bmax.fill(0);
+  for (let i = 0; i < SPEC_N; i++) {
+    const a = edges[i], b = edges[i + 1];
+    let v = 0;
+    if (b - a < 1) { const c = (a + b) / 2, j = c | 0, f = c - j; v = freq[j] * (1 - f) + freq[j + 1] * f; }
+    else for (let j = Math.ceil(a); j <= Math.floor(b); j++) if (freq[j] > v) v = freq[j];
+    const p = (i + 0.5) / SPEC_N;
+    v = (v / 255) * (1 + p * 0.6);   // tilt: music has far less energy up top
+    v = Math.max(0, (v - 0.28) / 0.72);
+    v = Math.min(1.4, v * v * 1.6);
+    const bb = bandOf(p); if (v > A.bmax[bb]) A.bmax[bb] = v;
+    if (p > P_LOW && p < P_MID) flux += Math.max(0, v - A.prevV[i]);
+    A.prevV[i] = v; A.tmp[i] = v;
+  }
+  // each band is auto-gained on its own, so quiet hi-hats still read next to a loud kick
+  const agc = [0, 0, 0];
+  for (let b = 0; b < 3; b++) {
+    A.specPeak[b] = Math.max(A.bmax[b], A.specPeak[b] * Math.pow(0.5, dt / 4));
+    agc[b] = clamp(0.95 / Math.max(A.specPeak[b], b === 0 ? 0.25 : 0.14), 1, b === 0 ? 3.2 : 4.5);
+  }
+  for (let i = 0; i < SPEC_N; i++) {
+    const p = (i + 0.5) / SPEC_N, b = bandOf(p);
+    const target = Math.min(1.5, A.tmp[i] * agc[b] * S.sens * S.gains[b]);
+    A.spec[i] += (target - A.spec[i]) * (target > A.spec[i] ? att : rel);
+  }
+
+  // lows / mids / highs levels
+  for (let k = 0; k < 3; k++) {
+    const r = bandRaw(BAND_HZ[k][0], BAND_HZ[k][1]);
+    A.bandPeak[k] = Math.max(r, A.bandPeak[k] * Math.pow(0.5, dt / 6), 0.1);
+    let n = Math.min(1.4, Math.pow(r / A.bandPeak[k], 1.6) * S.sens * S.gains[k]);
+    if (r < 0.015) n = 0;
+    A.band[k] += (n - A.band[k]) * (n > A.band[k] ? att : rel);
+    A.soft[k] += (A.band[k] - A.soft[k]) * ease(0.05, dt);
+  }
+  A.energy = (A.band[0] * 1.2 + A.band[1] + A.band[2] * 0.6) / 2.8;
+
   for (let i = 0; i < NPTS; i++) {
-    const p = Math.abs(2 * (i / (NPTS - 1)) - 1);
-    let v = binVal(binMap[i]) * (1 + p * 0.5);
-    v = Math.max(0, (v - 0.3) / 0.7); v = Math.min(1.3, v * v * 1.6 * sens);
-    A.spec[i] += (v - A.spec[i]) * (v > A.spec[i] ? 0.55 : 0.18);
     const w = (wave[Math.floor(i / NPTS * wave.length)] - 128) / 128;
     A.wavePts[i] += (w - A.wavePts[i]) * 0.5;
   }
 
-  // ridge history (spectrum snapshots)
-  const row = new Float32Array(RIDGE_N + 1);
-  for (let i = 0; i <= RIDGE_N; i++) {
-    let v = binVal(ridgeBins[i]) * (1 + i / RIDGE_N * 0.5);
-    row[i] = Math.min(1.3, Math.pow(Math.max(0, (v - 0.28) / 0.72), 1.7) * 1.5 * sens);
+  // spectrum history (scrolls at the chosen speed)
+  A.rowAcc += dt * 60 * S.speed;
+  if (A.rowAcc >= 1) {
+    A.rowAcc = Math.min(A.rowAcc - 1, 2);
+    A.rows.unshift(Float32Array.from(A.spec)); if (A.rows.length > ROWS_MAX) A.rows.pop();
   }
-  A.ridges.unshift(row); if (A.ridges.length > RIDGE_ROWS) A.ridges.pop();
 
-  // kick / beat detection on the low end (spectral energy jump vs. recent average)
-  const kickE = A.raw[0] * 0.6 + A.raw[1] * 0.4;
-  A.hist.push(kickE); if (A.hist.length > 45) A.hist.shift();
-  const avg = A.hist.reduce((a, b) => a + b, 0) / A.hist.length;
-  const prev = A.hist.length > 2 ? A.hist[A.hist.length - 3] : 0;
+  // kick detection (low-end jump against the recent average)
+  const kickE = bandRaw(40, 130);
+  A.kickPeak = Math.max(kickE, A.kickPeak * Math.pow(0.5, dt / 6), 0.08);
+  A.kickHist.push(kickE); if (A.kickHist.length > 45) A.kickHist.shift();
+  const avg = A.kickHist.reduce((a, b) => a + b, 0) / A.kickHist.length;
+  const prev = A.kickHist.length > 2 ? A.kickHist[A.kickHist.length - 3] : 0;
   A.beat *= Math.pow(0.004, dt);
   A.drop = Math.max(0, A.drop - dt * 0.7);
-  if (A.lvl[0] + A.lvl[1] < 0.25) A.quiet += dt;
-  if (kickE > avg * 1.18 && kickE - prev > 0.035 && kickE > Math.max(0.06, (A.peak[0] * 0.6 + A.peak[1] * 0.4) * 0.45) && now - A.lastBeat > 0.27) {
-    onBeat(now, Math.min(1, (kickE - avg) * 6 + 0.4));
+  if (A.band[0] < 0.2) A.quiet += dt;
+  if (kickE > avg * 1.18 && kickE - prev > A.kickPeak * 0.08 && kickE > A.kickPeak * 0.45 && now - A.lastBeat > 0.27)
+    onBeat(now, Math.min(1, (kickE - avg) / A.kickPeak * 3 + 0.4));
+
+  // snare / strum / vocal onsets (spectral flux in the mids) – drives the indie visual
+  A.fluxHist.push(flux); if (A.fluxHist.length > 40) A.fluxHist.shift();
+  const favg = A.fluxHist.reduce((a, b) => a + b, 0) / A.fluxHist.length;
+
+  // onset strength (low-end jumps + mid flux) for the tempo estimate
+  const ov = Math.max(0, kickE - A.prevKick) / A.kickPeak + 0.5 * flux / (favg + 0.05);
+  A.prevKick = kickE;
+  A.oT.push(now); A.oV.push(ov);
+  while (A.oT.length && now - A.oT[0] > 8) { A.oT.shift(); A.oV.shift(); }
+  A.since += dt;
+  if (A.since > 3 && now - A.lastTempo > 1) { A.lastTempo = now; estimateTempo(now); }
+  A.onset *= Math.pow(0.003, dt);
+  if (flux > favg * 1.6 + 0.08 && now - A.lastOnset > 0.12) {
+    A.lastOnset = now; A.onset = Math.max(A.onset, Math.min(1, flux / (favg * 3 + 0.01)));
   }
+}
+
+// Tempo: autocorrelate the last ~8 s of onset strength (resampled to 100 Hz), favouring 120 BPM-ish.
+const OG = new Float32Array(800);
+function estimateTempo(now) {
+  const n = Math.min(800, Math.floor((now - A.oT[0]) * 100));
+  if (n < 300) return;
+  let j = 0, mean = 0;
+  for (let i = 0; i < n; i++) {
+    const t = now - (n - 1 - i) / 100;
+    while (j < A.oT.length - 1 && A.oT[j + 1] <= t) j++;
+    const k = Math.min(j + 1, A.oT.length - 1), t0 = A.oT[j], t1 = A.oT[k];
+    const f = t1 > t0 ? clamp((t - t0) / (t1 - t0), 0, 1) : 0;
+    OG[i] = A.oV[j] * (1 - f) + A.oV[k] * f; mean += OG[i];
+  }
+  mean /= n;
+  for (let i = 0; i < n; i++) OG[i] -= mean;
+  let r0 = 0; for (let i = 0; i < n; i++) r0 += OG[i] * OG[i];
+  if (r0 <= 1e-6) return;
+  const rr = new Float32Array(90);
+  let best = -1, bestL = 0;
+  for (let L = 32; L <= 88; L++) {                 // 187 … 68 BPM
+    let r = 0; for (let i = L; i < n; i++) r += OG[i] * OG[i - L];
+    r /= (n - L);
+    rr[L] = r;
+    const bpm = 6000 / L, prior = Math.exp(-0.5 * (Math.log2(bpm / 120) / 0.9) ** 2);
+    if (r * prior > best) { best = r * prior; bestL = L; }
+  }
+  if (best <= 0 || rr[bestL] / (r0 / n) < 0.08) return;   // no clear pulse
+  const a = rr[bestL - 1] || 0, b = rr[bestL], c = rr[bestL + 1] || 0;
+  const shift = (a - 2 * b + c) ? clamp(0.5 * (a - c) / (a - 2 * b + c), -0.5, 0.5) : 0;
+  const bpm = 6000 / (bestL + shift);
+  A.bpm = A.bpm && Math.abs(bpm - A.bpm) / A.bpm < 0.04 ? A.bpm * 0.7 + bpm * 0.3 : bpm;
 }
 
 function onBeat(now, strength) {
-  const gap = now - A.lastBeat;
-  A.lastBeat = now; A.beat = Math.max(A.beat, strength); A.beatCount++;
-  if (gap > 0.27 && gap < 2) {
-    let g = gap; while (60 / g < 88) g /= 2; while (60 / g > 180) g *= 2;
-    A.beats.push(60 / g); if (A.beats.length > 24) A.beats.shift();
-    const sorted = [...A.beats].sort((a, b) => a - b);
-    A.bpm = A.beats.length >= 6 ? sorted[sorted.length >> 1] : 0;
-  }
-  // a drop: the beat comes back after a breakdown
-  if (A.quiet > 3.5) {
+  A.lastBeat = now; A.beat = Math.max(A.beat, strength);
+  if (A.quiet > 3.5) { // the beat came back after a breakdown: a drop
     A.drop = 1;
-    S.ripples.push({ x: W / 2, y: H / 2, t0: now, amp: Math.min(W, H) * 0.12 });
-    burst(90, 1.6);
-    if (S.auto) setPalette(S.pal + 1);
+    if (S.particles && !MODES[S.mode].noBurst) burst(90, 1.6);
+    if (S.auto && !MODES[S.mode].indie) setPalette(S.pal + 1);
   }
   A.quiet = 0;
-  // the kick plucks the strings
-  for (let k = 0; k < 3; k++) {
+  for (let k = 0; k < 3; k++) {  // the kick plucks the wave strings
     const idx = Math.floor(NPTS * (0.2 + Math.random() * 0.6));
-    pluck(idx, (Math.random() < 0.5 ? -1 : 1) * H * 0.012 * strength, 5);
+    pluck(idx, (Math.random() < 0.5 ? -1 : 1) * MIN * 0.012 * strength, 5);
   }
-  burst(Math.floor(10 + 25 * strength), strength);
+  if (S.particles && !MODES[S.mode].noBurst) burst(Math.floor(8 + 22 * strength), strength);
 }
 
-/* -------------------------------------------------------- interaction field */
-// A 1-D string per wave point: mouse motion, clicks and kicks inject energy and it ripples outward.
+/* ========================================== string field (kicks pluck it) */
 const field = new Float32Array(NPTS), fieldV = new Float32Array(NPTS);
 function pluck(idx, v, width) {
   for (let j = -width * 2; j <= width * 2; j++) {
@@ -481,31 +668,33 @@ function stepField(dt) {
   }
 }
 
-/* ---------------------------------------------------------------- particles */
-const lastPts = []; // last frame's wave points, used as particle emitters
+/* ============================================================ particles */
+const lastPts = []; // emitters for particles: [x, y, color]
 function burst(n, strength) {
   if (!lastPts.length) return;
-  for (let k = 0; k < n && S.particles.length < (TOUCH ? 350 : 900); k++) {
+  const cap = TOUCH ? 350 : 900;
+  for (let k = 0; k < n && R.particles.length < cap; k++) {
     const src = lastPts[Math.floor(Math.random() * lastPts.length)];
-    const a = Math.random() * Math.PI * 2, sp = (40 + Math.random() * 220) * strength;
-    S.particles.push({ x: src[0], y: src[1], vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1, decay: 0.5 + Math.random() * 0.9, c: src[2], r: 0.8 + Math.random() * 2 * strength });
+    const a = Math.random() * TAU, sp = (40 + Math.random() * 220) * strength;
+    R.particles.push({ x: src[0], y: src[1], vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1,
+      decay: 0.5 + Math.random() * 0.9, c: src[2], r: 0.8 + Math.random() * 2 * strength });
   }
 }
 function drawParticles(dt) {
-  const ps = S.particles;
+  const ps = R.particles, k = dt * clamp(S.speed, 0.3, 3);
   for (let i = ps.length - 1; i >= 0; i--) {
     const p = ps[i];
-    p.life -= p.decay * dt;
+    p.life -= p.decay * k;
     if (p.life <= 0) { ps[i] = ps[ps.length - 1]; ps.pop(); continue; }
-    p.vx *= Math.pow(0.25, dt); p.vy *= Math.pow(0.25, dt);
-    p.x += p.vx * dt; p.y += p.vy * dt;
+    const drag = Math.pow(0.25, k);
+    p.vx *= drag; p.vy *= drag; p.x += p.vx * k; p.y += p.vy * k;
     ctx.fillStyle = rgba(p.c, p.life * 0.9);
-    ctx.beginPath(); ctx.arc(p.x, p.y, p.r * (0.5 + p.life), 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.r * (0.5 + p.life), 0, TAU); ctx.fill();
   }
 }
 
-/* ----------------------------------------------------------------- drawing */
-const xs = new Float32Array(NPTS), ys = new Float32Array(NPTS);
+/* ============================================================== helpers */
+const xs = new Float32Array(NPTS + 1), ys = new Float32Array(NPTS + 1);
 function smoothPath(n, closed) {
   const p = new Path2D();
   if (closed) {
@@ -522,199 +711,538 @@ function smoothPath(n, closed) {
 function glowStroke(path, c, core, alpha) {
   ctx.strokeStyle = rgba(c, 0.05 * alpha); ctx.lineWidth = core * 9; ctx.stroke(path);
   ctx.strokeStyle = rgba(c, 0.16 * alpha); ctx.lineWidth = core * 3.5; ctx.stroke(path);
-  ctx.strokeStyle = rgba([c[0] * 0.5 + 127, c[1] * 0.5 + 127, c[2] * 0.5 + 127], 0.95 * alpha); ctx.lineWidth = core; ctx.stroke(path);
+  ctx.strokeStyle = rgba(light(c, 0.45), 0.95 * alpha); ctx.lineWidth = core; ctx.stroke(path);
 }
+const newPaths = n => Array.from({ length: n }, () => new Path2D());
 
-// Displacement of point i on layer L: what makes a wave a wave.
-function displacement(L, i, t, closedLoop) {
-  const u = i / (NPTS - 1);
-  const lv = A.lvl, f = L / (LAYERS - 1);                       // f: 0 = bass layer … 1 = treble layer
-  const band = f < 0.34 ? lv[0] * 0.6 + lv[1] * 0.4 : f < 0.67 ? lv[2] * 0.6 + lv[1] * 0.4 : lv[3] * 0.6 + lv[4] * 0.4;
-  const scale = Math.min(W, H);
-  const k1 = closedLoop ? 2 + (L % 3) : 1.2 + L * 0.35, k2 = closedLoop ? 5 + L : 3 + L * 0.9;
-  const sp = 0.6 + f * 1.8 + A.energy * 2;
-  const idle = 0.018 + 0.012 * Math.sin(t * 0.3 + L);
-  const osc = Math.sin(u * k1 * Math.PI * 2 + t * sp + L * 1.3) * (idle + band * 0.07) +
-              Math.sin(u * k2 * Math.PI * 2 - t * sp * 1.7 + L * 0.7) * (0.006 + band * 0.03);
-  const dir = L % 2 === 0 ? -1 : 1;
-  const spec = A.spec[i] * (0.09 + 0.05 * (1 - f)) * dir * (1 + A.beat * 0.6);
-  const jitter = A.wavePts[i] * 0.05 * f * (0.3 + A.lvl[4]);
-  return (osc + spec + jitter) * scale * 1.15 + field[i] * (1.1 - f * 0.5);
-}
-
-function rippleAt(x, y, now) {
-  let d = 0;
-  for (const r of S.ripples) {
-    const age = now - r.t0, rad = age * 520, dist = Math.hypot(x - r.x, y - r.y) - rad;
-    if (Math.abs(dist) < 140) d += r.amp * Math.exp(-(dist * dist) / 2200) * Math.sin(dist / 14) * Math.exp(-age * 1.4);
-  }
-  return d;
-}
-
-function background(dt) {
-  const bg = P().bgRgb;
+/* =========================================================== background */
+function background(mode) {
   ctx.globalCompositeOperation = 'source-over';
-  ctx.fillStyle = rgba(bg, S.trails ? 0.28 : 1);
-  ctx.fillRect(0, 0, W, H);
-  const flash = S.flash ? A.beat * 0.16 + A.drop * 0.25 : 0;
-  const glow = 0.05 + A.energy * 0.12 + flash;
-  const c = palColor(performance.now() / 8000);
+  ctx.globalAlpha = 1;
+  if (mode.bg === 'self') return;
+  if (mode.bg) mode.bg();
+  else { ctx.fillStyle = rgba(P().bgRgb, S.trails ? mode.trail : 1); ctx.fillRect(0, 0, W, H); }
+  // the room glows with the lows; beat and drop flashes on top
+  const flash = S.flash ? A.beat * 0.14 + A.drop * 0.22 : 0;
+  const glow = 0.02 + A.band[0] * 0.06 + flash;
+  if (glow < 0.01) return;
+  const c = P().band[0];
   const g = ctx.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, Math.max(W, H) * 0.7);
-  g.addColorStop(0, rgba(c, glow * 0.6)); g.addColorStop(1, rgba(c, 0));
+  g.addColorStop(0, rgba(c, glow * 0.5)); g.addColorStop(1, rgba(c, 0));
   ctx.globalCompositeOperation = 'lighter';
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
 }
 
-function drawWaves(t, now) {
-  const m = S.mouse, sigma = W * 0.07;
-  const spread = H * (0.028 + A.lvl[1] * 0.02 + A.beat * 0.012);
+/* ================================================================ modes */
+// Waves / Orbit: two lines per band. Lows = thick and slow, mids = medium, highs = thin and fast.
+const WAVE_LAYERS = [
+  { b: 0, dir: -1, k1: 1.0, k2: 2.1, ph: 0.0, w: 2.6 },
+  { b: 0, dir: 1,  k1: 1.3, k2: 2.6, ph: 2.1, w: 2.2 },
+  { b: 1, dir: -1, k1: 1.8, k2: 3.7, ph: 1.0, w: 1.6 },
+  { b: 1, dir: 1,  k1: 2.2, k2: 4.3, ph: 3.3, w: 1.4 },
+  { b: 2, dir: -1, k1: 3.1, k2: 7.0, ph: 0.4, w: 1.0 },
+  { b: 2, dir: 1,  k1: 3.6, k2: 8.2, ph: 2.7, w: 0.9 },
+];
+function layerDisp(Ly, i, closed) {
+  const u = i / (NPTS - 1), b = Ly.b, lv = A.band[b];
+  const c = 1 - Math.abs(2 * u - 1);                        // 1 in the middle, 0 at the ends
+  const [p0, p1] = BAND_RANGE[b];
+  const s = specAt(p0 + (p1 - p0) * (1 - c));               // the band's lowest notes sit in the middle
+  const k1 = closed ? Math.round(Ly.k1) + 1 : Ly.k1, k2 = closed ? Math.round(Ly.k2) + 1 : Ly.k2;
+  const ph = A.ph[b];
+  const osc = Math.sin(u * k1 * TAU + ph + Ly.ph) * (0.015 + lv * 0.05) +
+              Math.sin(u * k2 * TAU - ph * 1.6 + Ly.ph * 1.7) * (0.005 + lv * 0.02);
+  let d = (osc + s * [0.2, 0.15, 0.1][b] * Ly.dir * (b === 0 ? 1 + A.beat * 0.4 : 1)) * MIN * 1.1;
+  if (b === 2) d += A.wavePts[i] * MIN * 0.05 * (0.3 + lv);
+  return d + field[i] * (b === 0 ? 1 : 0.6);
+}
+function drawWaves() {
   lastPts.length = 0;
-  for (let L = 0; L < LAYERS; L++) {
-    const c = palColor(L / (LAYERS - 1) * (P().rgb.length - 1) + t * 0.04);
-    const base = H / 2 + (L - (LAYERS - 1) / 2) * spread;
+  WAVE_LAYERS.forEach((Ly, j) => {
+    const c = P().band[Ly.b];
+    const base = H / 2 + (j - 2.5) * MIN * 0.006;
     for (let i = 0; i < NPTS; i++) {
-      const u = i / (NPTS - 1), x = u * W;
-      const env = Math.pow(Math.sin(Math.PI * u), 0.7);
-      let y = base + displacement(L, i, t, false) * env;
-      if (m.inside) { // waves lean toward the cursor
-        const gx = Math.exp(-((x - m.x) ** 2) / (2 * sigma * sigma));
-        y += (m.y - y) * gx * (m.down ? 0.55 : 0.22);
-      }
-      y += rippleAt(x, y, now) * env;
-      xs[i] = x; ys[i] = y;
-      if (i % 9 === 0) lastPts.push([x, y, c]);
+      const u = i / (NPTS - 1);
+      xs[i] = u * W;
+      ys[i] = base + layerDisp(Ly, i, false) * Math.pow(Math.sin(Math.PI * u), 0.7);
+      if (i % 10 === 0) lastPts.push([xs[i], ys[i], c]);
     }
-    const core = 1.1 + A.lvl[1] * 1.6 + A.beat * 1.2;
-    glowStroke(smoothPath(NPTS, false), c, core, 0.55 + 0.45 * (1 - Math.abs(L - (LAYERS - 1) / 2) / LAYERS));
+    glowStroke(smoothPath(NPTS, false), c, Ly.w * (1 + A.band[Ly.b] * 0.8 + (Ly.b === 0 ? A.beat * 0.8 : 0)), 0.9);
+  });
+}
+function drawOrbit() {
+  const cx = W / 2, cy = H / 2;
+  const Rr = MIN * (0.2 + A.band[0] * 0.04 + A.beat * 0.025);
+  lastPts.length = 0;
+  WAVE_LAYERS.forEach((Ly, j) => {
+    const c = P().band[Ly.b];
+    const rL = Rr + (j - 2.5) * MIN * 0.016;
+    for (let i = 0; i < NPTS; i++) {
+      const a = i / NPTS * TAU + A.rot * (j % 2 ? 1 : -1) - Math.PI / 2;
+      const r = rL + layerDisp(Ly, i, true) * 0.7;
+      xs[i] = cx + Math.cos(a) * r; ys[i] = cy + Math.sin(a) * r;
+      if (i % 10 === 0) lastPts.push([xs[i], ys[i], c]);
+    }
+    glowStroke(smoothPath(NPTS, true), c, Ly.w * (1 + A.band[Ly.b] * 0.8), 0.85);
+  });
+  const c = P().band[0];
+  const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, Rr * 0.8);
+  g.addColorStop(0, rgba(c, 0.1 + A.beat * 0.3)); g.addColorStop(1, rgba(c, 0));
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, Rr * 0.8, 0, TAU); ctx.fill();
+}
+
+// Silk: three ribbons of fine lines. The lows swell, the mids ripple and the highs shimmer.
+const SILK = [
+  { b: 0, k: 1.1, a0: 0.10, a1: 0.55 },
+  { b: 1, k: 2.6, a0: 0.04, a1: 0.32 },
+  { b: 2, k: 6.0, a0: 0.01, a1: 0.14 },
+];
+const silkEnv = new Float32Array(160);
+function drawSilk() {
+  const M = 150, n = TOUCH ? 10 : 15, cy = H / 2;
+  lastPts.length = 0;
+  ctx.lineWidth = TOUCH ? 1.2 : 1;
+  for (const rb of SILK) {
+    const [p0, p1] = BAND_RANGE[rb.b], col = P().band[rb.b], amp = rb.a0 + A.band[rb.b] * rb.a1;
+    for (let i = 0; i < M; i++) {
+      const u = i / (M - 1), c = 1 - Math.abs(2 * u - 1);
+      silkEnv[i] = Math.pow(Math.sin(Math.PI * u), 2) * (0.45 + 1.1 * specAt(p0 + (p1 - p0) * (1 - c)));
+    }
+    const ph = A.ph[rb.b];
+    for (let j = 0; j < n; j++) {
+      const f = j / (n - 1), phi = (f - 0.5) * 1.8;
+      const path = new Path2D();
+      for (let i = 0; i < M; i++) {
+        const u = i / (M - 1), x = u * W * 1.04 - W * 0.02;
+        const y = cy + MIN * 0.4 * silkEnv[i] * amp * (Math.sin(TAU * rb.k * u + ph + phi) + 0.3 * Math.sin(TAU * rb.k * 2.1 * u - ph * 1.3 + phi * 1.7));
+        i ? path.lineTo(x, y) : path.moveTo(x, y);
+        if (j === n >> 1 && i % 12 === 0) lastPts.push([x, y, col]);
+      }
+      ctx.strokeStyle = rgba(light(col, 0.15), 0.14 + 0.4 * (1 - Math.abs(2 * f - 1)) * (0.6 + A.band[rb.b] * 0.6));
+      ctx.stroke(path);
+    }
   }
 }
 
-const orbitC = { x: 0, y: 0 };
-function drawOrbit(t, now) {
-  const m = S.mouse;
-  const tx = m.inside ? W / 2 + (m.x - W / 2) * 0.25 : W / 2, ty = m.inside ? H / 2 + (m.y - H / 2) * 0.25 : H / 2;
-  orbitC.x += (tx - orbitC.x) * 0.06; orbitC.y += (ty - orbitC.y) * 0.06;
-  const R = Math.min(W, H) * (0.2 + A.lvl[0] * 0.04 + A.beat * 0.03);
-  const rot = t * (0.05 + A.energy * 0.15);
+// Pulse: a centred line of mirrored bars. Lows in the middle, highs out towards the ends.
+function drawPulse() {
+  const cy = H / 2, gap = TOUCH ? 5 : 4.5;
+  const N = Math.min(280, Math.floor(W * 0.9 / gap));
+  const x0 = W / 2 - (N - 1) * gap / 2, BK = 16;
+  const paths = newPaths(BK);
   lastPts.length = 0;
-  for (let L = 0; L < LAYERS; L++) {
-    const c = palColor(L / (LAYERS - 1) * (P().rgb.length - 1) + t * 0.04);
-    const rL = R + (L - (LAYERS - 1) / 2) * Math.min(W, H) * (0.018 + A.lvl[1] * 0.012);
-    for (let i = 0; i < NPTS; i++) {
-      // point i = angle; mirror the spectrum so bass sits at the bottom and top
-      const a = i / NPTS * Math.PI * 2 + rot * (L % 2 ? 1 : -1) + Math.PI / 2;
-      let r = rL + displacement(L, i, t, true) * 0.7;
-      let x = orbitC.x + Math.cos(a) * r, y = orbitC.y + Math.sin(a) * r;
-      if (m.inside) {
-        const d = Math.hypot(x - m.x, y - m.y), g = Math.exp(-(d * d) / (2 * (W * 0.08) ** 2));
-        const push = (m.down ? -1 : 1) * g * 40;
-        r += push; x = orbitC.x + Math.cos(a) * r; y = orbitC.y + Math.sin(a) * r;
-      }
-      const rp = rippleAt(x, y, now) * 0.6;
-      xs[i] = x + Math.cos(a) * rp; ys[i] = y + Math.sin(a) * rp;
-      if (i % 9 === 0) lastPts.push([xs[i], ys[i], c]);
-    }
-    glowStroke(smoothPath(NPTS, true), c, 1.1 + A.lvl[1] * 1.6 + A.beat * 1.2, 0.85);
+  for (let k = 0; k < N; k++) {
+    const u = k / (N - 1), p = Math.abs(2 * u - 1);
+    const wob = 0.72 + 0.28 * Math.sin(k * 0.73 + A.ph[1] * 2.5) * Math.sin(k * 0.31 - A.ph[0] * 1.7);
+    const h = 1.5 + specAt(p) * MIN * 0.3 * wob * (1 - p * 0.25);
+    const x = x0 + k * gap;
+    paths[Math.min(BK - 1, (p * BK) | 0)].moveTo(x, cy - h); paths[Math.min(BK - 1, (p * BK) | 0)].lineTo(x, cy + h);
+    if (k % 7 === 0) lastPts.push([x, cy - h, bandCol(p)]);
   }
-  // inner core pulse
-  const c = palColor(t * 0.1);
-  const g = ctx.createRadialGradient(orbitC.x, orbitC.y, 0, orbitC.x, orbitC.y, R * 0.8);
-  g.addColorStop(0, rgba(c, 0.12 + A.beat * 0.3)); g.addColorStop(1, rgba(c, 0));
-  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(orbitC.x, orbitC.y, R * 0.8, 0, Math.PI * 2); ctx.fill();
+  ctx.lineCap = 'round';
+  for (let b = 0; b < BK; b++) {
+    const c = bandCol((b + 0.5) / BK);
+    ctx.strokeStyle = rgba(c, 0.12); ctx.lineWidth = gap * 1.6; ctx.stroke(paths[b]);
+    ctx.strokeStyle = rgba(light(c, 0.2), 0.95); ctx.lineWidth = gap * 0.45; ctx.stroke(paths[b]);
+  }
+  const x1 = x0 + (N - 1) * gap, b2 = P().band;
+  const g = ctx.createLinearGradient(x0, 0, x1, 0);
+  [[0, 2], [0.5 - P_MID / 2, 1], [0.5 - P_LOW / 2, 0], [0.5, 0], [0.5 + P_LOW / 2, 0], [0.5 + P_MID / 2, 1], [1, 2]]
+    .forEach(([t, b]) => g.addColorStop(t, rgba(b2[b], 0.9)));
+  ctx.strokeStyle = g; ctx.lineWidth = 1.3 + A.beat * 1.5;
+  ctx.beginPath(); ctx.moveTo(x0, cy); ctx.lineTo(x1, cy); ctx.stroke();
+  for (const x of [x0 - 6, x1 + 6]) {
+    const r = 2.5 + A.band[2] * 3;
+    ctx.fillStyle = rgba(b2[2], 0.25); ctx.beginPath(); ctx.arc(x, cy, r * 3, 0, TAU); ctx.fill();
+    ctx.fillStyle = rgba(light(b2[2], 0.5), 1); ctx.beginPath(); ctx.arc(x, cy, r, 0, TAU); ctx.fill();
+  }
 }
 
-const cam = { vx: 0.5, hz: 0.3 };
-function drawRidges(t) {
-  const m = S.mouse;
-  cam.vx += ((m.inside ? m.x / W : 0.5) - cam.vx) * 0.05;
-  cam.hz += ((m.inside ? 0.15 + (m.y / H) * 0.3 : 0.3) - cam.hz) * 0.05;
-  const rows = A.ridges, bg = P().bgRgb;
-  const horizon = H * cam.hz, front = H * 0.92, vpx = W * cam.vx;
+// Mirror: a jagged wireframe spectrum and its reflection. Lows rise at the quarter points.
+const JAG = Float32Array.from({ length: 200 * 8 }, (_, i) => 0.5 + 0.95 * hash(i * 1.37));
+const mBack = { x: new Float32Array(200), t: new Float32Array(200), b: new Float32Array(200) };
+const mCur = { x: new Float32Array(200), t: new Float32Array(200), b: new Float32Array(200) };
+function drawMirror() {
+  const cy = H * 0.5, ROWS = TOUCH ? 5 : 7, C = TOUCH ? 90 : 140, amp = H * 0.3;
+  const top = newPaths(3), bot = newPaths(3);
   lastPts.length = 0;
-  for (let k = Math.min(rows.length, RIDGE_ROWS) - 1; k >= 0; k--) {
-    const row = rows[k], z = k / RIDGE_ROWS, s = 1 / (1 + z * 4);
-    const y0 = horizon + (front - horizon) * s;
-    const halfW = W * 0.62 * s, amp = H * 0.32 * s * (1 + (k === 0 ? A.beat * 0.4 : 0));
-    const n = RIDGE_N + 1;
-    for (let i = 0; i < n; i++) {
-      // mirrored: bass in the centre, highs out at the edges
-      const u = i / (n - 1), src = row[Math.round(Math.abs(2 * u - 1) * RIDGE_N)];
+  for (let r = ROWS - 1; r >= 0; r--) {
+    const row = rowAt(r * 3), fade = 1 - (r / ROWS) * 0.7, xo = (r % 2 ? 1 : -1) * r * 2.2;
+    for (let i = 0; i <= C; i++) {
+      const u = i / C, v = u < 0.5 ? u * 2 : (1 - u) * 2, p = Math.abs(2 * v - 1);
+      const taper = Math.pow(Math.sin(Math.PI * v), 0.6);
+      const h = sampleArr(row, p) * amp * taper * JAG[(i * 8 + r) % JAG.length] * fade;
+      const x = u * W + xo, yt = cy - h, yb = cy + h * 0.78, b = bandOf(p);
+      mCur.x[i] = x; mCur.t[i] = yt; mCur.b[i] = yb;
+      if (i > 0) {
+        top[b].moveTo(mCur.x[i - 1], mCur.t[i - 1]); top[b].lineTo(x, yt);
+        bot[b].moveTo(mCur.x[i - 1], mCur.b[i - 1]); bot[b].lineTo(x, yb);
+      }
+      if (r < ROWS - 1 && i < C) {          // diagonals to the row behind make the mesh
+        top[b].moveTo(x, yt); top[b].lineTo(mBack.x[i + 1], mBack.t[i + 1]);
+        bot[b].moveTo(x, yb); bot[b].lineTo(mBack.x[i + 1], mBack.b[i + 1]);
+      }
+      if (r === 0 && i % 6 === 0) lastPts.push([x, yt, P().band[b]]);
+    }
+    mBack.x.set(mCur.x); mBack.t.set(mCur.t); mBack.b.set(mCur.b);
+  }
+  const pal = P();
+  ctx.lineJoin = 'miter';
+  for (let b = 0; b < 3; b++) {
+    const c = pal.band[b], rc = mix(c, pal.rf, 0.6);
+    ctx.lineWidth = 3; ctx.strokeStyle = rgba(c, 0.07); ctx.stroke(top[b]);
+    ctx.lineWidth = 0.9; ctx.strokeStyle = rgba(light(c, 0.15), 0.8); ctx.stroke(top[b]);
+    ctx.lineWidth = 0.8; ctx.strokeStyle = rgba(rc, 0.42); ctx.stroke(bot[b]);
+  }
+  ctx.lineJoin = 'round';
+  const hc = light(mix(pal.band[1], pal.band[0], 0.5), 0.5);
+  ctx.strokeStyle = rgba(hc, 0.18 + A.beat * 0.25); ctx.lineWidth = 7;
+  ctx.beginPath(); ctx.moveTo(0, cy); ctx.lineTo(W, cy); ctx.stroke();
+  ctx.strokeStyle = rgba(hc, 0.9); ctx.lineWidth = 1.4; ctx.stroke();
+}
+
+// Bars: a classic analyser under a night sky, labelled by band.
+const STARS = Array.from({ length: 260 }, (_, i) => ({ x: hash(i * 1.7), y: Math.pow(hash(i * 2.9 + 1), 1.4) * 0.8,
+  r: 0.3 + hash(i * 5.3) * 1.2, tw: 0.4 + hash(i * 7.7) * 2.2, ph: hash(i * 9.1) * TAU }));
+const peaks = new Float32Array(64);
+function bgStars() {
+  const pal = P(), bg = pal.bgRgb;
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, rgba(mix(bg, BLACK, 0.4), 1));
+  g.addColorStop(0.75, rgba(mix(mix(bg, [14, 26, 48], 0.8), pal.band[1], 0.08), 1));
+  g.addColorStop(1, rgba(mix(bg, pal.band[0], 0.1), 1));
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  const hi = A.band[2];
+  for (const s of STARS) {
+    const a = (0.25 + 0.75 * (0.5 + 0.5 * Math.sin(A.t * s.tw + s.ph))) * (0.55 + hi * 0.6);
+    ctx.fillStyle = `rgba(255,255,255,${Math.min(1, a).toFixed(3)})`;
+    ctx.fillRect(s.x * W, s.y * H, s.r * (1 + hi * 0.6), s.r * (1 + hi * 0.6));
+  }
+}
+function drawBars(dt) {
+  const NB = W < 640 ? 28 : 48, left = W * 0.07, span = W * 0.86, slot = span / NB, bw = slot * 0.66;
+  const base = H * 0.58, maxH = H * 0.44;
+  lastPts.length = 0;
+  ctx.globalCompositeOperation = 'source-over';
+  for (let k = 0; k < NB; k++) {
+    const p0 = k / NB, p1 = (k + 1) / NB, pc = (p0 + p1) / 2;
+    const v = (specAt(p0) + specAt(pc) + specAt(p1)) / 3;
+    const h = Math.max(2, v * maxH), x = left + k * slot + (slot - bw) / 2, c = bandCol(pc);
+    peaks[k] = Math.max(h, peaks[k] - dt * H * 0.35 * clamp(S.speed, 0.2, 3));
+    ctx.fillStyle = rgba(c, 0.1); ctx.fillRect(x - bw * 0.35, base - h - 6, bw * 1.7, h + 6);   // glow
+    const g = ctx.createLinearGradient(0, base - h, 0, base);
+    g.addColorStop(0, rgba(light(c, 0.35), 0.98)); g.addColorStop(1, rgba(c, 0.85));
+    ctx.fillStyle = g; ctx.fillRect(x, base - h, bw, h);
+    ctx.fillStyle = rgba(c, 0.13); ctx.fillRect(x, base + 4, bw, h * 0.28);                      // reflection
+    ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.fillRect(x, base - peaks[k] - 5, bw, 2);          // falling cap
+    if (k % 3 === 0) lastPts.push([x + bw / 2, base - h, c]);
+  }
+  ctx.fillStyle = 'rgba(255,255,255,.12)'; ctx.fillRect(left, base + 1, span, 1);
+  // band labels so you can tell lows, mids and highs apart
+  const edgesX = [left, left + P_LOW * span, left + P_MID * span, left + span];
+  ctx.font = `600 ${TOUCH ? 12 : 13}px ui-sans-serif, system-ui, sans-serif`;
+  ctx.textAlign = 'center';
+  for (let b = 0; b < 3; b++) {
+    const c = P().band[b], cx = (edgesX[b] + edgesX[b + 1]) / 2, y = base + Math.max(46, H * 0.09);
+    ctx.fillStyle = rgba(c, 0.85 + A.band[b] * 0.15); ctx.fillText(BAND_NAMES[b], cx, y);
+    ctx.fillStyle = 'rgba(255,255,255,.4)'; ctx.font = `${TOUCH ? 10 : 11}px ui-sans-serif, system-ui, sans-serif`;
+    ctx.fillText(['20–250 Hz', '250 Hz–4 kHz', '4–16 kHz'][b], cx, y + 16);
+    ctx.font = `600 ${TOUCH ? 12 : 13}px ui-sans-serif, system-ui, sans-serif`;
+    if (b > 0) { ctx.fillStyle = 'rgba(255,255,255,.1)'; ctx.fillRect(edgesX[b], base + 10, 1, Math.max(46, H * 0.09) + 12); }
+  }
+}
+
+// Halo: radial bars around a dark disc. Lows at the top, highs at the bottom.
+function drawHalo() {
+  const cx = W / 2, cy = H / 2, Rr = MIN * (0.17 + A.band[0] * 0.025 + A.beat * 0.02), pal = P();
+  const g = ctx.createRadialGradient(cx, cy, Rr * 0.5, cx, cy, MIN * 0.75);
+  g.addColorStop(0, rgba(pal.band[0], 0.12 + A.band[0] * 0.3)); g.addColorStop(0.45, rgba(pal.band[1], 0.05 + A.band[1] * 0.08)); g.addColorStop(1, rgba(pal.band[1], 0));
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.fillStyle = pal.bg; ctx.beginPath(); ctx.arc(cx, cy, Rr, 0, TAU); ctx.fill();
+  ctx.globalCompositeOperation = 'lighter';
+  const N = TOUCH ? 100 : 150, bwid = TAU * Rr / N * 0.5, paths = newPaths(3);
+  lastPts.length = 0;
+  for (let i = 0; i < N; i++) {
+    const t = i / N, p = t < 0.5 ? t * 2 : (1 - t) * 2, a = -Math.PI / 2 + t * TAU + A.rot * 0.25;
+    const len = MIN * (0.012 + Math.min(1.2, specAt(p)) * 0.24), r0 = Rr + 6, r1 = r0 + len, b = bandOf(p);
+    const ca = Math.cos(a), sa = Math.sin(a);
+    paths[b].moveTo(cx + ca * r0, cy + sa * r0); paths[b].lineTo(cx + ca * r1, cy + sa * r1);
+    if (i % 5 === 0) lastPts.push([cx + ca * r1, cy + sa * r1, pal.band[b]]);
+  }
+  ctx.lineCap = 'round';
+  for (let b = 0; b < 3; b++) {
+    ctx.strokeStyle = rgba(pal.band[b], 0.28); ctx.lineWidth = bwid * 2.8; ctx.stroke(paths[b]);
+    ctx.strokeStyle = rgba(light(pal.band[b], 0.7), 0.95); ctx.lineWidth = bwid; ctx.stroke(paths[b]);
+  }
+  ctx.strokeStyle = rgba(light(pal.band[0], 0.4), 0.2 + A.beat * 0.5); ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.arc(cx, cy, Rr, 0, TAU); ctx.stroke();
+}
+
+// Sphere: a rotating globe of dots with spikes. Lows on the equator, highs at the poles.
+let SPH = null;
+function buildSphere() {
+  const N = TOUCH ? 1100 : 2000, ga = Math.PI * (3 - Math.sqrt(5));
+  const s = { N, x: new Float32Array(N), y: new Float32Array(N), z: new Float32Array(N), p: new Float32Array(N), k: new Float32Array(N), b: new Uint8Array(N) };
+  for (let i = 0; i < N; i++) {
+    const y = 1 - 2 * (i + 0.5) / N, r = Math.sqrt(1 - y * y), th = i * ga;
+    const x = Math.cos(th) * r, z = Math.sin(th) * r;
+    s.x[i] = x; s.y[i] = y; s.z[i] = z;
+    s.p[i] = Math.pow(Math.abs(y), 0.85);
+    s.b[i] = bandOf(s.p[i]);
+    s.k[i] = 0.3 + 0.95 * clamp(0.5 + 0.9 * Math.sin(x * 4.1 + 1.3) * Math.cos(y * 3.7 + 0.4) * Math.sin(z * 5.3 + 2.1), 0, 1) + 0.25 * hash(i);
+  }
+  return s;
+}
+function drawSphere() {
+  SPH = SPH || buildSphere();
+  const s = SPH, pal = P(), cx = W / 2, cy = H / 2, Rr = MIN * (0.2 + A.band[0] * 0.02 + A.beat * 0.015);
+  const ay = A.rot * 0.8, ax = 0.45 + 0.2 * Math.sin(A.ph[0] * 0.2);
+  const cya = Math.cos(ay), sya = Math.sin(ay), cxa = Math.cos(ax), sxa = Math.sin(ax);
+  const lines = newPaths(6), tips = newPaths(6), dots = newPaths(2);
+  lastPts.length = 0;
+  for (let i = 0; i < s.N; i++) {
+    const x1 = s.x[i] * cya + s.z[i] * sya, z1 = -s.x[i] * sya + s.z[i] * cya;
+    const y1 = s.y[i] * cxa - z1 * sxa, z2 = s.y[i] * sxa + z1 * cxa;
+    const sc = 3 / (3 - z2), back = z2 < -0.1 ? 1 : 0, b = s.b[i], slot = b * 2 + back;
+    const d = specAt(s.p[i]) * s.k[i] * 0.7;
+    const bx = cx + x1 * Rr * sc, by = cy + y1 * Rr * sc;
+    dots[back].rect(bx - 0.7, by - 0.7, 1.4 * sc, 1.4 * sc);
+    if (d > 0.015) {
+      const tx = cx + x1 * Rr * (1 + d) * sc, ty = cy + y1 * Rr * (1 + d) * sc;
+      lines[slot].moveTo(bx, by); lines[slot].lineTo(tx, ty);
+      tips[slot].rect(tx - 1, ty - 1, 2 * sc, 2 * sc);
+      if (!back && i % 23 === 0) lastPts.push([tx, ty, pal.band[b]]);
+    }
+  }
+  const deep = mix(pal.bgRgb, pal.ex, 0.6);
+  ctx.fillStyle = rgba(deep, 0.16); ctx.fill(dots[1]);
+  ctx.fillStyle = rgba(light(deep, 0.2), 0.55); ctx.fill(dots[0]);
+  ctx.lineWidth = 1;
+  for (let b = 0; b < 3; b++) for (let back = 1; back >= 0; back--) {
+    const slot = b * 2 + back, c = pal.band[b];
+    ctx.strokeStyle = rgba(c, back ? 0.12 : 0.5); ctx.stroke(lines[slot]);
+    ctx.fillStyle = rgba(light(c, 0.3), back ? 0.25 : 0.95); ctx.fill(tips[slot]);
+  }
+}
+
+// Ridges: a scrolling landscape of spectrum lines, coloured by band across its width.
+function drawRidges() {
+  const pal = P(), bg = pal.bgRgb, RN = TOUCH ? 40 : 52, PTS = 97;
+  const horizon = H * 0.3, front = H * 0.92, vpx = W * (0.5 + 0.05 * Math.sin(A.ph[0] * 0.15));
+  lastPts.length = 0;
+  for (let k = RN - 1; k >= 0; k--) {
+    const row = rowAt(k), z = k / RN, sc = 1 / (1 + z * 4);
+    const y0 = horizon + (front - horizon) * sc, halfW = W * 0.62 * sc;
+    const amp = H * 0.32 * sc * (1 + (k === 0 ? A.beat * 0.4 : 0));
+    for (let i = 0; i < PTS; i++) {
+      const u = i / (PTS - 1), p = Math.abs(2 * u - 1);
       const bell = Math.exp(-((u - 0.5) ** 2) / 0.09);
       xs[i] = vpx + (u - 0.5) * 2 * halfW;
-      ys[i] = y0 - src * amp * (0.35 + 0.65 * bell) - Math.sin(u * 9 + t + k * 0.3) * 2 * s;
+      ys[i] = y0 - sampleArr(row, p) * amp * (0.35 + 0.65 * bell);
     }
-    const path = smoothPath(n, false);
-    const fillP = new Path2D(path); fillP.lineTo(xs[n - 1], H); fillP.lineTo(xs[0], H); fillP.closePath();
+    const path = smoothPath(PTS, false);
+    const fillP = new Path2D(path); fillP.lineTo(xs[PTS - 1], H); fillP.lineTo(xs[0], H); fillP.closePath();
     ctx.globalCompositeOperation = 'source-over';
-    ctx.fillStyle = rgba(bg, 0.92); ctx.fill(fillP);
+    ctx.fillStyle = rgba(bg, 0.94); ctx.fill(fillP);
     ctx.globalCompositeOperation = 'lighter';
-    const c = palColor((1 - z) * (P().rgb.length - 1) + t * 0.05);
-    glowStroke(path, c, (k === 0 ? 1.6 + A.beat * 2 : 1) * (0.5 + s), Math.pow(1 - z, 1.4));
-    if (k === 0) for (let i = 0; i < n; i += 6) lastPts.push([xs[i], ys[i], c]);
+    const g = ctx.createLinearGradient(xs[0], 0, xs[PTS - 1], 0), alpha = Math.pow(1 - z, 1.4);
+    [[0, 2], [0.5 - P_MID / 2, 1], [0.5 - P_LOW / 2, 0], [0.5, 0], [0.5 + P_LOW / 2, 0], [0.5 + P_MID / 2, 1], [1, 2]]
+      .forEach(([t, b]) => g.addColorStop(t, rgba(light(pal.band[b], 0.15), alpha)));
+    ctx.strokeStyle = g; ctx.lineWidth = (k === 0 ? 1.8 + A.beat * 2 : 1) * (0.5 + sc); ctx.stroke(path);
+    if (k === 0) for (let i = 0; i < PTS; i += 6) lastPts.push([xs[i], ys[i], bandCol(Math.abs(2 * i / (PTS - 1) - 1))]);
   }
 }
 
-/* -------------------------------------------------------------------- loop */
-let lastT = performance.now();
-const meterBars = [...document.querySelectorAll('#meter i')];
-let hudTick = 0;
-function frame(nowMs) {
-  const dt = Math.min(0.05, (nowMs - lastT) / 1000); lastT = nowMs;
-  const now = nowMs / 1000, t = now;
-  analyse(now, dt);
+// Daydream (made for indie): paper hills under a warm sun, with film grain.
+// It follows the vocals, guitars and snare (mids and onsets) rather than the kick, and moves gently.
+const HILLS = [
+  { b: 2, y: 0.60, amp: 0.045, sp: 5,  f: [0.0042, 0.011, 0.027], s: [0.3, 1.7, 4.1], spec: 0.07 },
+  { b: 2, y: 0.665, amp: 0.055, sp: 9, f: [0.0036, 0.009, 0.021], s: [2.2, 0.4, 1.9], spec: 0.085 },
+  { b: 1, y: 0.725, amp: 0.06, sp: 15, f: [0.0031, 0.008, 0.018], s: [4.4, 2.8, 0.7], spec: 0.11 },
+  { b: 1, y: 0.79, amp: 0.065, sp: 24, f: [0.0027, 0.0068, 0.016], s: [1.1, 3.6, 5.2], spec: 0.12 },
+  { b: 0, y: 0.865, amp: 0.07, sp: 36, f: [0.0023, 0.0059, 0.013], s: [5.9, 0.9, 2.6], spec: 0.15 },
+];
+const hillOff = new Float32Array(HILLS.length);
+const DUST = Array.from({ length: 90 }, (_, i) => ({ x: hash(i * 3.3), y: hash(i * 4.4), r: 0.6 + hash(i * 5.5) * 2.2,
+  vx: (hash(i * 6.6) - 0.5) * 0.02, vy: -0.004 - hash(i * 7.7) * 0.014, ph: hash(i * 8.8) * TAU }));
+let grain = null;
+function makeGrain() {
+  const c = document.createElement('canvas'); c.width = c.height = 180;
+  const g = c.getContext('2d'), d = g.createImageData(180, 180);
+  for (let i = 0; i < d.data.length; i += 4) { const v = Math.random() * 255; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 255; }
+  g.putImageData(d, 0, 0);
+  return ctx.createPattern(c, 'repeat');
+}
+function drawDaydream(dt) {
+  const pal = P(), bg = pal.bgRgb, [lo, mi, hi] = pal.band, ex = pal.ex, so = A.soft, sp = S.speed;
+  ctx.globalCompositeOperation = 'source-over';
+  const skyTop = mix(bg, hi, 0.2), skyMid = mix(bg, mi, 0.42), hor = light(mix(mi, lo, 0.35), 0.12);
+  let g = ctx.createLinearGradient(0, 0, 0, H * 0.78);
+  g.addColorStop(0, rgba(skyTop, 1)); g.addColorStop(0.62, rgba(skyMid, 1)); g.addColorStop(1, rgba(hor, 1));
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
 
-  const m = S.mouse;
-  if (m.inside && m.px >= 0 && S.mode !== 2) {
-    const dy = m.y - m.py, dx = m.x - m.px;
-    let idx;
-    if (S.mode === 0) idx = Math.round(m.x / W * (NPTS - 1));
-    else idx = Math.round((((Math.atan2(m.y - orbitC.y, m.x - orbitC.x) - Math.PI / 2) / (Math.PI * 2)) % 1 + 1) % 1 * NPTS);
-    const v = S.mode === 0 ? dy : Math.hypot(dx, dy) * 0.5;
-    if (Math.abs(v) > 0.5) pluck(idx, Math.max(-40, Math.min(40, v)) * 0.25, 4);
+  // the sun breathes with the mids and flares on snares / strums
+  const sx = W * 0.5, sy = H * 0.5, sr = MIN * (0.12 + so[1] * 0.035 + A.onset * 0.01);
+  ctx.globalCompositeOperation = 'lighter';
+  g = ctx.createRadialGradient(sx, sy, sr * 0.6, sx, sy, sr * 4.8);
+  g.addColorStop(0, rgba(mix(ex, mi, 0.5), 0.2 + so[1] * 0.3 + A.onset * 0.2)); g.addColorStop(1, rgba(mi, 0));
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  ctx.save(); ctx.translate(sx, sy); ctx.rotate(A.rot * 0.12);
+  ctx.fillStyle = rgba(light(ex, 0.2), 0.022 + so[2] * 0.04);
+  for (let i = 0; i < 14; i++) {
+    const a = i / 14 * TAU, L = sr * (3 + so[2] * 3 + Math.sin(A.t * 0.7 + i) * 0.4);
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(a - 0.05) * L, Math.sin(a - 0.05) * L); ctx.lineTo(Math.cos(a + 0.05) * L, Math.sin(a + 0.05) * L); ctx.fill();
   }
-  m.px = m.x; m.py = m.y;
-  stepField(dt);
-  S.ripples = S.ripples.filter(r => now - r.t0 < 3);
+  ctx.restore();
+  ctx.globalCompositeOperation = 'source-over';
+  g = ctx.createRadialGradient(sx, sy - sr * 0.3, 0, sx, sy, sr);
+  g.addColorStop(0, rgba(light(ex, 0.4), 1)); g.addColorStop(1, rgba(mix(ex, mi, 0.55), 1));
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(sx, sy, sr, 0, TAU); ctx.fill();
 
-  background(dt);
+  // hills: back = highs, middle = mids, front = lows. Each ridge traces its band's spectrum.
+  lastPts.length = 0;
+  const haze = mix(hor, skyMid, 0.3);
+  HILLS.forEach((L, k) => {
+    hillOff[k] += dt * sp * L.sp;
+    const fk = k / (HILLS.length - 1), [p0, p1] = BAND_RANGE[L.b];
+    const near = mix(mix(bg, BLACK, 0.2), pal.band[L.b], 0.3);
+    const col = mix(mix(haze, pal.band[L.b], 0.12), near, 0.3 + 0.7 * fk);
+    const step = TOUCH ? 10 : 7, ridge = new Path2D(), fillP = new Path2D();
+    fillP.moveTo(0, H);
+    for (let x = 0; x <= W + step; x += step) {
+      const X = x + hillOff[k];
+      const n = Math.sin(X * L.f[0] + L.s[0]) * 0.55 + Math.sin(X * L.f[1] + L.s[1]) * 0.3 + Math.sin(X * L.f[2] + L.s[2]) * 0.15;
+      const u = x / W, spv = specAt(p0 + (p1 - p0) * u) * Math.sin(Math.PI * clamp(u, 0, 1));
+      const y = H * L.y - n * H * L.amp - spv * H * L.spec * (0.5 + so[L.b]);
+      fillP.lineTo(x, y); x ? ridge.lineTo(x, y) : ridge.moveTo(x, y);
+      if (k === HILLS.length - 1 && x % (step * 12) < step) lastPts.push([x, y, pal.band[L.b]]);
+    }
+    fillP.lineTo(W + step, H); fillP.closePath();
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.fillStyle = rgba(col, 1); ctx.fill(fillP);
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.strokeStyle = rgba(light(pal.band[L.b], 0.2), 0.12 + so[L.b] * 0.55); ctx.lineWidth = 1.6; ctx.stroke(ridge);
+  });
+
+  // drifting pollen / dust, lit by the highs
+  const dc = light(ex, 0.3);
+  for (const d of DUST) {
+    d.x += (d.vx + 0.004) * dt * sp; d.y += d.vy * dt * sp * (1 + so[1]);
+    if (d.y < -0.05) { d.y = 1.05; d.x = Math.random(); }
+    if (d.x > 1.05) d.x = -0.05;
+    const a = (0.2 + 0.5 * (0.5 + 0.5 * Math.sin(A.t * 1.3 + d.ph))) * (0.45 + so[2] * 0.9);
+    ctx.fillStyle = rgba(dc, Math.min(1, a));
+    ctx.beginPath(); ctx.arc(d.x * W, d.y * H, d.r * (1 + so[1] * 0.6), 0, TAU); ctx.fill();
+  }
+  // a light leak on snares and strums
+  if (A.onset > 0.02) {
+    g = ctx.createRadialGradient(W * 0.08, H * 0.04, 0, W * 0.08, H * 0.04, MIN * 0.95);
+    g.addColorStop(0, rgba(mix(lo, ex, 0.3), A.onset * (S.flash ? 0.26 : 0.1))); g.addColorStop(1, rgba(lo, 0));
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  }
+  // vignette and film grain
+  ctx.globalCompositeOperation = 'source-over';
+  g = ctx.createRadialGradient(W / 2, H / 2, MIN * 0.35, W / 2, H / 2, Math.max(W, H) * 0.78);
+  g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.5)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  grain = grain || makeGrain();
+  const ox = Math.random() * 180, oy = Math.random() * 180;
+  ctx.save(); ctx.globalAlpha = 0.06; ctx.translate(-ox, -oy); ctx.fillStyle = grain; ctx.fillRect(ox, oy, W, H); ctx.restore();
+}
+
+const MODES = [
+  { name: 'Waves',    trail: 0.28, draw: drawWaves,   tip: 'Layered strings: thick lows, medium mids, thin highs' },
+  { name: 'Silk',     trail: 0.4,  draw: drawSilk,    tip: 'Three ribbons of fine lines: lows swell, mids ripple, highs shimmer' },
+  { name: 'Pulse',    trail: 0.55, draw: drawPulse,   tip: 'Mirrored bars on a line: lows in the centre, highs at the ends' },
+  { name: 'Mirror',   trail: 0.5,  draw: drawMirror,  tip: 'Wireframe spectrum with its reflection' },
+  { name: 'Bars',     trail: 1,    draw: drawBars,    tip: 'Classic analyser under a night sky, labelled by band', bg: bgStars },
+  { name: 'Halo',     trail: 0.6,  draw: drawHalo,    tip: 'Radial bars round a dark disc: lows at the top, highs at the bottom' },
+  { name: 'Orbit',    trail: 0.28, draw: drawOrbit,   tip: 'Circular strings that pulse on the kick' },
+  { name: 'Sphere',   trail: 0.5,  draw: drawSphere,  tip: 'Spiky globe of dots: lows on the equator, highs at the poles' },
+  { name: 'Ridges',   trail: 0.6,  draw: drawRidges,  tip: 'Scrolling 3D landscape of the spectrum' },
+  { name: 'Daydream', trail: 1,    draw: drawDaydream, tip: 'Made for indie: hills and a sun that follow vocals, guitars and snare', bg: 'self', indie: true, noBurst: true },
+];
+S.mode = clamp(S.mode | 0, 0, MODES.length - 1);
+S.pal = clamp(S.pal | 0, 0, PALETTES.length - 1);
+
+/* ================================================================= loop */
+let lastT = performance.now(), frameNo = 0;
+const lgBars = $$('#legend u');
+function frame(nowMs) {
+  const dt = Math.min(0.05, (nowMs - lastT) / 1000) || 0.016; lastT = nowMs;
+  const now = nowMs / 1000, sp = S.speed;
+  analyse(now, dt);
+  for (let b = 0; b < 3; b++) A.ph[b] += dt * sp * (0.6 + b * 0.9 + A.band[b] * 1.2);
+  A.rot += dt * sp * (0.12 + A.energy * 0.35);
+  A.t += dt * sp;
+  stepField(dt * clamp(sp, 0.2, 3));
+
+  const mode = MODES[S.mode];
+  background(mode);
   ctx.globalCompositeOperation = 'lighter';
   ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-  if (S.mode === 0) drawWaves(t, now);
-  else if (S.mode === 1) drawOrbit(t, now);
-  else drawRidges(t);
+  mode.draw(dt);
   ctx.globalCompositeOperation = 'lighter';
-  if (A.lvl[4] > 0.5 && Math.random() < A.lvl[4] * 0.6) burst(1, 0.4); // hi-hats sparkle
+  if (S.particles && !mode.noBurst && R.running && A.band[2] > 0.55 && Math.random() < A.band[2] * 0.5) burst(1, 0.4);
   drawParticles(dt);
-  ctx.globalCompositeOperation = 'source-over';
+  ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
 
-  if (++hudTick % 4 === 0) {
-    meterBars.forEach((b, k) => { b.style.height = (2 + Math.min(1, A.lvl[k]) * 16) + 'px'; });
-    $('#bpm').textContent = A.bpm ? `${Math.round(A.bpm)} BPM` : '— BPM';
+  if (++frameNo % 3 === 0) {
+    lgBars.forEach((u, k) => { u.style.width = Math.min(100, A.band[k] / 1.1 * 100) + '%'; });
+    if (frameNo % 12 === 0) $('#bpm').textContent = A.bpm ? `${Math.round(A.bpm)} BPM` : '— BPM';
   }
-  if (S.hud && S.running && performance.now() - m.lastMove > 2800 && !$('#hud').matches(':hover')) hideHud();
+  if (R.hud && R.running && performance.now() - R.lastMove > 3000 && !$('#hud').matches(':hover') && $('#panel').hidden) hideHud();
   requestAnimationFrame(frame);
 }
 
-/* ---------------------------------------------------------------------- UI */
+/* =================================================================== UI */
 function setMsg(t) { $('#msg').textContent = t; }
 function setSrcLabel(t) { $('#src').textContent = t; $('#src').title = t; }
-function showHud() { if (S.hud && S.running) $('#hud').classList.remove('hidden'); document.body.classList.remove('idle'); }
-function hideHud() { $('#hud').classList.add('hidden'); if (S.running) document.body.classList.add('idle'); }
+function showHud() { if (R.hud && R.running) $('#hud').classList.remove('hidden'); document.body.classList.remove('idle'); }
+function hideHud() { $('#hud').classList.add('hidden'); if (R.running) document.body.classList.add('idle'); }
+function wake() { R.lastMove = performance.now(); showHud(); }
 function backToSplash(msg) {
-  teardown(); S.running = false; hideHud(); document.body.classList.remove('idle');
+  teardown(); R.running = false; hideHud(); document.body.classList.remove('idle');
   $('#splash').classList.remove('gone'); setMsg(msg || '');
 }
-function setMode(mo) {
-  S.mode = mo;
-  document.querySelectorAll('#modes button').forEach(b => b.classList.toggle('on', +b.dataset.mode === mo));
+
+$('#modes').innerHTML = MODES.map((m, i) =>
+  `<button role="tab" data-mode="${i}" title="${m.tip} (${(i + 1) % 10})">${m.name}${m.indie ? '<small>indie</small>' : ''}</button>`).join('');
+
+function setMode(i) {
+  const was = MODES[S.mode], next = MODES[i];
+  // Daydream looks best in a soft palette: switch to Film on the way in, restore on the way out
+  if (next.indie && !was.indie && !P().soft) { R.palBeforeIndie = S.pal; S.pal = FILM; }
+  else if (!next.indie && was.indie && R.palBeforeIndie >= 0 && P().soft) { S.pal = R.palBeforeIndie; R.palBeforeIndie = -1; }
+  S.mode = i;
+  R.particles.length = 0;
+  applyUI(); save();
+  const on = $(`#modes button[data-mode="${i}"]`);
+  if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 }
-function setPalette(i) {
-  S.pal = (i + PALETTES.length) % PALETTES.length;
-  $('#palBtn').textContent = P().name;
-  document.body.style.background = P().bg;
+function setPalette(i) { S.pal = (i + PALETTES.length) % PALETTES.length; applyUI(); save(); }
+function setSens(v) { S.sens = clamp(+v, 0.3, 3); applyUI(); save(); }
+function setSpeed(v) { S.speed = clamp(Math.round(v * 20) / 20, 0, 3); applyUI(); save(); }
+function toggleKey(k) { S[k] = !S[k]; applyUI(); save(); }
+
+function applyUI() {
+  const pal = P(), root = document.documentElement.style;
+  root.setProperty('--low', pal.low); root.setProperty('--mid', pal.mid); root.setProperty('--high', pal.high);
+  document.body.style.background = pal.bg;
+  $('#palBtn').textContent = pal.name;
+  $$('#modes button').forEach(b => { const on = +b.dataset.mode === S.mode; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+  $('#sens').value = S.sens; $('output[for=sens]').textContent = S.sens.toFixed(2) + '×';
+  $('#speed').value = S.speed; $('output[for=speed]').textContent = S.speed === 0 ? 'still' : S.speed.toFixed(2) + '×';
+  for (let k = 0; k < 3; k++) { $('#g' + k).value = S.gains[k]; $(`output[for=g${k}]`).textContent = Math.round(S.gains[k] * 100) + '%'; }
+  $('#smooth').value = S.smooth; $('output[for=smooth]').textContent = Math.round(S.smooth * 100) + '%';
+  $$('#panel .toggle').forEach(b => b.classList.toggle('on', !!S[b.dataset.key]));
+  $('#legend').classList.toggle('off', !S.legend);
+  $('#setBtn').classList.toggle('on', !$('#panel').hidden);
 }
-function setSens(v) { S.sens = Math.max(0.3, Math.min(3, v)); $('#sens').value = S.sens; }
-function toggle(key, btn) { S[key] = !S[key]; $(btn).classList.toggle('on', S[key]); }
+function togglePanel(force) {
+  const p = $('#panel'); p.hidden = force === undefined ? !p.hidden : !force; applyUI(); wake();
+}
 function fullscreen() {
   if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.().catch(() => {});
 }
@@ -723,55 +1251,52 @@ function togglePlay() {
   if (audioEl.paused) { audioEl.play(); $('#playBtn').textContent = '❚❚'; } else { audioEl.pause(); $('#playBtn').textContent = '▶'; }
 }
 
-document.querySelectorAll('.sources button').forEach(b => b.addEventListener('click', () => startSource(b.dataset.src)));
+$$('.sources button[data-src]').forEach(b => b.addEventListener('click', () => startSource(b.dataset.src, null, b.dataset.style)));
 $('#file').addEventListener('change', e => { if (e.target.files[0]) startSource('file', e.target.files[0]); e.target.value = ''; });
-document.querySelectorAll('#modes button').forEach(b => b.addEventListener('click', () => setMode(+b.dataset.mode)));
+$('#modes').addEventListener('click', e => { const b = e.target.closest('button[data-mode]'); if (b) setMode(+b.dataset.mode); });
 $('#palBtn').addEventListener('click', () => setPalette(S.pal + 1));
-$('#sens').addEventListener('input', e => setSens(+e.target.value));
-$('#flashBtn').addEventListener('click', () => toggle('flash', '#flashBtn'));
-$('#autoBtn').addEventListener('click', () => toggle('auto', '#autoBtn'));
+$('#sens').addEventListener('input', e => setSens(e.target.value));
+$('#speed').addEventListener('input', e => setSpeed(+e.target.value));
+for (let k = 0; k < 3; k++) $('#g' + k).addEventListener('input', e => { S.gains[k] = +e.target.value; applyUI(); save(); });
+$('#smooth').addEventListener('input', e => { S.smooth = +e.target.value; applyUI(); save(); });
+$$('#panel .toggle').forEach(b => b.addEventListener('click', () => toggleKey(b.dataset.key)));
+$('#resetBtn').addEventListener('click', () => { Object.assign(S, JSON.parse(JSON.stringify(DEFAULTS)), { mode: S.mode, pal: S.pal }); applyUI(); save(); });
+$('#setBtn').addEventListener('click', () => togglePanel());
 $('#fsBtn').addEventListener('click', fullscreen);
 $('#srcBtn').addEventListener('click', () => backToSplash());
 $('#playBtn').addEventListener('click', togglePlay);
 
-function pointer(e) {
-  const m = S.mouse;
-  m.x = e.clientX; m.y = e.clientY; m.inside = true; m.lastMove = performance.now();
-  showHud();
-}
-canvas.addEventListener('pointermove', pointer);
+// No pointer interaction with the visuals: moving the mouse or tapping only shows the controls.
+document.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') wake(); });
 canvas.addEventListener('pointerdown', e => {
-  pointer(e); S.mouse.down = true; canvas.setPointerCapture(e.pointerId);
-  S.ripples.push({ x: e.clientX, y: e.clientY, t0: performance.now() / 1000, amp: Math.min(W, H) * 0.06 });
-  if (S.mode === 0) pluck(Math.round(e.clientX / W * (NPTS - 1)), H * 0.02 * (e.clientY < H / 2 ? -1 : 1), 6);
-  burst(20, 0.8);
+  if (e.pointerType !== 'mouse' && R.running && !$('#hud').classList.contains('hidden')) { hideHud(); togglePanel(false); }
+  else wake();
 });
-const up = e => { S.mouse.down = false; if (e.pointerType !== 'mouse') S.mouse.inside = false; };
-canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
-canvas.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') S.mouse.inside = false; });
-document.addEventListener('pointermove', e => { S.mouse.lastMove = performance.now(); if (e.target !== canvas) showHud(); });
-canvas.addEventListener('wheel', e => { e.preventDefault(); setSens(S.sens * (e.deltaY < 0 ? 1.08 : 1 / 1.08)); showHud(); S.mouse.lastMove = performance.now(); }, { passive: false });
+canvas.addEventListener('wheel', e => { e.preventDefault(); setSens(S.sens * (e.deltaY < 0 ? 1.06 : 1 / 1.06)); wake(); }, { passive: false });
 
 addEventListener('keydown', e => {
-  if (e.target.tagName === 'INPUT' && e.target.type !== 'range') return;
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
   const k = e.key.toLowerCase();
-  if (k >= '1' && k <= '3') setMode(+k - 1);
+  if (/^[0-9]$/.test(k)) setMode((+k + 9) % 10);
   else if (k === 'p' || k === 'arrowright') setPalette(S.pal + 1);
   else if (k === 'arrowleft') setPalette(S.pal - 1);
   else if (k === 'arrowup') { setSens(S.sens * 1.1); e.preventDefault(); }
   else if (k === 'arrowdown') { setSens(S.sens / 1.1); e.preventDefault(); }
+  else if (k === ']') setSpeed(S.speed + 0.1);
+  else if (k === '[') setSpeed(S.speed - 0.1);
   else if (k === 'f') fullscreen();
-  else if (k === 'b') toggle('flash', '#flashBtn');
-  else if (k === 'a') toggle('auto', '#autoBtn');
-  else if (k === 't') S.trails = !S.trails;
-  else if (k === 'h') { S.hud = !S.hud; S.hud ? showHud() : hideHud(); }
-  else if (k === 's' && S.running) backToSplash();
-  else if (k === ' ') { togglePlay(); e.preventDefault(); }
+  else if (k === 'b') toggleKey('flash');
+  else if (k === 'a') toggleKey('auto');
+  else if (k === 't') toggleKey('trails');
+  else if (k === 'l') toggleKey('legend');
+  else if (k === 'g') togglePanel();
+  else if (k === 'h') { R.hud = !R.hud; R.hud ? showHud() : hideHud(); }
+  else if (k === 's' && R.running) backToSplash();
+  else if (k === ' ' && !(e.target instanceof HTMLButtonElement)) { togglePlay(); e.preventDefault(); }
   else return;
-  S.mouse.lastMove = performance.now();
+  if (k !== 'h') wake();
 });
 
-// drop a file anywhere
 addEventListener('dragover', e => e.preventDefault());
 addEventListener('drop', e => {
   e.preventDefault();
@@ -780,17 +1305,22 @@ addEventListener('drop', e => {
 });
 
 addEventListener('resize', resize);
-if (!document.documentElement.requestFullscreen) $('#fsBtn').hidden = true; // iPhone Safari: use Add to Home Screen instead
+if (!document.documentElement.requestFullscreen) $('#fsBtn').hidden = true; // iPhone Safari: use Add to Home Screen
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible' && S.running) {
+  if (document.visibilityState === 'visible' && R.running) {
     keepAwake();
     if (actx && actx.state !== 'running') actx.resume().catch(() => {});
   }
 });
-addEventListener('pointerdown', () => { if (actx && S.running && actx.state !== 'running') actx.resume().catch(() => {}); }, true);
+addEventListener('pointerdown', () => { if (actx && R.running && actx.state !== 'running') actx.resume().catch(() => {}); }, true);
+
 resize();
-orbitC.x = W / 2; orbitC.y = H / 2;
+applyUI();
 requestAnimationFrame(frame);
+
+// test hook (read-only snapshot of the analysis)
+window.__pulsewave = { A, S, MODES, setMode, setPalette, setSpeed, setSens, backToSplash };
+}
 </script>
 </body>
 </html>
