@@ -799,6 +799,12 @@ let elNode = null;
 function ensureCtx() {
   if (!actx) {
     actx = new (window.AudioContext || window.webkitAudioContext)();
+    // iPhones pause web audio when AirPods or other headphones connect or disconnect: carry on by ourselves
+    actx.addEventListener('statechange', () => {
+      if (!R.running || actx.state === 'running' || actx.state === 'closed') return;
+      actx.resume().catch(() => {});
+      setTimeout(() => { if (R.running && actx.state !== 'running') toast('The sound moved to another device. Tap anywhere to carry on.'); }, 900);
+    });
     analyser = actx.createAnalyser();
     analyser.fftSize = 2048;
     analyser.smoothingTimeConstant = 0.5;
@@ -900,7 +906,10 @@ async function startMic() {
   const boost = actx.createGain(); boost.gain.value = IOS ? 4 : 2;                     // phone mics are quiet
   node.connect(hp); hp.connect(boost); boost.connect(analyser);
   stopCurrent = () => { node.disconnect(); boost.disconnect(); stream.getTracks().forEach(t => t.stop()); };
-  setSrcLabel(stream.getAudioTracks()[0].label || 'Microphone');
+  const micName = stream.getAudioTracks()[0].label || '';
+  setSrcLabel(micName || 'Microphone');
+  R.micQuiet = 0;
+  if (/airpods|headset|hands-?free|bluetooth|buds|beats|headphone|earphone|jabra|bose|wh-|wf-/i.test(micName)) setTimeout(() => headphoneHint(true), 1200);
 }
 
 function startFile(files) {
@@ -4906,8 +4915,29 @@ function closeTip(off) {
   const id = $('#tip').dataset.id;
   if (id && !S.tipsSeen.includes(id)) S.tipsSeen.push(id);
   if (off) { S.tipsOff = true; toast('Tips are off. Turn them back on in Tuning.'); }
-  $('#tip').hidden = true; clearTimeout(tipT); applyUI(); save();
+  $('#tip').hidden = true; $('#tipOff').hidden = false; clearTimeout(tipT); applyUI(); save();
 }
+// Headphones: the mic can't hear what plays in your ears. Shown once per session, even with tips turned off.
+function headphoneHint(sure) {
+  if (R.hpHinted || !R.running || R.srcKind !== 'mic') return;
+  R.hpHinted = true;
+  const text = (sure ? 'This is your headphones’ microphone. ' : 'The mic is hearing almost nothing. ')
+    + (IOS ? 'A mic can’t hear music playing in AirPods or headphones. Open the song as a file here (Source → Open audio file), or play it on a speaker.'
+           : 'A mic can’t hear music playing in headphones. Use Source → Capture tab / system audio instead: it works with any headphones.');
+  $('#tipText').textContent = text; $('#tip').dataset.id = ''; $('#tipOff').hidden = true; $('#tip').hidden = false;
+  clearTimeout(tipT); tipT = setTimeout(() => { $('#tip').hidden = true; $('#tipOff').hidden = false; }, 30000);
+}
+setInterval(() => {                                    // a silent mic for 8 s in a row
+  if (!R.running || R.srcKind !== 'mic' || document.visibilityState !== 'visible') return;
+  const en = (A.raw3[0] + A.raw3[1] + A.raw3[2]) / 3;
+  R.micQuiet = en < 0.015 ? (R.micQuiet || 0) + 1 : 0;
+  if (R.micQuiet >= 8) headphoneHint(false);
+}, 1000);
+if (navigator.mediaDevices && navigator.mediaDevices.addEventListener)
+  navigator.mediaDevices.addEventListener('devicechange', () => {
+    if (actx && R.running && actx.state !== 'running') actx.resume().catch(() => {});
+    if (R.running && R.srcKind === 'mic') { R.hpHinted = false; R.micQuiet = 0; }
+  });
 $('#tipOk').addEventListener('click', () => closeTip(false));
 $('#tipOff').addEventListener('click', () => closeTip(true));
 setInterval(() => {

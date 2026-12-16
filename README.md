@@ -28,6 +28,15 @@ After changing `index.html`, rebuild the launchers with `python3 tools/make_laun
 | **Audio file** | Click to open a file, or drag one onto the page. |
 | **Demo** | Built-in generative tracks with their own generated covers: electronic (126 BPM, with a breakdown and a drop), techno (132 BPM), indie (96 BPM, strummed guitars), hip-hop (90 BPM, 808s, swung hats) and ambient (pads and bells). **Mix of all 5** plays them in turn, 40 s each. Needs no setup. |
 
+### Headphones and AirPods
+
+A microphone can't hear music playing in your ears, so the **mic** source doesn't work with AirPods or any headphones. On an iPhone, using the mic also switches the AirPods to their own microphone (call mode), which lowers the music quality. What works with headphones:
+
+- **Computer:** **Capture tab / system audio**. It takes the sound before it reaches the headphones, so any headphones work. For desktop apps on Windows, choose *Entire screen* and turn on *Share system audio*.
+- **iPhone:** **Open audio file** or the demos. Pulsewave plays the song itself and you listen in your AirPods.
+
+If the mic is a headset's or hears almost nothing for 8 seconds, Pulsewave says so and suggests the way that works. When headphones connect or disconnect mid-song, it restarts its audio by itself.
+
 ## On iPhone
 
 iOS doesn't let any web page, or any ordinary app, record what another app such as Spotify or Apple Music is playing. Pulsewave offers these options instead:
