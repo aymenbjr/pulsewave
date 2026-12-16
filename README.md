@@ -4,9 +4,9 @@ An interactive music visualizer that runs in the browser. Twenty-three visuals i
 
 ## Open it on the web
 
-**https://aymenbjr.github.io/pulsewave_mobile/** is the whole app, served by GitHub Pages from this repository's `main` branch. It works on an iPhone as well, microphone included, with no computer needed. For Spotify, add that address as a Redirect URI in your Spotify app.
+**https://aymenbjr.github.io/pulsewave_mobile/** is the whole app, served by GitHub Pages. It works on an iPhone as well, microphone included, with no computer needed. For Spotify, add that address as a Redirect URI in your Spotify app.
 
-(One-time setup: in the repository on GitHub, go to Settings → Pages, set *Source* to *Deploy from a branch* with `main` and `/ (root)`, and save. The site appears a minute or two later.)
+To host it from a copy of this repository, go to Settings → Pages, set *Source* to *Deploy from a branch* with `main` and `/ (root)`, and save. The site appears at `https://<your-name>.github.io/<repository>/` a minute or two later.
 
 ## Run it
 
