@@ -2,6 +2,12 @@
 
 An interactive music visualizer that runs in the browser. Twenty-three visuals in genre categories (Electronic, Techno, Indie, Hip-hop, Rock, Ambient, Pop) react to whatever you're playing. It shows the song with its cover and lyrics, takes its colours from the album art, can follow the weather, and has a study mode with a clock, timer and stopwatch. Lows, mids and highs each get their own colour. Each genre changes how the visuals react: Electronic locks onto the kick, Indie follows vocals, guitars and snare.
 
+## Open it on the web
+
+**https://aymenbjr.github.io/pulsewave_mobile/** is the whole app, served by GitHub Pages from this repository's `main` branch. It works on an iPhone as well, microphone included, with no computer needed. For Spotify, add that address as a Redirect URI in your Spotify app.
+
+(One-time setup: in the repository on GitHub, go to Settings → Pages, set *Source* to *Deploy from a branch* with `main` and `/ (root)`, and save. The site appears a minute or two later.)
+
 ## Run it
 
 **Easiest: `pulsewave.py`.** It's a single file with the whole page built in.
@@ -35,7 +41,7 @@ iOS doesn't let any web page, or any ordinary app, record what another app such 
 
 ### Opening it on the iPhone
 
-The iPhone only lets a page use its microphone when the page comes from an **https** address. There are two ways to open Pulsewave on it:
+The iPhone only lets a page use its microphone when the page comes from an **https** address. The easiest way is the GitHub Pages link above: open it in Safari, tap *Listen with the iPhone mic* and allow the microphone. Two other ways:
 
 **1. `pulsewave-iphone.py`: the full app, mic included.** Run it on your computer the same way as `pulsewave.py` (double-click it on Windows, or `py pulsewave-iphone.py`). It prints an address such as `https://192.168.1.23:8443/`. On an iPhone on the same Wi-Fi, type that address into Safari.
 
