@@ -32,7 +32,8 @@ swap("</style>", """  /* claude.ai link: no mic, capture or other websites */
   body.hosted [data-src="mic"], body.hosted [data-src="tab"], body.hosted .sp-link, body.hosted .tips,
   body.hosted #spBtn, body.hosted #spState, body.hosted #wxBtn, body.hosted [data-key="showWx"],
   body.hosted [data-key="lyricsOn"], body.hosted [data-st="weatherW"], body.hosted .sl.txt:has(#city),
-  body.hosted #lyBtn, body.hosted #lyStyles, body.hosted #showMenu h3:has(+ #lyStyles), body.hosted #lyrics { display: none !important; }
+  body.hosted #lyBtn, body.hosted #lyStyles, body.hosted #lyrics, body.hosted #recBtn, body.hosted #mini, body.hosted #stMusic,
+  body.hosted .npLike, body.hosted #popRec, body.hosted #popLyrics, body.hosted #popWx { display: none !important; }
   .hosted-note { max-width: 520px; margin: 0 auto 18px; font-size: 14px; line-height: 1.5; opacity: .75; }
 </style>""")
 
@@ -43,8 +44,8 @@ swap('    <div class="sources">',
 
 swap("const TOUCH = matchMedia('(pointer: coarse)').matches;",
      "const TOUCH = matchMedia('(pointer: coarse)').matches;\nconst HOSTED = true; document.body.classList.add('hosted');")
-swap("  if (!['cover', 'weather', 'palette'].includes(S.colorSrc)) S.colorSrc = 'cover';\n} catch (e) {}",
-     "  if (!['cover', 'weather', 'palette'].includes(S.colorSrc)) S.colorSrc = 'cover';\n} catch (e) {}\n"
+swap("  if (!['cover', 'weather', 'palette', 'custom'].includes(S.colorSrc)) S.colorSrc = 'cover';",
+     "  if (!['cover', 'weather', 'palette', 'custom'].includes(S.colorSrc)) S.colorSrc = 'cover';\n"
      "S.weather = false; S.study.weatherW = false; if (S.colorSrc === 'weather') S.colorSrc = 'cover';")
 swap("if (!spTok() && !R.spTip)", "if (!HOSTED && !spTok() && !R.spTip)")
 swap("async function loadLyrics(np) {", "async function loadLyrics(np) {\n  if (HOSTED) return;")
