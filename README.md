@@ -56,10 +56,13 @@ In Safari, Share → *Add to Home Screen* runs Pulsewave fullscreen. The screen 
 ## Now playing, cover colours and lyrics
 
 - **Your own files:** Pulsewave reads the title, artist, album and cover art from MP3 (ID3), FLAC and M4A files. Pick several files, or drop them in, to get a playlist with previous and next.
-- **Spotify (desktop or phone):** Tuning → **Spotify…** (or **Connect Spotify** on the start screen). It shows the song and cover, and you can play, pause, skip, seek and set the volume from Pulsewave. Spotify only allows playback control on Premium accounts. Spotify requires everyone to register a free developer app first:
-  1. At [developer.spotify.com/dashboard](https://developer.spotify.com/dashboard), create an app and tick *Web API*.
-  2. Add the Redirect URI that Pulsewave shows you, for example `http://127.0.0.1:8787/`.
-  3. Paste the app's Client ID into Pulsewave and press Connect.
+- **Spotify (desktop or phone):** Tuning → **Spotify…** (or **Connect Spotify** on the start screen). It shows the song and cover, and you can play, pause, skip, seek and set the volume from Pulsewave. Spotify makes everyone register a free developer app first, and since February 2026 the Spotify account that owns that app needs **Premium**:
+  1. At [developer.spotify.com/dashboard](https://developer.spotify.com/dashboard), log in and click *Create app*. Any name and description will do.
+  2. Under *Redirect URIs*, add the address Pulsewave shows you, exactly, then click *Add*. On the website that's `https://aymenbjr.github.io/pulsewave/`, with `pulsewave.py` it's `http://127.0.0.1:8787/`, and the iPhone launcher prints its own. Each address you use needs its own entry.
+  3. Tick *Web API*, accept the terms and click *Save*.
+  4. Copy the app's *Client ID* (32 letters and numbers, not the Client secret) into Pulsewave and press Connect.
+
+  The app's owner can always sign in. Up to five other Spotify accounts can use it once their emails are added under *User Management* on the app's page. If something goes wrong, the Spotify window in Pulsewave says what and how to fix it, for example a Redirect URI that doesn't match, an account that isn't on the user list, or a sign-in that expired.
 
   Sign-in uses Spotify's PKCE flow straight from the page. There's no server, and the token stays in your browser. Spotify gives Pulsewave track information but no audio, so keep capturing the sound with **Capture tab / system audio** or the mic.
 - **Cover colours (the default):** the visuals take a calm palette from the album art, built from its main hue with neighbouring hues kept close together, and fade gently to the new colours when the song changes. `P` cycles through *Cover colours → Weather colours → the fixed palettes*.

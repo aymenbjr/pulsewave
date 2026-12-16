@@ -187,7 +187,9 @@
   .dlg-card a { color: var(--acc); }
   .dlg-card input { font: inherit; font-size: 16px; color: var(--fg); background: rgba(255,255,255,.07); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
   .dlg-card .note { color: #ffcf8a; }
-  .dlg-card .note:empty { display: none; }
+  .dlg-card .note:empty, .dlg-card .ok:empty { display: none; }
+  .dlg-card .ok { color: #9fe3b0; }
+  .dlg-card .small { font-size: 12.5px; }
   .dlg-row { display: flex; flex-wrap: wrap; gap: 8px; }
   button.primary { background: var(--acc); color: #140b22; border-color: var(--acc); font-weight: 650; }
 
@@ -290,14 +292,17 @@
 <div id="spDlg" class="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="spH">
   <div class="dlg-card">
     <h2 id="spH">Connect Spotify</h2>
-    <p>See the song, cover and lyrics, take colours from the cover, and control playback (play, skip and volume need Premium). Spotify asks everyone to register a free app first, which takes about two minutes:</p>
+    <p>See the song, cover and lyrics, take colours from the cover, and control playback. Spotify makes everyone register a free developer app first, which takes about two minutes. The Spotify account that owns that app needs <b>Premium</b>.</p>
     <ol>
-      <li>Open <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">developer.spotify.com/dashboard</a>, create an app (any name) and tick <b>Web API</b>.</li>
-      <li>Add this <b>Redirect URI</b>: <code id="spUri"></code> <button id="spCopy" type="button">Copy</button></li>
-      <li>Copy the app’s <b>Client ID</b> and paste it here:</li>
+      <li>Open <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">developer.spotify.com/dashboard</a>, log in and click <b>Create app</b>. Any name and description will do.</li>
+      <li>Under <b>Redirect URIs</b>, add exactly <code id="spUri"></code> <button id="spCopy" type="button">Copy</button> and click <b>Add</b>.</li>
+      <li>Tick <b>Web API</b>, accept the terms and click <b>Save</b>.</li>
+      <li>On the app’s page, copy the <b>Client ID</b> (not the Client secret) and paste it here:</li>
     </ol>
-    <input id="spId" placeholder="Client ID" autocomplete="off" spellcheck="false" aria-label="Spotify Client ID">
+    <input id="spId" placeholder="Client ID: 32 letters and numbers" autocomplete="off" spellcheck="false" aria-label="Spotify Client ID">
     <p class="note" id="spNote"></p>
+    <p id="spStatus" class="ok" role="status"></p>
+    <p class="small">Signing in with a different Spotify account from the one that owns the app? Add that account’s email under <b>User Management</b> on the app’s page first (up to 5 people). Each address you open Pulsewave from (this website, <code>http://127.0.0.1:8787/</code>, the iPhone launcher) needs its own Redirect URI.</p>
     <div class="dlg-row"><button id="spGo" class="primary">Connect</button><button id="spOff" hidden>Disconnect</button><button id="spClose">Close</button></div>
   </div>
 </div>
@@ -2862,7 +2867,11 @@ const SP_KEY = 'pulsewave.spotify', SP_SCOPES = 'user-read-currently-playing use
 const spTok = () => { try { return JSON.parse(localStorage.getItem(SP_KEY) || 'null'); } catch (e) { return null; } };
 const spSave = t => { try { t ? localStorage.setItem(SP_KEY, JSON.stringify(t)) : localStorage.removeItem(SP_KEY); } catch (e) {} };
 const b64url = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-const spRedirect = () => location.origin + location.pathname;
+const SP_PENDING = 'pulsewave.spotify.pending', SP_ID_RE = /^[0-9a-f]{32}$/i;
+const spRedirect = () => location.origin + location.pathname.replace(/index\.html$/, '');   // /index.html and / are the same page
+// Status line in the dialog; problems also show once as a toast.
+function spStatus(msg, bad) { R.spMsg = msg ? { msg, bad: !!bad } : null; renderSpotify(); }
+function spFail(msg) { if ((!R.spMsg || R.spMsg.msg !== msg) && $('#spDlg').hidden) toast(msg); spStatus(msg, true); }  // the open dialog shows it already
 function spWhereProblem() {
   if (location.protocol === 'file:') return 'Spotify can’t send you back to a file. Open Pulsewave with pulsewave.py instead (double-click it, or run py pulsewave.py); it opens at http://127.0.0.1:8787/ – use that as the Redirect URI.';
   if (location.hostname === 'localhost') return `Spotify doesn’t accept “localhost”. Open this page as http://127.0.0.1${location.port ? ':' + location.port : ''}${location.pathname} instead.`;
@@ -2871,20 +2880,42 @@ function spWhereProblem() {
 }
 async function spConnect() {
   const id = (S.spotifyId || '').trim();
-  if (!id) { openSpotify(); $('#spId').focus(); return; }
+  if (!id) { openSpotify(); $('#spId').focus(); toast('Paste your app’s Client ID first.'); return; }
+  if (!SP_ID_RE.test(id)) { openSpotify(); $('#spId').focus(); spFail('That doesn’t look like a Client ID. It’s 32 letters and numbers, shown on your app’s page in the Spotify dashboard.'); return; }
   const problem = spWhereProblem();
   if (problem || !(window.crypto && crypto.subtle)) { openSpotify(); toast(problem || 'This browser can’t do the secure Spotify sign-in here.'); return; }
   const verifier = b64url(crypto.getRandomValues(new Uint8Array(48)));
   const challenge = b64url(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)));
   const state = b64url(crypto.getRandomValues(new Uint8Array(12)));
-  sessionStorage.setItem('pw_sp', JSON.stringify({ verifier, state }));
+  // Kept in localStorage, not just this tab: on iPhone the sign-in can come back in a new tab or via the Spotify app.
+  const pending = JSON.stringify({ verifier, state, at: Date.now(), redirect: spRedirect(), id });
+  try { localStorage.setItem(STORE, JSON.stringify(S)); } catch (e) {}   // save the Client ID now: the page is about to leave
+  try { localStorage.setItem(SP_PENDING, pending); } catch (e) {}
+  try { sessionStorage.setItem('pw_sp', pending); } catch (e) {}
   location.href = 'https://accounts.spotify.com/authorize?' + new URLSearchParams({ response_type: 'code', client_id: id, scope: SP_SCOPES,
     redirect_uri: spRedirect(), code_challenge_method: 'S256', code_challenge: challenge, state });
 }
+function spExplain(code, desc, status) {
+  if (code === 'invalid_client') return 'Spotify doesn’t recognise that Client ID. Copy it again from your app’s page in the Spotify dashboard (the Client ID, not the Client secret).';
+  if (/redirect/i.test(desc)) return `The Redirect URI doesn’t match. On your app’s page in the Spotify dashboard, add exactly ${spRedirect()} and save, then press Connect again.`;
+  if (code === 'invalid_grant') return 'The Spotify sign-in expired or was already used. Press Connect again.';
+  return `Spotify sign-in failed (${status}${desc ? ': ' + desc : code ? ': ' + code : ''}).`;
+}
 async function spToken(body) {
-  const r = await fetch('https://accounts.spotify.com/api/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({ client_id: (S.spotifyId || '').trim(), ...body }) });
-  if (!r.ok) { if (body.grant_type === 'refresh_token') spSave(null); throw new Error(`Spotify sign-in failed (${r.status}).`); }
+  let r;
+  try {
+    r = await fetch('https://accounts.spotify.com/api/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ client_id: (S.spotifyId || '').trim(), ...body }) });
+  } catch (e) { throw new Error('Couldn’t reach Spotify. Check the internet connection and try again.'); }
+  if (!r.ok) {
+    let j = {};
+    try { j = await r.json(); } catch (e) {}
+    if (body.grant_type === 'refresh_token' && r.status >= 400 && r.status < 500) {
+      spSave(null); clearInterval(spTimer);
+      throw new Error('Your Spotify sign-in has expired. Open Tuning → Spotify… and press Connect to sign in again.');
+    }
+    throw new Error(spExplain(j.error || '', j.error_description || '', r.status));
+  }
   const j = await r.json(), old = spTok() || {};
   const t = { access: j.access_token, refresh: j.refresh_token || old.refresh, exp: Date.now() + (j.expires_in - 60) * 1000 };
   spSave(t);
@@ -2893,14 +2924,40 @@ async function spToken(body) {
 async function spHandleRedirect() {
   const q = new URLSearchParams(location.search);
   if (!q.get('code') && !q.get('error')) return;
-  const saved = JSON.parse(sessionStorage.getItem('pw_sp') || 'null');
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(SP_PENDING) || 'null') || JSON.parse(sessionStorage.getItem('pw_sp') || 'null'); } catch (e) {}
+  try { localStorage.removeItem(SP_PENDING); sessionStorage.removeItem('pw_sp'); } catch (e) {}
   history.replaceState(null, '', spRedirect());
-  if (q.get('error')) { toast('Spotify connection was cancelled.'); return; }
-  if (!saved || saved.state !== q.get('state')) return;
+  const err = q.get('error');
+  if (err) { openSpotify(); spFail(err === 'access_denied' ? 'The Spotify sign-in was cancelled.' : `Spotify refused the sign-in (${err}).`); return; }
+  if (!saved || saved.state !== q.get('state') || (saved.at && Date.now() - saved.at > 30 * 60e3)) {
+    openSpotify(); spFail('The Spotify sign-in couldn’t be finished. Press Connect again and finish signing in in the same window.'); return;
+  }
   try {
-    await spToken({ grant_type: 'authorization_code', code: q.get('code'), redirect_uri: spRedirect(), code_verifier: saved.verifier });
-    toast('Spotify connected. Start a source (system audio or mic) and the song shows up here.');
-  } catch (e) { toast(e.message); }
+    if (saved.id && saved.id !== S.spotifyId) { S.spotifyId = saved.id; save(); }
+    await spToken({ grant_type: 'authorization_code', code: q.get('code'), redirect_uri: saved.redirect || spRedirect(), code_verifier: saved.verifier });
+    const problem = await spCheck();
+    if (!problem) toast('Spotify connected. Start a source (system audio or mic) and the song shows up here.');
+    else { openSpotify(); spFail(problem); }
+  } catch (e) { openSpotify(); spFail(e.message); }
+}
+// What a refused API call means, in plain words.
+async function spApiError(r) {
+  let msg = '', reason = '';
+  try { const j = await r.json(); msg = String((j.error && (j.error.message || j.error)) || ''); reason = String(j.reason || (j.error && j.error.reason) || ''); } catch (e) {}
+  if (r.status === 403 && /regist|dashboard/i.test(msg)) return 'This Spotify account isn’t on your app’s user list. On your app’s page in the Spotify dashboard, open User Management and add this account’s email. The app’s owner is always allowed.';
+  if (r.status === 403 && /premium/i.test(msg + reason)) return 'Spotify needs Premium on the account that owns the developer app.';
+  if (r.status === 403) return `Spotify refused access${msg ? ` (${msg})` : ''}. The account that owns the developer app needs Premium, and any other account has to be added under User Management.`;
+  if (r.status === 429) return /quota/i.test(reason + msg) ? 'Your Spotify developer app has used up its quota for now. Wait a while and it will work again.' : 'Spotify asked Pulsewave to slow down. It will try again shortly.';
+  return `Spotify error ${r.status}${msg ? `: ${msg}` : ''}.`;
+}
+// Right after signing in: check that Spotify actually lets this account use the app. Returns the problem, or ''.
+async function spCheck() {
+  try {
+    const r = await spApi('/me/player');
+    if (r.ok || r.status === 204) { spStatus('Connected.'); return ''; }
+    return await spApiError(r);
+  } catch (e) { return e.message; }
 }
 async function spApi(path, opt = {}) {
   let t = spTok();
@@ -2912,11 +2969,16 @@ async function spApi(path, opt = {}) {
   return r;
 }
 async function spPoll() {
-  if (!spTok()) return;
+  if (!spTok() || performance.now() < (R.spWait || 0)) return;
   try {
     const r = await spApi('/me/player?additional_types=episode');
-    if (r.status === 204 || r.status === 202) { R.sp = null; if (R.player === SPOTIFY_PLAYER && R.np) { R.spTrack = null; setNowPlaying(null); } return; }
-    if (!r.ok) return;
+    if (r.ok && R.spMsg && R.spMsg.bad) spStatus('Connected.');
+    if (r.status === 204 || r.status === 202) { R.sp = null; if (R.player === SPOTIFY_PLAYER && R.np) { R.spTrack = null; setNowPlaying(null); } renderSpotify(); return; }
+    if (!r.ok) {
+      if (r.status === 429) R.spWait = performance.now() + 30e3;
+      if (r.status === 403 || r.status === 429) spFail(await spApiError(r));
+      return;
+    }
     const j = await r.json(), it = j.item;
     R.sp = { playing: !!j.is_playing, progress: (j.progress_ms || 0) / 1000, at: performance.now(), dur: it ? it.duration_ms / 1000 : 0, vol: j.device ? j.device.volume_percent : null };
     if (R.player === SPOTIFY_PLAYER && it && it.id !== R.spTrack) {
@@ -2925,7 +2987,11 @@ async function spPoll() {
       setNowPlaying({ title: it.name, artist: (it.artists || (it.show ? [it.show] : [])).map(a => a.name).join(', '),
         album: it.album ? it.album.name : '', cover: imgs[0] && imgs[0].url, duration: it.duration_ms / 1000, source: 'spotify' });
     }
-  } catch (e) { if (e.message !== 'not connected') console.warn(e); }
+  } catch (e) {
+    if (e.message === 'not connected') return;
+    if (e instanceof TypeError) spStatus('Can’t reach Spotify right now. Pulsewave keeps trying.', true);  // network blip: no toast
+    else spFail(e.message);
+  }
   renderSpotify();
 }
 async function spCmd(cmd, arg) {
@@ -2950,11 +3016,14 @@ function useSpotifyPlayer() {
   R.player = spTok() ? SPOTIFY_PLAYER : null; R.spTrack = null;
   if (R.player) spPoll();
 }
-function spDisconnect() { spSave(null); clearInterval(spTimer); if (R.player === SPOTIFY_PLAYER) { R.player = null; setNowPlaying(null); } R.sp = null; renderSpotify(); toast('Spotify disconnected.'); }
+function spDisconnect() { spSave(null); R.spMsg = null; clearInterval(spTimer); if (R.player === SPOTIFY_PLAYER) { R.player = null; setNowPlaying(null); } R.sp = null; renderSpotify(); toast('Spotify disconnected.'); }
 function openSpotify() { renderSpotify(); $('#spDlg').hidden = false; }
 function renderSpotify() {
   const on = !!spTok();
-  $('#spState').textContent = on ? 'Spotify: connected' : 'Spotify: not connected';
+  const bad = R.spMsg && R.spMsg.bad;
+  $('#spState').textContent = on ? (bad ? 'Spotify: needs attention' : 'Spotify: connected') : 'Spotify: not connected';
+  $('#spStatus').textContent = R.spMsg ? R.spMsg.msg : on ? 'Connected.' : '';
+  $('#spStatus').className = bad ? 'note' : 'ok';
   $('#spUri').textContent = spRedirect();
   if (document.activeElement !== $('#spId')) $('#spId').value = S.spotifyId || '';
   $('#spGo').textContent = on ? 'Reconnect' : 'Connect';
@@ -3503,7 +3572,7 @@ $('#spOpen').addEventListener('click', openSpotify);
 $('#spBtn').addEventListener('click', openSpotify);
 $('#spClose').addEventListener('click', () => { $('#spDlg').hidden = true; });
 $('#spDlg').addEventListener('click', e => { if (e.target === e.currentTarget) $('#spDlg').hidden = true; });
-$('#spId').addEventListener('input', e => { S.spotifyId = e.target.value.trim(); save(); });
+$('#spId').addEventListener('input', e => { S.spotifyId = e.target.value.replace(/\s+/g, ''); save(); if (R.spMsg && R.spMsg.bad && !spTok()) spStatus(''); });
 $('#spGo').addEventListener('click', spConnect);
 $('#spOff').addEventListener('click', spDisconnect);
 $('#spCopy').addEventListener('click', () => { navigator.clipboard?.writeText(spRedirect()).then(() => toast('Redirect URI copied.'), () => toast('Copy it by hand: ' + spRedirect())); });
