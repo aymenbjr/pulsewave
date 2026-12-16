@@ -15,7 +15,9 @@
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; background: #05010d; color: var(--fg); overflow: hidden;
     font: 14px/1.4 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-  canvas#c { position: fixed; inset: 0; display: block; touch-action: none; }
+  canvas#c, canvas#bgc { position: fixed; inset: 0; display: block; }
+  canvas#bgc { z-index: 0; }
+  canvas#c { z-index: 1; touch-action: none; }
   body.idle, body.idle * { cursor: none !important; }
 
   button, .btn { font: inherit; color: var(--fg); background: rgba(255,255,255,.06); border: 1px solid var(--line);
@@ -55,7 +57,6 @@
     display: grid; gap: 5px; padding: 9px 12px; background: rgba(0,0,0,.32); border: 1px solid rgba(255,255,255,.08);
     border-radius: 12px; backdrop-filter: blur(6px); transition: opacity .4s; font-size: 12px; }
   #legend.off, body:not(.running) #legend { opacity: 0; pointer-events: none; }
-  body.idle #legend { opacity: .75; }
   .lg { display: grid; grid-template-columns: 9px 40px 86px auto; align-items: center; gap: 8px; }
   .lg[data-b="0"], .dot[data-b="0"] { --c: var(--low); }
   .lg[data-b="1"], .dot[data-b="1"] { --c: var(--mid); }
@@ -78,6 +79,12 @@
   .chips { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; max-width: calc(100vw - 44px); padding: 0; scroll-behavior: smooth; }
   .chips::-webkit-scrollbar { display: none; }
   .chips button { border: 0; background: transparent; flex: none; }
+  .mrow { display: flex; align-items: center; gap: 4px; max-width: 100%; }
+  .mrow .chips { max-width: calc(100vw - 92px); }
+  #favBtn { flex: none; width: 34px; height: 30px; font-size: 17px; line-height: 1; border: 0; background: transparent; color: var(--dim); }
+  #favBtn.on { color: #ffd166; }
+  .chips .fv { color: #ffd166; font-size: .85em; margin-left: 3px; }
+  .chips .empty { color: var(--dim); font-size: 12.5px; padding: 6px 10px; white-space: nowrap; }
   .chips button.on, .toggle.on { background: rgba(185,166,255,.26); border-color: rgba(185,166,255,.55); }
   #hud .stack { flex-direction: column; border-radius: 22px; gap: 3px; padding: 5px 8px; }
   #genres button { font-weight: 650; font-size: 13px; padding: 5px 12px; }
@@ -90,7 +97,7 @@
   .note { margin: 0; font-size: 12.5px; color: var(--dim); }
   #adaptBtn { font-weight: 650; }
   #adaptBtn.on { background: var(--acc); color: #140b22; border-color: var(--acc); }
-  #autoInfo { color: var(--fg); max-width: 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #autoInfo { color: var(--fg); max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #toast { position: fixed; z-index: 7; top: calc(12px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
     display: flex; align-items: center; gap: 10px; padding: 8px 10px 8px 16px; max-width: calc(100vw - 24px);
     background: rgba(10,6,20,.85); border: 1px solid var(--line); border-radius: 999px; backdrop-filter: blur(10px); font-size: 13px; }
@@ -118,6 +125,8 @@
   .sl input { width: 100%; }
   .sl output { text-align: right; color: var(--dim); font-variant-numeric: tabular-nums; font-size: 12px; }
   .tgs { display: flex; flex-wrap: wrap; gap: 6px; }
+  select { font: inherit; font-size: 14px; color: var(--fg); background: rgba(255,255,255,.08); border: 1px solid var(--line); border-radius: 8px; padding: 5px 8px; }
+  select option { background: #120c1e; }
   .tgs button { padding: 6px 12px; font-size: 13px; }
 
   @media (max-width: 600px) {
@@ -126,6 +135,16 @@
     .ctl { flex: 1 1 140px; justify-content: center; } .ctl input { flex: 1; width: auto; }
     #src { display: none; }
   }
+  /* ---------- overlays fade after 5 s without movement, unless pinned */
+  .fade { transition: opacity .6s; }
+  body.idle .fade:not(.pinned) { opacity: 0 !important; pointer-events: none; }
+  .ovl .pin { position: absolute; top: -9px; right: 19px; width: 24px; height: 24px; padding: 0; border-radius: 50%; display: grid; place-items: center;
+    opacity: 0; transition: opacity .15s; background: rgba(20,14,30,.92); }
+  .ovl .pin svg { width: 12px; height: 12px; fill: currentColor; }
+  .ovl:hover .pin, .ovl:focus-within .pin { opacity: 1; }
+  .ovl.pinned .pin { opacity: .55; color: var(--acc); border-color: rgba(185,166,255,.6); }
+  .ovl.pinned:hover .pin { opacity: 1; }
+  body.touch .ovl .pin { opacity: .7; }
   /* ---------- overlays: now playing, weather, lyrics (each one hidable) */
   .ovl { position: relative; }
   .ovl .x { position: absolute; top: -9px; right: -9px; width: 24px; height: 24px; padding: 0; border-radius: 50%; font-size: 14px; line-height: 1;
@@ -157,6 +176,25 @@
   #lyCur.in { animation: lyIn .45s ease-out; }
   @keyframes lyIn { from { opacity: 0; transform: translateY(8px); } }
   #lyNext { margin: 6px 0 0; font-size: clamp(14px, 1.7vw, 18px); color: var(--dim); text-shadow: 0 1px 10px rgba(0,0,0,.6); }
+  #lyPrev, #lyNext2 { display: none; margin: 6px 0 0; color: var(--dim); }
+  /* Karaoke: a column in the middle, the current line large */
+  #lyrics.ly-karaoke { bottom: auto !important; top: 50%; transform: translate(-50%, -50%); }
+  .ly-karaoke #lyPrev, .ly-karaoke #lyNext2 { display: block; font-size: clamp(14px, 1.6vw, 18px); opacity: .55; }
+  .ly-karaoke #lyCur { font-size: clamp(26px, 4.2vw, 48px); margin: 10px 0; }
+  .ly-karaoke #lyNext { font-size: clamp(16px, 2vw, 22px); }
+  /* Behind the visuals: big soft words on the background layer */
+  #lyrics.ly-behind { z-index: 0; bottom: auto !important; top: 50%; transform: translate(-50%, -50%); width: min(1400px, calc(100vw - 24px)); pointer-events: none; }
+  .ly-behind #lyCur { font-size: clamp(38px, 8.5vw, 128px); font-weight: 800; line-height: 1.02; letter-spacing: -.02em; color: rgba(255,255,255,.82);
+    text-shadow: 0 0 40px var(--mid), 0 0 90px var(--low); }
+  .ly-behind #lyNext { font-size: clamp(16px, 2.2vw, 30px); font-weight: 600; opacity: .5; margin-top: 18px; }
+  .ly-behind .x { display: none; }
+  body.selfbg #lyrics.ly-behind { z-index: 2; opacity: .4; mix-blend-mode: screen; }
+  /* Top line: one small line at the top */
+  #lyrics.ly-top { bottom: auto !important; top: calc(18px + env(safe-area-inset-top)); width: min(760px, calc(100vw - 420px)); }
+  .ly-top #lyCur { font-size: clamp(15px, 1.6vw, 19px); font-weight: 600; }
+  .ly-top #lyNext { display: none; }
+  @media (max-width: 760px) { #lyrics.ly-top { top: auto; bottom: calc(14px + env(safe-area-inset-bottom)) !important; width: calc(100vw - 24px); } }
+  #lyBtn.on { background: var(--acc); color: #140b22; border-color: var(--acc); }
   @media (max-width: 600px) {
     #ovr { top: calc(104px + env(safe-area-inset-top)); left: 12px; right: 12px; align-items: stretch; max-width: none; }
     #npCover { width: 52px; height: 52px; }
@@ -174,6 +212,9 @@
   .link { background: none; border: 0; padding: 0; color: var(--acc); text-decoration: underline; cursor: pointer; border-radius: 4px; }
   .link:hover { background: none; }
   .sp-link { margin: 14px 0 0; color: var(--dim); font-size: 13px; }
+  .sp-link[hidden] { display: none; }
+  .sp-on { color: var(--fg); }
+  .sp-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #1ed760; margin-right: 7px; box-shadow: 0 0 8px #1ed760; }
   .row2 { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13px; }
 
   /* ---------- Spotify dialog */
@@ -197,6 +238,22 @@
   #study { position: fixed; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
     padding: 72px 16px 170px; background: radial-gradient(ellipse at center, rgba(0,0,0,.3), rgba(0,0,0,.6)); overflow-y: auto; }
   #study[hidden] { display: none; }
+  #study { transition: opacity .5s; }
+  #study.away { opacity: 0; pointer-events: none; }
+  /* compact study strip: the numbers in a row at the top while the visuals take over */
+  #stStrip { position: fixed; z-index: 3; top: calc(12px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
+    display: flex; align-items: center; gap: 20px; padding: 7px 20px; background: rgba(0,0,0,.32); border: 1px solid rgba(255,255,255,.08);
+    border-radius: 999px; backdrop-filter: blur(8px); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  #stStrip[hidden] { display: none; }
+  #stStrip .ss { display: flex; align-items: baseline; gap: 7px; font-size: 22px; font-weight: 300; position: relative; }
+  #stStrip .ss[hidden] { display: none; }
+  #stStrip .ss small { font-size: 11.5px; color: var(--dim); font-weight: 550; }
+  #stStrip .ss + .ss::before { content: ''; position: absolute; left: -11px; top: 20%; height: 60%; width: 1px; background: rgba(255,255,255,.14); }
+  #stStrip .ss .wxi svg { width: 18px; height: 18px; align-self: center; }
+  #ssTmBar { position: absolute; left: 0; right: 0; bottom: -5px; height: 2px; background: rgba(255,255,255,.12); border-radius: 1px; overflow: hidden; }
+  #ssTmBar u { display: block; height: 100%; width: 0; background: var(--mid); }
+  #stStrip.done { animation: ding 1s ease-in-out 3; }
+  @media (max-width: 600px) { #stStrip { gap: 16px; padding: 6px 14px; } #stStrip .ss { font-size: 18px; } }
   .st-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 270px)); gap: 14px; justify-content: center; width: 100%; max-width: 860px; }
   .st-grid [hidden] { display: none; }
   .st-task { grid-column: 1 / -1; justify-self: center; width: min(560px, 100%); font: inherit; font-size: 20px; text-align: center; color: var(--fg);
@@ -230,13 +287,31 @@
     .st-grid { grid-template-columns: minmax(0, 1fr); max-width: 420px; }
     #study { justify-content: flex-start; padding-top: 200px; }
   }
+  /* ---------- Retro skin: glossy, bubbly, early-2000s player chrome (original styling) */
+  body.skin-y2k #hud .bar { background: linear-gradient(#f2f7ff 0%, #c6d8f5 46%, #94b4e6 50%, #b9d0f3 78%, #e1ecfc 100%);
+    border: 1px solid #5c7fba; box-shadow: inset 0 1px 0 #fff, inset 0 -1px 0 rgba(255,255,255,.6), 0 8px 26px rgba(0,0,0,.5); color: #0f2650; }
+  body.skin-y2k #hud .bar button { color: #0d2a58; background: linear-gradient(#ffffff, #dfeafc 48%, #bcd2f4 52%, #e6f0fe);
+    border: 1px solid #7192c8; box-shadow: inset 0 1px 0 #fff, 0 1px 2px rgba(0,0,0,.25); text-shadow: 0 1px 0 rgba(255,255,255,.8); }
+  body.skin-y2k #hud .bar button:hover { background: linear-gradient(#ffffff, #eaf3ff 48%, #cfe2fb 52%, #f0f7ff); }
+  body.skin-y2k #hud .chips button.on, body.skin-y2k #hud .toggle.on, body.skin-y2k #genres button.on, body.skin-y2k #adaptBtn.on {
+    color: #fff; background: linear-gradient(#bfe6ff, #57aef5 48%, #2a86e2 52%, #73c4ff); border-color: #1d5cad; text-shadow: 0 -1px 0 rgba(0,40,90,.6); }
+  body.skin-y2k #hud .stat, body.skin-y2k #hud .ctl, body.skin-y2k #hud .ctl output { color: #17386b; text-shadow: 0 1px 0 rgba(255,255,255,.7); }
+  body.skin-y2k #hud .chips button { background: transparent; border: 0; box-shadow: none; }
+  body.skin-y2k #genres { border-bottom-color: rgba(30,70,140,.25); }
+  body.skin-y2k #favBtn { color: #3b5f99; } body.skin-y2k #favBtn.on { color: #e09b00; }
+  body.skin-y2k input[type=range] { accent-color: #2a86e2; }
+  body.skin-y2k #legend, body.skin-y2k #np, body.skin-y2k #wx, body.skin-y2k #stStrip { background: linear-gradient(rgba(40,80,150,.7), rgba(8,22,58,.78));
+    border-color: rgba(140,180,240,.55); box-shadow: inset 0 1px 0 rgba(255,255,255,.35); }
+  body.skin-y2k #hud .keys { color: #cfe0ff; }
   @media (prefers-reduced-motion: reduce) { #hud, #splash, #legend { transition: none; } #lyCur.in { animation: none; } }
 </style>
 </head>
 <body>
+<canvas id="bgc" aria-hidden="true"></canvas>
 <canvas id="c"></canvas>
 
-<div id="legend" class="ovl">
+<div id="legend" class="ovl fade">
+  <button class="pin" data-pin="legend" aria-label="Pin the band legend"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.2 2.6l6.2 6.2-1.9 1.1-2.2-.4-3.4 3.4.4 4.4-1.6 1.6-3.6-3.6L4.4 20l-1.1-.1-.1-1.1 4.7-4.7-3.6-3.6 1.6-1.6 4.4.4 3.4-3.4-.4-2.2z"/></svg></button>
   <button class="x" data-hide="legend" aria-label="Hide the band legend" title="Hide (L)">×</button>
   <div class="lg" data-b="0"><i class="dot"></i><span>Lows</span><b><u></u></b><em>20–250 Hz</em></div>
   <div class="lg" data-b="1"><i class="dot"></i><span>Mids</span><b><u></u></b><em>250 Hz–4 kHz</em></div>
@@ -244,21 +319,30 @@
 </div>
 
 <div id="ovr">
-  <div id="np" class="ovl" hidden>
+  <div id="np" class="ovl fade" hidden>
     <img id="npCover" alt="Album cover" hidden>
     <div><b id="npTitle"></b><span id="npArtist"></span><i class="npbar" title="Seek" hidden><u id="npProg"></u></i></div>
+    <button class="pin" data-pin="np" aria-label="Pin the song"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.2 2.6l6.2 6.2-1.9 1.1-2.2-.4-3.4 3.4.4 4.4-1.6 1.6-3.6-3.6L4.4 20l-1.1-.1-.1-1.1 4.7-4.7-3.6-3.6 1.6-1.6 4.4.4 3.4-3.4-.4-2.2z"/></svg></button>
     <button class="x" data-hide="nowPlaying" aria-label="Hide now playing" title="Hide (I)">×</button>
   </div>
-  <div id="wx" class="ovl" hidden>
+  <div id="wx" class="ovl fade" hidden>
     <span id="wxIcon" class="wxi"></span><span><span id="wxText"></span><small id="wxPhase"></small></span>
+    <button class="pin" data-pin="wx" aria-label="Pin the weather"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.2 2.6l6.2 6.2-1.9 1.1-2.2-.4-3.4 3.4.4 4.4-1.6 1.6-3.6-3.6L4.4 20l-1.1-.1-.1-1.1 4.7-4.7-3.6-3.6 1.6-1.6 4.4.4 3.4-3.4-.4-2.2z"/></svg></button>
     <button class="x" data-hide="showWx" aria-label="Hide the weather" title="Hide">×</button>
   </div>
 </div>
-<div id="lyrics" class="ovl" hidden aria-live="polite">
-  <p id="lyCur"></p><p id="lyNext"></p>
+<div id="lyrics" class="ovl ly-subs" hidden aria-live="polite">
+  <p id="lyPrev"></p><p id="lyCur"></p><p id="lyNext"></p><p id="lyNext2"></p>
   <button class="x" data-hide="lyricsOn" aria-label="Hide lyrics" title="Hide (Y)">×</button>
 </div>
 
+<div id="stStrip" class="ovl fade" hidden aria-label="Study timers">
+  <span class="ss" id="ssClock"></span>
+  <span class="ss" id="ssWx"><span id="ssWxIcon" class="wxi"></span><span id="ssWxT"></span></span>
+  <span class="ss" id="ssTm"><small id="ssTmLabel">Focus</small><span id="ssTmT"></span><i id="ssTmBar"><u></u></i></span>
+  <span class="ss" id="ssSw"><small>Stopwatch</small><span id="ssSwT"></span></span>
+  <button class="pin" data-pin="study" aria-label="Pin the study timers"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.2 2.6l6.2 6.2-1.9 1.1-2.2-.4-3.4 3.4.4 4.4-1.6 1.6-3.6-3.6L4.4 20l-1.1-.1-.1-1.1 4.7-4.7-3.6-3.6 1.6-1.6 4.4.4 3.4-3.4-.4-2.2z"/></svg></button>
+</div>
 <div id="study" hidden>
   <div class="st-grid">
     <input id="stTask" class="st-task" maxlength="60" placeholder="What are you working on?" aria-label="What are you working on?">
@@ -322,6 +406,7 @@
       </div>
     </div>
     <p class="sp-link"><button id="spOpen" class="link" type="button">Connect Spotify</button> to see the song, cover and lyrics, and to control playback from here.</p>
+    <p class="sp-link sp-on" hidden><span class="sp-dot"></span>Connected to Spotify<span id="spWho"></span>. <button id="spOff2" class="link" type="button">Disconnect</button></p>
     <p id="msg" role="status"></p>
     <details class="tips iphone-only" open>
       <summary>Using it on iPhone</summary>
@@ -359,6 +444,13 @@
       <button class="toggle" data-key="lyricsOn" title="Y">Lyrics</button>
       <button class="toggle" data-key="showWx">Weather</button>
     </div>
+    <h3>Lyrics style</h3>
+    <div class="tgs" id="lyStyles">
+      <button data-ly="subs" title="Two lines at the bottom">Subtitles</button>
+      <button data-ly="karaoke" title="A column in the middle, the current line large">Karaoke</button>
+      <button data-ly="behind" title="Big soft words behind the visuals">Behind the visuals</button>
+      <button data-ly="top" title="One small line at the top">Top line</button>
+    </div>
     <p class="note">Hover over any of them and click × to hide it, or use the keys shown on hover.</p>
   </div>
   <div id="panel" hidden>
@@ -369,6 +461,8 @@
     <div class="sl"><label for="g2"><i class="dot" data-b="2"></i>Highs</label><input type="range" id="g2" min="0" max="2.5" step="0.05"><output for="g2"></output></div>
     <h3>Motion</h3>
     <div class="sl"><label for="smooth">Smoothness</label><input type="range" id="smooth" min="0" max="1" step="0.05"><output for="smooth"></output></div>
+    <div class="sl"><label for="bgSel">Background</label><select id="bgSel" aria-describedby="bgNote"></select><span></span></div>
+    <p class="note" id="bgNote"></p>
     <div class="sl txt"><label for="txt">Poster / tape text</label><input type="text" id="txt" maxlength="24" spellcheck="false" autocomplete="off"></div>
     <h3>Song info and weather</h3>
     <div class="row2"><span id="spState" class="note">Spotify: not connected</span><button id="spBtn">Spotify…</button></div>
@@ -380,26 +474,29 @@
       <button class="toggle" data-key="particles">Particles</button>
       <button class="toggle" data-key="legend" title="L">Band legend</button>
       <button class="toggle" data-key="cycle" title="V">Auto-change visual</button>
+      <button class="toggle" data-key="cursor" title="The mouse or your finger moves the visuals: waves lean towards it, clicks and drags send ripples">Cursor interaction</button>
       <button id="resetBtn">Reset all</button>
     </div>
   </div>
   <div class="bar stack">
     <div id="genres" class="chips" role="tablist" aria-label="Genre"></div>
-    <div id="modes" class="chips" role="tablist" aria-label="Visual"></div>
+    <div class="mrow"><div id="modes" class="chips" role="tablist" aria-label="Visual"></div><button id="favBtn" class="ico" title="Favourite this visual (X)" aria-pressed="false">☆</button></div>
   </div>
   <div class="bar">
     <span class="stat" id="src">—</span>
     <span class="stat" id="bpm">— BPM</span>
     <span class="pctl"><button id="prevBtn" class="ico" title="Previous" aria-label="Previous"></button><button id="playBtn" class="ico" title="Play / pause (Space)" aria-label="Play or pause"></button><button id="nextBtn" class="ico" title="Next" aria-label="Next"></button></span>
     <span class="ctl" id="volCtl"><button id="volBtn" class="ico" title="Mute (M)" aria-label="Mute"></button><input type="range" id="vol" min="0" max="1" step="0.01" aria-label="Volume"><output for="vol"></output></span>
-    <label class="ctl" title="Sensitivity (↑ ↓ or mouse wheel)">Sensitivity <input type="range" id="sens" min="0.3" max="3" step="0.05"><output for="sens"></output></label>
-    <label class="ctl" title="Speed of the motion ([ and ])">Speed <input type="range" id="speed" min="0" max="3" step="0.05"><output for="speed"></output></label>
+    <label class="ctl" title="Sensitivity (mouse wheel). Double-click to reset to 1×">Sensitivity <input type="range" id="sens" min="0" max="2.5" step="0.05" list="one"><output for="sens"></output></label>
+    <label class="ctl" title="Speed of the motion ([ and ]). Double-click to reset to 1×">Speed <input type="range" id="speed" min="0" max="2.5" step="0.05" list="one"><output for="speed"></output></label>
+    <datalist id="one"><option value="1"></option></datalist>
   </div>
   <div class="bar">
     <button id="adaptBtn" class="toggle" title="Auto: picks the visual, palette, speed and sensitivity to suit the song (A)">Auto</button>
     <span class="stat" id="autoInfo" hidden></span>
     <button id="wxBtn" class="toggle" title="Adapt colours and visuals to the weather where you are and the time of day (W)">Weather</button>
     <button id="studyBtn" class="toggle" title="Study mode: clock, weather, timer and stopwatch (U)">Study</button>
+    <button id="lyBtn" class="toggle" title="Lyrics on / off (Y). Choose a style under Show">Lyrics</button>
     <button id="palBtn" title="Colours: cover, weather or a palette (P)">Neon</button>
     <button id="showBtn" class="toggle" title="Choose what shows on screen">Show</button>
     <button id="setBtn" class="toggle" title="Tuning (G)">Tuning</button>
@@ -407,7 +504,7 @@
     <button id="fsBtn" title="Fullscreen (F)">⛶</button>
     <button id="srcBtn" title="Change source (S)">Source</button>
   </div>
-  <div class="keys">Space play · M mute · A auto · W weather · U study · C genre · 1–0/N visual · P colours · L legend · K labels · I song · Y lyrics · G tuning · F fullscreen · H hide</div>
+  <div class="keys">Space play · ↑↓ visual · ←→ colours · M mute · A auto · W weather · U study · C category · 1–0 visual · L legend · K labels · I song · Y lyrics · G tuning · F fullscreen · H hide</div>
 </div>
 
 <script>
@@ -422,6 +519,8 @@ if (TOUCH) document.body.classList.add('touch');
 
 const canvas = $('#c');
 const ctx = canvas.getContext('2d');
+const bgc = $('#bgc'), bctx = bgc.getContext('2d', { alpha: false });
+const BG = { key: '', t: 0, style: '' };
 let W = 0, H = 0, MIN = 0, DPR = 1;
 
 /* ============================================================ constants */
@@ -472,6 +571,7 @@ const PALETTES = [
   { name: 'Forest', bg: '#0d1410', low: '#d4a373', mid: '#e9edc9', high: '#90be6d', extra: '#fefae0', refl: '#d4a373', soft: true },
   { name: 'Mono',   bg: '#050505', low: '#ff3b3b', mid: '#a7a7a7', high: '#f4f4f4', extra: '#ffffff', refl: '#ff3b3b' },
   { name: 'Acid',   bg: '#040600', low: '#c8ff00', mid: '#2bff88', high: '#f2ffc2', extra: '#e8ff7a', refl: '#c8ff00' },
+  { name: 'Y2K',    bg: '#00040e', low: '#2f7bff', mid: '#35e0ff', high: '#9dff3a', extra: '#ff3ad1', refl: '#35e0ff' },
 ].map(p => prepPalette(p));
 function blendPal(a, b, t) {
   return makePal(b.name, mix(a.bgRgb, b.bgRgb, t), [0, 1, 2].map(k => mix(a.band[k], b.band[k], t)), mix(a.ex, b.ex, t), mix(a.rf, b.rf, t), b.soft);
@@ -482,7 +582,8 @@ const STORE = 'pulsewave.settings.v3';
 const DEFAULTS = { genre: 'all', mode: 'waves', palBy: {}, modeBy: {}, sens: 1, speed: 1, gains: [1, 1, 1], smooth: 0.5,
   flash: true, dropPal: false, trails: true, particles: true, legend: true, cycle: false, adapt: false, text: 'late night tapes',
   labels: false, nowPlaying: true, lyricsOn: true, showWx: true, colorSrc: 'cover', weather: false, city: '', volume: 0.8, spotifyId: '',
-  study: { on: false, clock: true, weatherW: true, timer: true, watch: true, h24: true, secs: false, calm: true, timerMin: 25, label: '', task: '' } };
+  study: { on: false, clock: true, weatherW: true, timer: true, watch: true, h24: true, secs: false, calm: true, timerMin: 25, label: '', task: '' },
+  pins: { legend: false, np: false, wx: false, study: true }, cursor: false, bg: 'auto', favs: [], lyStyle: 'subs' };
 const S = JSON.parse(JSON.stringify(DEFAULTS));
 try {
   const saved = JSON.parse(localStorage.getItem(STORE) || localStorage.getItem('pulsewave.settings.v2') || 'null');
@@ -491,6 +592,7 @@ try {
   for (const k of ['palBy', 'modeBy']) if (!S[k] || Array.isArray(S[k])) S[k] = {};
   for (const g in S.palBy) if (typeof S.palBy[g] !== 'number') delete S.palBy[g];
   S.study = { ...DEFAULTS.study, ...(S.study && typeof S.study === 'object' ? S.study : {}) };
+  S.pins = { ...DEFAULTS.pins, ...(S.pins && typeof S.pins === 'object' && !Array.isArray(S.pins) ? S.pins : {}) };
   if (!['cover', 'weather', 'palette'].includes(S.colorSrc)) S.colorSrc = 'cover';
 } catch (e) {}
 let saveTimer = 0;
@@ -514,7 +616,12 @@ function resize() {
   canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR);
   canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-  ctx.fillStyle = P().bg; ctx.fillRect(0, 0, W, H);
+  ctx.clearRect(0, 0, W, H);
+  const bd = Math.min(DPR, 1);                         // backgrounds are soft: 1x is plenty
+  bgc.width = Math.round(W * bd); bgc.height = Math.round(H * bd);
+  bgc.style.width = W + 'px'; bgc.style.height = H + 'px';
+  bctx.setTransform(bd, 0, 0, bd, 0, 0);
+  BG.key = '';
 }
 
 /* ================================================================ audio */
@@ -1016,7 +1123,7 @@ function onBeat(now, strength) {
   if (A.quiet > 3.5) { // the beat came back after a breakdown: a drop
     A.drop = 1;
     if (S.particles && !curMode().noBurst) burst(90, 1.6);
-    if (S.adapt) autoOnDrop(); else if (S.dropPal && S.colorSrc === 'palette') setPalette(R.pal + 1);
+    if (S.dropPal && S.colorSrc === 'palette' && !S.adapt) setPalette(R.pal + 1);
   }
   A.quiet = 0;
   for (let k = 0; k < 3; k++) {  // the kick plucks the wave strings
@@ -1046,6 +1153,52 @@ function stepField(dt) {
     }
     for (let i = 0; i < NPTS; i++) field[i] += fieldV[i];
   }
+}
+
+/* ================================================= cursor interaction (optional) */
+// Off by default. When on: moving through Waves / Orbit plucks the strings, the waves lean towards the pointer,
+// and clicks or drags send ripples and sparks in every visual.
+const PTR = { x: 0, y: 0, vx: 0, vy: 0, t: -9, down: false, ripples: [], lastRip: 0 };
+function ptrMove(e) {
+  if (!S.cursor || !R.running) return;
+  const now = performance.now() / 1000, dt = Math.max(0.008, now - PTR.t), x = e.clientX, y = e.clientY;
+  if (now - PTR.t < 0.2) { PTR.vx = (x - PTR.x) / dt; PTR.vy = (y - PTR.y) / dt; } else PTR.vx = PTR.vy = 0;
+  PTR.x = x; PTR.y = y; PTR.t = now;
+  const m = curMode().id;
+  if (m === 'waves' || m === 'orbit') {
+    const idx = m === 'waves' ? Math.round(x / W * (NPTS - 1))
+      : Math.round((((Math.atan2(y - H / 2, x - W / 2) + Math.PI / 2) / TAU) % 1 + 1) % 1 * NPTS);
+    const v = m === 'waves' ? PTR.vy : Math.hypot(PTR.vx, PTR.vy);
+    pluck(idx, clamp(v * 0.004, -6, 6) * (PTR.down ? 2 : 0.6), 6);
+  }
+  if (PTR.down && performance.now() - PTR.lastRip > 70) { PTR.lastRip = performance.now(); ripple(x, y, 0.5); }
+}
+function ripple(x, y, s) {
+  const pal = P();
+  PTR.ripples.push({ x, y, t: 0, s, c: pal.band[(Math.random() * 3) | 0] });
+  if (PTR.ripples.length > 24) PTR.ripples.shift();
+  if (S.particles && !curMode().noBurst && R.particles.length < 900)
+    for (let k = 0; k < 10 * s; k++) {
+      const a = Math.random() * TAU, v = (60 + Math.random() * 260) * s;
+      R.particles.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, decay: 0.7 + Math.random(), c: pal.band[(Math.random() * 3) | 0], r: 1 + Math.random() * 2 * s });
+    }
+}
+function drawCursorFx(dt) {
+  for (let i = PTR.ripples.length - 1; i >= 0; i--) {
+    const r = PTR.ripples[i];
+    r.t += dt;
+    if (r.t > 1.4) { PTR.ripples.splice(i, 1); continue; }
+    const k = r.t / 1.4;
+    ctx.strokeStyle = rgba(r.c, (1 - k) ** 2 * 0.8); ctx.lineWidth = 1 + (1 - k) * 3 * r.s;
+    ctx.beginPath(); ctx.arc(r.x, r.y, MIN * (0.03 + k * 0.32 * r.s), 0, TAU); ctx.stroke();
+  }
+}
+function cursorLean(u, base) {             // Waves bend towards the pointer, then relax
+  if (!S.cursor) return 0;
+  const age = R.now - PTR.t;
+  if (age > 2) return 0;
+  const du = u - PTR.x / W;
+  return (PTR.y - base) * 0.35 * Math.exp(-du * du / 0.008) * (age < 0.6 ? 1 : 1 - (age - 0.6) / 1.4);
 }
 
 /* ============================================================ particles */
@@ -1100,8 +1253,9 @@ function background(mode) {
   ctx.globalCompositeOperation = 'source-over';
   ctx.globalAlpha = 1;
   if (mode.bg === 'self') return;
-  if (mode.bg) mode.bg();
-  else { ctx.fillStyle = rgba(P().bgRgb, S.trails ? mode.trail : 1); ctx.fillRect(0, 0, W, H); }
+  const fade = S.trails ? mode.trail : 1;
+  if (fade >= 0.99) ctx.clearRect(0, 0, W, H);
+  else { ctx.globalCompositeOperation = 'destination-out'; ctx.fillStyle = `rgba(0,0,0,${fade})`; ctx.fillRect(0, 0, W, H); ctx.globalCompositeOperation = 'source-over'; }
   // the room glows with the lows; beat and drop flashes on top
   const flash = S.flash ? (A.beat * 0.14 + A.drop * 0.22) * prof().flash : 0;
   const glow = 0.02 + A.band[0] * 0.06 + flash;
@@ -1111,6 +1265,91 @@ function background(mode) {
   g.addColorStop(0, rgba(c, glow * 0.5)); g.addColorStop(1, rgba(c, 0));
   ctx.globalCompositeOperation = 'lighter';
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+}
+
+/* ======================================================== background layer */
+// Drawn on its own canvas behind the visuals, in the current colours. "Best match" picks one per visual;
+// visuals that paint a whole scene (Daydream, Rain, Vinyl…) cover it.
+const BG_STYLES = [['auto', 'Best match'], ['none', 'Plain'], ['glow', 'Soft glow'], ['nebula', 'Nebula'], ['stars', 'Night sky'],
+  ['dusk', 'Horizon'], ['bokeh', 'Bokeh'], ['grid', 'Retro grid']];
+const BG_BEST = { waves: 'nebula', silk: 'nebula', pulse: 'bokeh', mirror: 'dusk', bars: 'dusk', halo: 'stars', orbit: 'stars', sphere: 'stars',
+  ridges: 'dusk', contours: 'glow', breathe: 'nebula', spectrum: 'none' };
+const BG_HZ = { mirror: 0.68, bars: 0.64, ridges: 0.28 };
+const bgFor = mode => (mode.bg === 'self' ? '' : S.bg === 'auto' ? BG_BEST[mode.id] || 'glow' : S.bg);
+const BOKEH = Array.from({ length: 26 }, (_, i) => ({ x: hash(i * 3.1), y: hash(i * 4.7 + 2), r: 0.03 + hash(i * 6.3) * 0.09, b: i % 3, v: 0.2 + hash(i * 8.9) * 0.8 }));
+function drawBg(dt) {
+  const mode = curMode(), style = bgFor(mode);
+  BG.style = style;
+  if (!style) return;
+  const pal = P(), bg = pal.bgRgb, b = pal.band, c = bctx;
+  BG.t += dt * (0.25 + 0.5 * clamp(SPD, 0, 2.5));
+  const t = BG.t, lo = A.band[0], key = style + mode.id + pal.bg + pal.low + pal.mid + pal.high + W + 'x' + H;
+  if (key === BG.key && (style === 'none' || frameNo % 2)) return;     // plain: only on change; the rest at half rate
+  BG.key = key;
+  c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
+  const vgrad = stops => { const g = c.createLinearGradient(0, 0, 0, H); for (const [o, col] of stops) g.addColorStop(o, rgba(col, 1)); return g; };
+  if (style === 'none') { c.fillStyle = pal.bg; c.fillRect(0, 0, W, H); return; }
+  if (style === 'glow') {
+    c.fillStyle = pal.bg; c.fillRect(0, 0, W, H);
+    const g = c.createRadialGradient(W / 2, H * 0.55, 0, W / 2, H * 0.55, Math.max(W, H) * 0.75);
+    g.addColorStop(0, rgba(mix(bg, b[1], 0.2 + lo * 0.08), 1)); g.addColorStop(1, rgba(bg, 1));
+    c.fillStyle = g; c.fillRect(0, 0, W, H);
+    return;
+  }
+  if (style === 'stars' || style === 'dusk' || style === 'grid') {
+    const hz = style === 'stars' ? 1 : BG_HZ[mode.id] || 0.6;
+    c.fillStyle = vgrad(style === 'stars'
+      ? [[0, mix(bg, BLACK, 0.4)], [0.75, mix(mix(bg, [14, 26, 48], 0.6), b[1], 0.08)], [1, mix(bg, b[0], 0.12)]]
+      : [[0, mix(bg, BLACK, 0.35)], [hz * 0.7, mix(bg, b[1], 0.12)], [hz, mix(bg, b[0], 0.32 + lo * 0.08)], [hz + 0.01, mix(bg, BLACK, 0.25)], [1, mix(bg, BLACK, 0.5)]]);
+    c.fillRect(0, 0, W, H);
+    const hi = A.band[2], maxY = style === 'stars' ? 0.85 : hz * 0.75, n = style === 'stars' ? STARS.length : 130;
+    for (let i = 0; i < n; i++) {
+      const st = STARS[i];
+      if (st.y > maxY) continue;
+      const a = (0.25 + 0.75 * (0.5 + 0.5 * Math.sin(t * st.tw * 1.6 + st.ph))) * (0.5 + hi * 0.5) * (style === 'stars' ? 1 : 0.7);
+      c.fillStyle = `rgba(255,255,255,${Math.min(1, a).toFixed(3)})`;
+      c.fillRect(st.x * W, st.y * H, st.r, st.r);
+    }
+    if (style !== 'stars') {                              // glow on the horizon
+      const y = H * hz, g = c.createRadialGradient(W / 2, y, 0, W / 2, y, W * 0.55);
+      g.addColorStop(0, rgba(b[0], 0.28 + lo * 0.18)); g.addColorStop(1, rgba(b[0], 0));
+      c.save(); c.translate(W / 2, y); c.scale(1, 0.32); c.translate(-W / 2, -y);
+      c.globalCompositeOperation = 'lighter'; c.fillStyle = g; c.fillRect(0, y - W * 0.55, W, W * 1.1); c.restore();
+      c.globalCompositeOperation = 'source-over';
+    }
+    if (style === 'grid') {                               // a perspective floor rolling towards you
+      const y0 = H * hz, vp = W / 2;
+      c.strokeStyle = rgba(b[1], 0.32); c.lineWidth = 1; c.beginPath();
+      for (let i = -14; i <= 14; i++) { c.moveTo(vp + i * W * 0.02, y0); c.lineTo(vp + i * W * 0.16, H); }
+      for (let i = 0; i < 14; i++) { const z = ((i + (t * 0.9) % 1) / 14), y = y0 + (H - y0) * z * z; c.moveTo(0, y); c.lineTo(W, y); }
+      c.stroke();
+    }
+    return;
+  }
+  if (style === 'nebula') {
+    c.fillStyle = vgrad([[0, mix(bg, BLACK, 0.3)], [1, mix(bg, BLACK, 0.1)]]); c.fillRect(0, 0, W, H);
+    c.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 5; i++) {
+      const x = W * (0.5 + 0.36 * Math.sin(t * 0.05 * (i + 1) + i * 1.7)), y = H * (0.5 + 0.28 * Math.cos(t * 0.04 * (i + 2) + i));
+      const r = MIN * (0.5 + 0.15 * Math.sin(t * 0.07 + i)) * (1 + A.band[i % 3] * 0.2), g = c.createRadialGradient(x, y, 0, x, y, r);
+      g.addColorStop(0, rgba(b[i % 3], 0.13 + A.band[i % 3] * 0.06)); g.addColorStop(1, rgba(b[i % 3], 0));
+      c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2);
+    }
+    for (let i = 0; i < 90; i++) { const st = STARS[i]; c.fillStyle = `rgba(255,255,255,${(0.15 + 0.25 * (0.5 + 0.5 * Math.sin(t * st.tw + st.ph))).toFixed(3)})`; c.fillRect(st.x * W, st.y * H, st.r * 0.8, st.r * 0.8); }
+    c.globalCompositeOperation = 'source-over';
+    return;
+  }
+  if (style === 'bokeh') {
+    c.fillStyle = vgrad([[0, mix(bg, BLACK, 0.3)], [1, mix(bg, b[1], 0.08)]]); c.fillRect(0, 0, W, H);
+    c.globalCompositeOperation = 'lighter';
+    for (const o of BOKEH) {
+      const y = ((o.y - t * 0.012 * o.v) % 1 + 1) % 1, x = o.x + 0.02 * Math.sin(t * 0.2 * o.v + o.y * 9);
+      const r = MIN * o.r * (1 + A.band[o.b] * 0.35), px = x * W, py = y * (H + 2 * r) - r, g = c.createRadialGradient(px, py, r * 0.6, px, py, r);
+      g.addColorStop(0, rgba(b[o.b], 0.035 + A.band[o.b] * 0.03)); g.addColorStop(0.85, rgba(b[o.b], 0.06)); g.addColorStop(1, rgba(b[o.b], 0));
+      c.fillStyle = g; c.beginPath(); c.arc(px, py, r, 0, TAU); c.fill();
+    }
+    c.globalCompositeOperation = 'source-over';
+  }
 }
 
 /* ================================================================ modes */
@@ -1144,7 +1383,7 @@ function drawWaves() {
     for (let i = 0; i < NPTS; i++) {
       const u = i / (NPTS - 1);
       xs[i] = u * W;
-      ys[i] = base + layerDisp(Ly, i, false) * Math.pow(Math.sin(Math.PI * u), 0.7);
+      ys[i] = base + layerDisp(Ly, i, false) * Math.pow(Math.sin(Math.PI * u), 0.7) + cursorLean(u, base);
       if (i % 10 === 0) lastPts.push([xs[i], ys[i], c]);
     }
     glowStroke(smoothPath(NPTS, false), c, Ly.w * (1 + A.band[Ly.b] * 0.8 + (Ly.b === 0 ? A.beat * 0.8 : 0)), 0.9);
@@ -1204,47 +1443,56 @@ function drawSilk() {
   }
 }
 
-// Pulse: a centred line of mirrored bars. Lows in the middle, highs out towards the ends.
-function drawPulse() {
-  const cy = H / 2, gap = TOUCH ? 5 : 4.5;
-  const N = Math.min(280, Math.floor(W * 0.9 / gap));
-  const x0 = W / 2 - (N - 1) * gap / 2, BK = 16;
-  const paths = newPaths(BK);
+// Pulse: a heart of light. The orb swells with the lows and every kick sends out a shockwave; the mids form
+// a living ring around it and the highs shoot fine filaments outward.
+const PULSE = { rings: [], kick: -1, orb: 0 };
+function drawPulse(dt) {
+  const cx = W / 2, cy = H / 2, pal = P(), k = clamp(SPD, 0.3, 2.5);
+  if (A.kickN !== PULSE.kick) { if (PULSE.kick >= 0) PULSE.rings.push({ t: 0, s: 0.6 + Math.min(1, A.beat) * 0.6 }); PULSE.kick = A.kickN; if (PULSE.rings.length > 8) PULSE.rings.shift(); }
+  PULSE.orb += (A.band[0] * 0.8 + A.beat * 0.6 - PULSE.orb) * Math.min(1, dt * 10);
+  const R0 = MIN * (0.1 + PULSE.orb * 0.05), RING = R0 * 1.3, AMP = MIN * 0.19;
+  for (let i = PULSE.rings.length - 1; i >= 0; i--) {                      // shockwaves
+    const r = PULSE.rings[i];
+    r.t += dt * k * 0.55;
+    if (r.t > 1) { PULSE.rings.splice(i, 1); continue; }
+    ctx.strokeStyle = rgba(pal.band[0], (1 - r.t) ** 2 * 0.5 * r.s); ctx.lineWidth = 2 + (1 - r.t) * 7;
+    ctx.beginPath(); ctx.arc(cx, cy, R0 + r.t * MIN * 0.62, 0, TAU); ctx.stroke();
+  }
+  const N = 180;                                                          // the ring: mirrored left / right
   lastPts.length = 0;
-  for (let k = 0; k < N; k++) {
-    const u = k / (N - 1), p = Math.abs(2 * u - 1);
-    const wob = 0.72 + 0.28 * Math.sin(k * 0.73 + A.ph[1] * 2.5) * Math.sin(k * 0.31 - A.ph[0] * 1.7);
-    const h = 1.5 + specAt(p) * MIN * 0.3 * wob * (1 - p * 0.25);
-    const x = x0 + k * gap;
-    paths[Math.min(BK - 1, (p * BK) | 0)].moveTo(x, cy - h); paths[Math.min(BK - 1, (p * BK) | 0)].lineTo(x, cy + h);
-    if (k % 7 === 0) lastPts.push([x, cy - h, bandCol(p)]);
+  for (let i = 0; i < N; i++) {
+    const u = i / N, a = u * TAU - Math.PI / 2, pp = u < 0.5 ? u * 2 : (1 - u) * 2;
+    const r = RING + specAt(pp * 0.92 + 0.04) * AMP * (0.82 + 0.18 * Math.sin(A.ph[1] * 2 + u * 24));
+    xs[i] = cx + Math.cos(a) * r; ys[i] = cy + Math.sin(a) * r;
+    if (i % 9 === 0) lastPts.push([xs[i], ys[i], bandCol(pp)]);
   }
-  ctx.lineCap = 'round';
-  for (let b = 0; b < BK; b++) {
-    const c = bandCol((b + 0.5) / BK);
-    ctx.strokeStyle = rgba(c, 0.12); ctx.lineWidth = gap * 1.6; ctx.stroke(paths[b]);
-    ctx.strokeStyle = rgba(light(c, 0.2), 0.95); ctx.lineWidth = gap * 0.45; ctx.stroke(paths[b]);
+  const ring = smoothPath(N, true), rg = ctx.createRadialGradient(cx, cy, R0, cx, cy, RING + AMP);
+  rg.addColorStop(0, rgba(pal.band[1], 0)); rg.addColorStop(0.65, rgba(pal.band[1], 0.08 + A.band[1] * 0.14)); rg.addColorStop(1, rgba(pal.band[2], 0.02));
+  ctx.fillStyle = rg; ctx.fill(ring);
+  glowStroke(ring, pal.band[1], 1.5 + A.band[1] * 1.6, 0.9);
+  ctx.lineWidth = 1.2;                                                    // filaments from the highs
+  for (let i = 0; i < 96; i++) {
+    const u = i / 96, a = u * TAU - Math.PI / 2, pp = u < 0.5 ? u * 2 : (1 - u) * 2, v = specAt(P_MID + (1 - P_MID) * pp);
+    if (v < 0.1) continue;
+    const r1 = RING + specAt(pp * 0.92 + 0.04) * AMP + 8, r2 = r1 + v * MIN * 0.13;
+    ctx.strokeStyle = rgba(light(pal.band[2], 0.3), 0.12 + v * 0.6);
+    ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1); ctx.lineTo(cx + Math.cos(a) * r2, cy + Math.sin(a) * r2); ctx.stroke();
   }
-  const x1 = x0 + (N - 1) * gap, b2 = P().band;
-  const g = ctx.createLinearGradient(x0, 0, x1, 0);
-  [[0, 2], [0.5 - P_MID / 2, 1], [0.5 - P_LOW / 2, 0], [0.5, 0], [0.5 + P_LOW / 2, 0], [0.5 + P_MID / 2, 1], [1, 2]]
-    .forEach(([t, b]) => g.addColorStop(t, rgba(b2[b], 0.9)));
-  ctx.strokeStyle = g; ctx.lineWidth = 1.3 + A.beat * 1.5;
-  ctx.beginPath(); ctx.moveTo(x0, cy); ctx.lineTo(x1, cy); ctx.stroke();
-  for (const x of [x0 - 6, x1 + 6]) {
-    const r = 2.5 + A.band[2] * 3;
-    ctx.fillStyle = rgba(b2[2], 0.25); ctx.beginPath(); ctx.arc(x, cy, r * 3, 0, TAU); ctx.fill();
-    ctx.fillStyle = rgba(light(b2[2], 0.5), 1); ctx.beginPath(); ctx.arc(x, cy, r, 0, TAU); ctx.fill();
-  }
+  const og = ctx.createRadialGradient(cx, cy, 0, cx, cy, R0 * 2.3);        // the orb
+  og.addColorStop(0, rgba(light(pal.band[0], 0.75), 0.95)); og.addColorStop(0.22, rgba(pal.band[0], 0.75));
+  og.addColorStop(0.55, rgba(pal.band[0], 0.12)); og.addColorStop(1, rgba(pal.band[0], 0));
+  ctx.fillStyle = og; ctx.beginPath(); ctx.arc(cx, cy, R0 * 2.3, 0, TAU); ctx.fill();
+  ctx.fillStyle = rgba(pal.band[2], 0.3 + A.band[2] * 0.4);               // a slow dotted orbit
+  for (let i = 0; i < 60; i++) { const a = i / 60 * TAU + A.rot * 0.5, r = RING + AMP + MIN * 0.1; ctx.fillRect(cx + Math.cos(a) * r - 1, cy + Math.sin(a) * r - 1, 2, 2); }
 }
 
-// Mirror: a jagged wireframe spectrum and its reflection. Lows rise at the quarter points.
+// Wireframe (id 'mirror'): a jagged wireframe mountain of the spectrum. Lows rise at the quarter points.
 const JAG = Float32Array.from({ length: 200 * 8 }, (_, i) => 0.5 + 0.95 * hash(i * 1.37));
 const mBack = { x: new Float32Array(200), t: new Float32Array(200), b: new Float32Array(200) };
 const mCur = { x: new Float32Array(200), t: new Float32Array(200), b: new Float32Array(200) };
 function drawMirror() {
-  const cy = H * 0.5, ROWS = TOUCH ? 5 : 7, C = TOUCH ? 90 : 140, amp = H * 0.3;
-  const top = newPaths(3), bot = newPaths(3);
+  const cy = H * 0.68, ROWS = TOUCH ? 5 : 7, C = TOUCH ? 90 : 140, amp = H * 0.44;
+  const top = newPaths(3);
   lastPts.length = 0;
   for (let r = ROWS - 1; r >= 0; r--) {
     const row = rowAt(r * 3), fade = 1 - (r / ROWS) * 0.7, xo = (r % 2 ? 1 : -1) * r * 2.2;
@@ -1252,27 +1500,20 @@ function drawMirror() {
       const u = i / C, v = u < 0.5 ? u * 2 : (1 - u) * 2, p = Math.abs(2 * v - 1);
       const taper = Math.pow(Math.sin(Math.PI * v), 0.6);
       const h = sampleArr(row, p) * amp * taper * JAG[(i * 8 + r) % JAG.length] * fade;
-      const x = u * W + xo, yt = cy - h, yb = cy + h * 0.78, b = bandOf(p);
-      mCur.x[i] = x; mCur.t[i] = yt; mCur.b[i] = yb;
-      if (i > 0) {
-        top[b].moveTo(mCur.x[i - 1], mCur.t[i - 1]); top[b].lineTo(x, yt);
-        bot[b].moveTo(mCur.x[i - 1], mCur.b[i - 1]); bot[b].lineTo(x, yb);
-      }
-      if (r < ROWS - 1 && i < C) {          // diagonals to the row behind make the mesh
-        top[b].moveTo(x, yt); top[b].lineTo(mBack.x[i + 1], mBack.t[i + 1]);
-        bot[b].moveTo(x, yb); bot[b].lineTo(mBack.x[i + 1], mBack.b[i + 1]);
-      }
+      const x = u * W + xo, yt = cy - h, b = bandOf(p);
+      mCur.x[i] = x; mCur.t[i] = yt;
+      if (i > 0) { top[b].moveTo(mCur.x[i - 1], mCur.t[i - 1]); top[b].lineTo(x, yt); }
+      if (r < ROWS - 1 && i < C) { top[b].moveTo(x, yt); top[b].lineTo(mBack.x[i + 1], mBack.t[i + 1]); }   // diagonals to the row behind
       if (r === 0 && i % 6 === 0) lastPts.push([x, yt, P().band[b]]);
     }
-    mBack.x.set(mCur.x); mBack.t.set(mCur.t); mBack.b.set(mCur.b);
+    mBack.x.set(mCur.x); mBack.t.set(mCur.t);
   }
   const pal = P();
   ctx.lineJoin = 'miter';
   for (let b = 0; b < 3; b++) {
-    const c = pal.band[b], rc = mix(c, pal.rf, 0.6);
-    ctx.lineWidth = 3; ctx.strokeStyle = rgba(c, 0.07); ctx.stroke(top[b]);
-    ctx.lineWidth = 0.9; ctx.strokeStyle = rgba(light(c, 0.15), 0.8); ctx.stroke(top[b]);
-    ctx.lineWidth = 0.8; ctx.strokeStyle = rgba(rc, 0.42); ctx.stroke(bot[b]);
+    const c = pal.band[b];
+    ctx.lineWidth = 3.5; ctx.strokeStyle = rgba(c, 0.08); ctx.stroke(top[b]);
+    ctx.lineWidth = 1; ctx.strokeStyle = rgba(light(c, 0.15), 0.85); ctx.stroke(top[b]);
   }
   ctx.lineJoin = 'round';
   const hc = light(mix(pal.band[1], pal.band[0], 0.5), 0.5);
@@ -1284,51 +1525,54 @@ function drawMirror() {
 // Bars: a classic analyser under a night sky, labelled by band.
 const STARS = Array.from({ length: 260 }, (_, i) => ({ x: hash(i * 1.7), y: Math.pow(hash(i * 2.9 + 1), 1.4) * 0.8,
   r: 0.3 + hash(i * 5.3) * 1.2, tw: 0.4 + hash(i * 7.7) * 2.2, ph: hash(i * 9.1) * TAU }));
-const peaks = new Float32Array(64);
-function bgStars() {
-  const pal = P(), bg = pal.bgRgb;
-  const g = ctx.createLinearGradient(0, 0, 0, H);
-  g.addColorStop(0, rgba(mix(bg, BLACK, 0.4), 1));
-  g.addColorStop(0.75, rgba(mix(mix(bg, [14, 26, 48], 0.8), pal.band[1], 0.08), 1));
-  g.addColorStop(1, rgba(mix(bg, pal.band[0], 0.1), 1));
-  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-  const hi = A.band[2];
-  for (const s of STARS) {
-    const a = (0.25 + 0.75 * (0.5 + 0.5 * Math.sin(A.t * s.tw + s.ph))) * (0.55 + hi * 0.6);
-    ctx.fillStyle = `rgba(255,255,255,${Math.min(1, a).toFixed(3)})`;
-    ctx.fillRect(s.x * W, s.y * H, s.r * (1 + hi * 0.6), s.r * (1 + hi * 0.6));
-  }
+// Bars: glowing glass columns on a reflective floor. They move on springs, so they bounce a little,
+// and a light floats above each one and drifts down slowly.
+const BARS = { h: new Float32Array(64), v: new Float32Array(64), pk: new Float32Array(64), hold: new Float32Array(64) };
+function capsule(x, y, w, h) {
+  ctx.beginPath();
+  if (ctx.roundRect) ctx.roundRect(x, y, w, Math.max(h, 0.1), Math.min(w / 2, h / 2)); else ctx.rect(x, y, w, h);
+  ctx.fill();
 }
 function drawBars(dt) {
-  const NB = W < 640 ? 28 : 48, left = W * 0.07, span = W * 0.86, slot = span / NB, bw = slot * 0.66;
-  const base = H * 0.58, maxH = H * 0.44;
+  const NB = W < 640 ? 24 : 40, pal = P(), span = Math.min(W * 0.86, MIN * 2), left = (W - span) / 2, slot = span / NB, bw = slot * 0.58;
+  const floor = H * 0.64, maxH = H * 0.47, k = clamp(dt * 60, 0.25, 3), fall = H * 0.11 * clamp(SPD, 0.3, 2.5);
   lastPts.length = 0;
-  ctx.globalCompositeOperation = 'source-over';
-  for (let k = 0; k < NB; k++) {
-    const p0 = k / NB, p1 = (k + 1) / NB, pc = (p0 + p1) / 2;
-    const v = (specAt(p0) + specAt(pc) + specAt(p1)) / 3;
-    const h = Math.max(2, v * maxH), x = left + k * slot + (slot - bw) / 2, c = bandCol(pc);
-    peaks[k] = Math.max(h, peaks[k] - dt * H * 0.35 * clamp(SPD, 0.2, 3));
-    ctx.fillStyle = rgba(c, 0.1); ctx.fillRect(x - bw * 0.35, base - h - 6, bw * 1.7, h + 6);   // glow
-    const g = ctx.createLinearGradient(0, base - h, 0, base);
-    g.addColorStop(0, rgba(light(c, 0.35), 0.98)); g.addColorStop(1, rgba(c, 0.85));
-    ctx.fillStyle = g; ctx.fillRect(x, base - h, bw, h);
-    ctx.fillStyle = rgba(c, 0.13); ctx.fillRect(x, base + 4, bw, h * 0.28);                      // reflection
-    ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.fillRect(x, base - peaks[k] - 5, bw, 2);          // falling cap
-    if (k % 3 === 0) lastPts.push([x + bw / 2, base - h, c]);
+  const fg = ctx.createRadialGradient(W / 2, floor, 0, W / 2, floor, span * 0.62);   // the floor lights up with the lows
+  fg.addColorStop(0, rgba(pal.band[0], 0.1 + A.band[0] * 0.12 + A.beat * 0.14)); fg.addColorStop(1, rgba(pal.band[0], 0));
+  ctx.save(); ctx.translate(W / 2, floor); ctx.scale(1, 0.16); ctx.translate(-W / 2, -floor);
+  ctx.fillStyle = fg; ctx.fillRect(0, floor - span * 0.62, W, span * 1.24); ctx.restore();
+  for (let i = 0; i < NB; i++) {
+    const p0 = i / NB, p1 = (i + 1) / NB, pc = (p0 + p1) / 2, u = i / (NB - 1);
+    const tgt = Math.pow((specAt(p0) + specAt(pc) + specAt(p1)) / 3, 1.05) * maxH;
+    BARS.v[i] += (tgt - BARS.h[i]) * 0.2 * k * clamp(SPD, 0.3, 2.5); BARS.v[i] *= Math.pow(0.6, k); BARS.h[i] = Math.max(3, BARS.h[i] + BARS.v[i]);
+    const h = BARS.h[i], x = left + i * slot + (slot - bw) / 2, c = bandCol(pc), y0 = floor + (u - 0.5) ** 2 * H * 0.05, top = y0 - h;
+    const gr = bw * 2.6 + h * 0.18, gg = ctx.createRadialGradient(x + bw / 2, top, 0, x + bw / 2, top, gr);   // glow behind the top
+    gg.addColorStop(0, rgba(c, 0.16 + A.band[bandOf(pc)] * 0.1)); gg.addColorStop(1, rgba(c, 0));
+    ctx.fillStyle = gg; ctx.fillRect(x + bw / 2 - gr, top - gr, gr * 2, gr * 2);
+    const g = ctx.createLinearGradient(0, top, 0, y0);
+    g.addColorStop(0, rgba(light(c, 0.55), 0.95)); g.addColorStop(0.35, rgba(c, 0.8)); g.addColorStop(1, rgba(c, 0.18));
+    ctx.fillStyle = g; capsule(x, top, bw, h);
+    ctx.fillStyle = 'rgba(255,255,255,.16)'; capsule(x + bw * 0.2, top + bw * 0.25, bw * 0.16, Math.max(0, h - bw * 0.5));   // glassy highlight
+    const rg = ctx.createLinearGradient(0, y0 + 4, 0, y0 + 4 + h * 0.45);                                                     // reflection
+    rg.addColorStop(0, rgba(c, 0.2)); rg.addColorStop(1, rgba(c, 0));
+    ctx.fillStyle = rg; capsule(x, y0 + 4, bw, h * 0.45);
+    if (h + 8 >= BARS.pk[i]) { BARS.pk[i] = h + 8; BARS.hold[i] = 0.45; }                                                   // floating light
+    else if ((BARS.hold[i] -= dt) < 0) BARS.pk[i] = Math.max(h + 8, BARS.pk[i] - dt * fall);
+    ctx.fillStyle = rgba(light(c, 0.65), 0.92); ctx.beginPath(); ctx.arc(x + bw / 2, y0 - BARS.pk[i] - bw * 0.3, Math.max(1.5, bw * 0.28), 0, TAU); ctx.fill();
+    if (i % 2 === 0) lastPts.push([x + bw / 2, top, c]);
   }
-  ctx.fillStyle = 'rgba(255,255,255,.12)'; ctx.fillRect(left, base + 1, span, 1);
+  const lg = ctx.createLinearGradient(left, 0, left + span, 0);
+  lg.addColorStop(0, rgba(pal.band[0], 0)); lg.addColorStop(0.5, rgba(light(pal.band[1], 0.3), 0.35 + A.beat * 0.4)); lg.addColorStop(1, rgba(pal.band[2], 0));
+  ctx.fillStyle = lg; ctx.fillRect(left, floor + 1, span, 1.5);
   if (!S.labels) return;   // band labels: Show → Band labels (K)
   const edgesX = [left, left + P_LOW * span, left + P_MID * span, left + span];
-  ctx.font = `600 ${TOUCH ? 12 : 13}px ui-sans-serif, system-ui, sans-serif`;
   ctx.textAlign = 'center';
   for (let b = 0; b < 3; b++) {
-    const c = P().band[b], cx = (edgesX[b] + edgesX[b + 1]) / 2, y = base + Math.max(46, H * 0.09);
+    const c = pal.band[b], cx = (edgesX[b] + edgesX[b + 1]) / 2, y = floor + Math.max(70, H * 0.13);
+    ctx.font = `600 ${TOUCH ? 12 : 13}px ui-sans-serif, system-ui, sans-serif`;
     ctx.fillStyle = rgba(c, 0.85 + A.band[b] * 0.15); ctx.fillText(BAND_NAMES[b], cx, y);
     ctx.fillStyle = 'rgba(255,255,255,.4)'; ctx.font = `${TOUCH ? 10 : 11}px ui-sans-serif, system-ui, sans-serif`;
     ctx.fillText(['20–250 Hz', '250 Hz–4 kHz', '4–16 kHz'][b], cx, y + 16);
-    ctx.font = `600 ${TOUCH ? 12 : 13}px ui-sans-serif, system-ui, sans-serif`;
-    if (b > 0) { ctx.fillStyle = 'rgba(255,255,255,.1)'; ctx.fillRect(edgesX[b], base + 10, 1, Math.max(46, H * 0.09) + 12); }
   }
 }
 
@@ -2475,31 +2719,247 @@ function drawFlyover() {
   vignette(0.3);
 }
 
+/* ------------------------------------------------------------------ Monitor */
+// A patient monitor crossed with a synth scope. Lows: a heartbeat trace that fires on every kick.
+// Mids: a smooth pulse wave. Highs: the raw waveform, like an oscilloscope. Readouts on the right.
+const MON = { n: 0, head: 0, acc: 0, leads: null, ecgT: 9, ecgS: 1, kick: -1, pT: 9, pS: 0, pT2: 9, pS2: 0, wi: 0, flash: 0 };
+const ecgShape = t => { const g = (c, w, a) => a * Math.exp(-(((t - c) / w) ** 2)); return g(0.12, 0.035, 0.12) - g(0.28, 0.012, 0.16) + g(0.31, 0.014, 1) - g(0.345, 0.014, 0.32) + g(0.62, 0.06, 0.24); };
+const plethShape = t => (t < 0.22 ? Math.sin(t / 0.22 * Math.PI / 2) : Math.exp(-(t - 0.22) * 3.2) * (1 + 0.12 * Math.sin((t - 0.22) * 22)));
+function drawMonitor(dt) {
+  const pal = P(), narrow = W < 700, plotW = narrow ? W * 0.94 : W * 0.78, x0 = W * 0.03, cols = Math.max(160, Math.round(plotW / 2));
+  if (!MON.leads || MON.n !== cols) { MON.n = cols; MON.leads = [0, 1, 2].map(() => new Float32Array(cols)); MON.head = 0; }
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.fillStyle = rgba(mix(pal.bgRgb, BLACK, 0.6), 1); ctx.fillRect(0, 0, W, H);
+  const cell = Math.max(16, Math.round(MIN / 36));                                 // grid paper
+  for (const [step, a] of [[cell, 0.05], [cell * 5, 0.1]]) {
+    ctx.strokeStyle = rgba(pal.band[1], a); ctx.lineWidth = 1; ctx.beginPath();
+    for (let x = x0; x <= x0 + plotW; x += step) { ctx.moveTo(x, 0); ctx.lineTo(x, H); }
+    for (let y = H / 2 % step; y <= H; y += step) { ctx.moveTo(x0, y); ctx.lineTo(x0 + plotW, y); }
+    ctx.stroke();
+  }
+  if (A.kickN !== MON.kick) { if (MON.kick >= 0) { MON.ecgT = 0; MON.ecgS = 0.55 + Math.min(1, A.beat) * 0.6; MON.pT2 = MON.pT; MON.pS2 = MON.pS; MON.pT = -0.12; MON.pS = 0.35 + A.band[1] * 0.8; MON.flash = 1; } MON.kick = A.kickN; }
+  const sweep = A.bpm ? 240 / A.bpm : 3.5, colT = sweep / cols;                    // one screen = four beats
+  MON.acc += dt / colT * clamp(SPD, 0.3, 2.5);
+  const L = MON.leads;
+  while (MON.acc >= 1) {
+    MON.acc -= 1;
+    const per = A.bpm ? 60 / A.bpm : 0.6;
+    MON.ecgT += colT / 0.55; MON.pT += colT / (per * 1.15); MON.pT2 += colT / (per * 1.15);
+    const h = MON.head;
+    L[0][h] = (MON.ecgT < 1 ? ecgShape(MON.ecgT) * MON.ecgS : 0) + A.band[0] * 0.05 + (Math.random() - 0.5) * 0.012;
+    const pl = (t, a) => (t >= 0 && t < 3 ? plethShape(t) * a : 0);
+    L[1][h] = (pl(MON.pT, MON.pS) + pl(MON.pT2, MON.pS2)) * 0.75 + A.band[1] * 0.1;
+    MON.wi = (MON.wi + 5) % NPTS; L[2][h] = A.wavePts[MON.wi] * (0.6 + A.band[2] * 1.6);
+    MON.head = (h + 1) % cols;
+  }
+  const laneH = H * 0.26, centres = [H * 0.24, H * 0.52, H * 0.8], gap = Math.max(4, Math.round(cols * 0.035)), dx = plotW / (cols - 1);
+  ctx.font = `600 ${narrow ? 11 : 12}px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`;
+  ctx.textAlign = 'left';
+  for (let b = 0; b < 3; b++) {
+    const c = pal.band[b], cy = centres[b], sc = laneH * [0.62, 0.55, 0.5][b], arr = L[b], path = new Path2D();
+    let pen = false;
+    for (let i = 0; i < cols; i++) {
+      const d = (i - MON.head + cols) % cols;
+      if (d < gap) { pen = false; continue; }                                       // the erase bar ahead of the pen
+      const x = x0 + i * dx, y = cy - arr[i] * sc;
+      if (!pen || i === 0) { path.moveTo(x, y); pen = true; } else path.lineTo(x, y);
+    }
+    ctx.globalCompositeOperation = 'lighter'; ctx.lineJoin = 'round';
+    ctx.strokeStyle = rgba(c, 0.18); ctx.lineWidth = 5; ctx.stroke(path);
+    ctx.strokeStyle = rgba(light(c, 0.35), 0.95); ctx.lineWidth = 1.6; ctx.stroke(path);
+    const hx = x0 + ((MON.head - 1 + cols) % cols) * dx, hy = cy - arr[(MON.head - 1 + cols) % cols] * sc;
+    ctx.fillStyle = rgba(light(c, 0.7), 1); ctx.beginPath(); ctx.arc(hx, hy, 2.6, 0, TAU); ctx.fill();
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.fillStyle = rgba(c, 0.85); ctx.fillText(['LOWS · BEAT', 'MIDS · PULSE', 'HIGHS · SCOPE'][b], x0 + 6, cy - laneH * 0.42);
+  }
+  MON.flash = Math.max(0, MON.flash - dt * 3);
+  const vals = [A.bpm ? String(Math.round(A.bpm)) : '--', String(Math.round(A.band[1] * 100)), String(Math.round(A.band[2] * 100))];
+  const units = ['BPM', 'MIDS %', 'HIGHS %'];
+  for (let b = 0; b < 3; b++) {
+    const c = pal.band[b], big = narrow ? 26 : Math.round(clamp(MIN * 0.09, 34, 78));
+    const x = narrow ? W - 12 : x0 + plotW + (W - x0 - plotW) / 2, y = narrow ? centres[b] - laneH * 0.3 : centres[b] + big * 0.35;
+    ctx.textAlign = narrow ? 'right' : 'center';
+    ctx.fillStyle = rgba(light(c, b === 0 ? MON.flash * 0.6 : 0.1), 1);
+    ctx.font = `300 ${big}px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`; ctx.fillText(vals[b], x, y);
+    ctx.font = `600 ${narrow ? 10 : 12}px ui-sans-serif, system-ui, sans-serif`; ctx.fillStyle = rgba(c, 0.8);
+    ctx.fillText(units[b] + (b === 0 && MON.flash > 0.5 ? ' ♥' : ''), x, y + (narrow ? 13 : 20));
+  }
+}
+
+/* --------------------------------------------------------------------- Tide */
+// Calm: moonlit sea. The far waves follow the highs, the near ones the lows; the moon breathes slowly.
+const TIDE = { t: 0, lv: [0, 0, 0] };
+function drawTide(dt) {
+  const pal = P(), hz = H * 0.52, bg = pal.bgRgb;
+  TIDE.t += dt * (0.2 + 0.3 * clamp(SPD, 0, 2.5));
+  for (let b = 0; b < 3; b++) TIDE.lv[b] += (A.band[b] - TIDE.lv[b]) * Math.min(1, dt * 1.5);
+  const t = TIDE.t;
+  ctx.globalCompositeOperation = 'source-over';
+  const sky = ctx.createLinearGradient(0, 0, 0, hz);
+  sky.addColorStop(0, rgba(mix(bg, BLACK, 0.35), 1)); sky.addColorStop(1, rgba(mix(bg, pal.band[1], 0.22), 1));
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, W, hz + 2);
+  drawStars(0.42, 0.5);
+  const mx = W * 0.5, my = hz - MIN * 0.17, mr = MIN * 0.065 * (1 + TIDE.lv[0] * 0.08);
+  const mg = ctx.createRadialGradient(mx, my, mr * 0.8, mx, my, mr * 5);
+  mg.addColorStop(0, rgba(light(pal.band[1], 0.5), 0.35)); mg.addColorStop(1, rgba(pal.band[1], 0));
+  ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = mg; ctx.fillRect(mx - mr * 5, my - mr * 5, mr * 10, mr * 10);
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.fillStyle = rgba(light(pal.band[1], 0.8), 0.95); ctx.beginPath(); ctx.arc(mx, my, mr, 0, TAU); ctx.fill();
+  for (let j = 0; j < 7; j++) {                                                  // far to near
+    const f = j / 6, y0 = hz + Math.pow(f, 1.7) * (H - hz) * 0.94, b = 2 - Math.min(2, Math.floor(f * 3));
+    const amp = (1.5 + f * 16) * (MIN / 700) * (1 + TIDE.lv[b] * 1.2), k1 = 0.012 / (0.4 + f), k2 = 0.031 / (0.4 + f);
+    const col = mix(mix(bg, pal.band[1], 0.16 + (1 - f) * 0.12), BLACK, 0.1 + f * 0.45), path = new Path2D();
+    path.moveTo(0, H);
+    for (let x = 0; x <= W + 8; x += 8) path.lineTo(x, y0 + Math.sin(x * k1 + t * (0.6 + f) + j) * amp + Math.sin(x * k2 - t * (0.9 + f) * 1.3 + j * 2) * amp * 0.45);
+    path.lineTo(W, H); path.closePath();
+    ctx.fillStyle = rgba(col, 1); ctx.fill(path);
+  }
+  ctx.globalCompositeOperation = 'lighter';                                     // the moon's path on the water
+  for (let i = 0; i < 46; i++) {
+    const y = hz + 4 + i * (H - hz) / 46, w = (5 + i * 2.2) * (0.55 + 0.45 * Math.sin(t * 2.4 + i * 1.7)) * (0.7 + TIDE.lv[2] * 0.9);
+    ctx.fillStyle = rgba(light(pal.band[1], 0.6), 0.28 * (1 - i / 46));
+    ctx.fillRect(mx - w / 2 + Math.sin(t * 1.5 + i) * 5, y, w, 1.6);
+  }
+}
+
+/* ------------------------------------------------------------------ Breathe */
+// Calm: a soft orb of light on a slow breathing cycle, opening a little with the music.
+const BR = { t: 0, lv: 0 };
+function drawBreathe(dt) {
+  const pal = P(), cx = W / 2, cy = H / 2;
+  BR.t += dt * clamp(SPD, 0, 2.5);
+  BR.lv += (A.band[0] * 0.55 + A.band[1] * 0.45 - BR.lv) * Math.min(1, dt * 1.2);
+  const breath = 0.5 + 0.5 * Math.sin(BR.t * TAU / 9), R0 = MIN * (0.11 + breath * 0.05 + BR.lv * 0.04);
+  ctx.lineWidth = 1.2;
+  for (let i = 0; i < 6; i++) {
+    ctx.strokeStyle = rgba(pal.band[i % 3], (0.1 - i * 0.013) * (0.6 + BR.lv));
+    ctx.beginPath(); ctx.arc(cx, cy, R0 * (1.5 + i * 0.55) + Math.sin(BR.t * 0.5 + i) * 4, 0, TAU); ctx.stroke();
+  }
+  for (let b = 0; b < 3; b++) for (let j = 0; j < 6; j++) {                       // petals of light
+    const a = j / 6 * TAU + BR.t * 0.04 * (b + 1) + b * 0.52, d = R0 * (0.55 + b * 0.18), r = R0 * (0.75 + A.band[b] * 0.35);
+    const px = cx + Math.cos(a) * d, py = cy + Math.sin(a) * d, g = ctx.createRadialGradient(px, py, 0, px, py, r);
+    g.addColorStop(0, rgba(pal.band[b], 0.06 + A.band[b] * 0.05)); g.addColorStop(1, rgba(pal.band[b], 0));
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(px, py, r, 0, TAU); ctx.fill();
+  }
+  const og = ctx.createRadialGradient(cx, cy, 0, cx, cy, R0 * 1.6);
+  og.addColorStop(0, rgba(light(pal.band[1], 0.6), 0.55)); og.addColorStop(0.5, rgba(pal.band[0], 0.18)); og.addColorStop(1, rgba(pal.band[0], 0));
+  ctx.fillStyle = og; ctx.beginPath(); ctx.arc(cx, cy, R0 * 1.6, 0, TAU); ctx.fill();
+}
+
+/* ------------------------------------------------------------------- Plasma */
+// Retro: a kaleidoscopic plasma, early-2000s desktop style. The lows zoom, the mids twist, colours cycle.
+const PLA = { cv: null, img: null, w: 0, h: 0, t: 0, lut: null, lutKey: '' };
+function drawPlasma(dt) {
+  const w = W < 700 ? 150 : 240, h = Math.max(80, Math.round(w * H / W)), pal = P();
+  if (!PLA.cv || PLA.w !== w || PLA.h !== h) { PLA.cv = document.createElement('canvas'); PLA.cv.width = w; PLA.cv.height = h; PLA.w = w; PLA.h = h; PLA.img = PLA.cv.getContext('2d').createImageData(w, h); }
+  const lk = pal.low + pal.mid + pal.high + pal.ex;
+  if (PLA.lutKey !== lk) {                                   // a looping colour ramp through the palette
+    PLA.lutKey = lk; PLA.lut = new Uint8Array(256 * 3);
+    const stops = [pal.band[0], pal.band[1], pal.band[2], pal.ex, pal.band[0]];
+    for (let i = 0; i < 256; i++) { const x = i / 256 * 4, j = Math.floor(x), c = mix(stops[j], stops[j + 1], x - j); PLA.lut.set([c[0], c[1], c[2]], i * 3); }
+  }
+  PLA.t += dt * clamp(SPD, 0, 2.5);
+  const t = PLA.t, zoom = 1 / (1 + A.band[0] * 0.35 + A.beat * 0.2), tw = A.band[1] * 2.2, d = PLA.img.data, lut = PLA.lut, sh = (t * 40) | 0;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    let u = Math.abs(x / w - 0.5) * 2 * zoom, v = Math.abs(y / h - 0.5) * 2 * zoom * h / w * 1.6;   // mirrored: a kaleidoscope
+    const r = Math.sqrt(u * u + v * v), a = Math.atan2(v, u) + tw * r;
+    u = Math.cos(a) * r; v = Math.sin(a) * r;
+    const val = Math.sin(u * 19 + t) + Math.sin(v * 15 - t * 1.3) + Math.sin((u + v) * 11 + t * 0.7) + Math.sin(r * 24 - t * 2);
+    const ci = (((val + 4) * 64 + sh) & 255) * 3, o = (y * w + x) * 4;
+    d[o] = lut[ci]; d[o + 1] = lut[ci + 1]; d[o + 2] = lut[ci + 2]; d[o + 3] = 255;
+  }
+  PLA.cv.getContext('2d').putImageData(PLA.img, 0, 0);
+  ctx.globalCompositeOperation = 'source-over'; ctx.imageSmoothingEnabled = true;
+  ctx.drawImage(PLA.cv, 0, 0, W, H);
+  const vg = ctx.createRadialGradient(W / 2, H / 2, MIN * 0.3, W / 2, H / 2, Math.max(W, H) * 0.75);   // soft vignette
+  vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, `rgba(0,0,0,${0.55 - A.beat * 0.2})`);
+  ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
+}
+
+/* ----------------------------------------------------------------- Spectrum */
+// Retro: a classic LED spectrum analyser (green, amber, red segments with peak holds) under a glowing scope line.
+const LED = { pk: new Float32Array(48), hold: new Float32Array(48) };
+const LED_COL = [[43, 255, 106], [190, 255, 40], [255, 205, 40], [255, 70, 50]];
+function drawSpectrum(dt) {
+  const NB = W < 640 ? 20 : 32, span = Math.min(W * 0.84, MIN * 1.9), left = (W - span) / 2, slot = span / NB, bw = slot * 0.74;
+  const segH = Math.max(4, Math.round(H / 120)), gap = Math.max(2, Math.round(segH / 2.5)), base = H * 0.86, maxSeg = Math.floor(H * 0.5 / (segH + gap));
+  ctx.globalCompositeOperation = 'source-over';
+  lastPts.length = 0;
+  for (let i = 0; i < NB; i++) {
+    const p0 = i / NB, p1 = (i + 1) / NB, v = (specAt(p0) + specAt((p0 + p1) / 2) + specAt(p1)) / 3, n = Math.round(clamp(v, 0, 1.05) * maxSeg), x = left + i * slot + (slot - bw) / 2;
+    if (n >= LED.pk[i]) { LED.pk[i] = n; LED.hold[i] = 0.6; } else if ((LED.hold[i] -= dt) < 0) LED.pk[i] = Math.max(n, LED.pk[i] - dt * 14 * clamp(SPD, 0.3, 2.5));
+    for (let sgm = 0; sgm < maxSeg; sgm++) {
+      const f = sgm / maxSeg, col = LED_COL[f < 0.55 ? 0 : f < 0.72 ? 1 : f < 0.86 ? 2 : 3], y = base - (sgm + 1) * (segH + gap);
+      ctx.fillStyle = sgm < n ? rgba(col, 0.95) : rgba(col, 0.07);
+      ctx.fillRect(x, y, bw, segH);
+    }
+    const py = base - (Math.round(LED.pk[i]) + 1) * (segH + gap), f = LED.pk[i] / maxSeg;
+    ctx.fillStyle = rgba(LED_COL[f < 0.55 ? 0 : f < 0.72 ? 1 : f < 0.86 ? 2 : 3], 1); ctx.fillRect(x, py, bw, segH);
+    if (i % 2 === 0) lastPts.push([x + bw / 2, base - n * (segH + gap), LED_COL[0]]);
+  }
+  const cy = H * 0.2, amp = H * 0.1, path = new Path2D();                       // the scope
+  for (let i = 0; i < NPTS; i++) { const x = left + i / (NPTS - 1) * span, y = cy + A.wavePts[i] * amp * (0.8 + A.band[0]); i ? path.lineTo(x, y) : path.moveTo(x, y); }
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.strokeStyle = 'rgba(43,255,106,.18)'; ctx.lineWidth = 6; ctx.stroke(path);
+  ctx.strokeStyle = 'rgba(170,255,190,.95)'; ctx.lineWidth = 1.5; ctx.stroke(path);
+}
+
+/* ------------------------------------------------------------------- Vortex */
+// Retro: a feedback tunnel. Each frame zooms and turns the last one, and draws the waveform as a ring on top.
+const VX = { a: null, b: null, w: 0, h: 0, hue: 0, dir: 1 };
+function drawVortex(dt) {
+  const w = Math.max(160, Math.round(W / 2)), h = Math.max(100, Math.round(H / 2)), pal = P();
+  if (!VX.a || VX.w !== w || VX.h !== h) {
+    VX.w = w; VX.h = h;
+    [VX.a, VX.b] = [0, 1].map(() => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; });
+  }
+  const src = VX.a, dst = VX.b, d = dst.getContext('2d'), sp = clamp(SPD, 0, 2.5);
+  if (A.drop > 0.9) VX.dir = -VX.dir;
+  d.globalCompositeOperation = 'source-over'; d.globalAlpha = 1; d.fillStyle = '#000'; d.fillRect(0, 0, w, h);
+  d.save(); d.translate(w / 2, h / 2); d.rotate((0.006 + A.band[1] * 0.03) * VX.dir * sp);
+  const z = 1 + (0.012 + A.band[0] * 0.045 + A.beat * 0.03) * sp; d.scale(z, z);
+  d.globalAlpha = 0.9; d.drawImage(src, -w / 2, -h / 2); d.restore();
+  VX.hue = (VX.hue + dt * (0.15 + A.band[2] * 0.6) * sp) % 3;
+  const k = Math.floor(VX.hue), col = mix(pal.band[k], pal.band[(k + 1) % 3], VX.hue - k), r0 = Math.min(w, h) * (0.16 + A.band[0] * 0.06);
+  d.globalCompositeOperation = 'lighter'; d.globalAlpha = 1; d.lineWidth = 2; d.strokeStyle = rgba(light(col, 0.3), 0.95);
+  d.beginPath();
+  for (let i = 0; i <= NPTS; i++) { const a = i / NPTS * TAU, r = r0 * (1 + A.wavePts[i % NPTS] * 0.6); const x = w / 2 + Math.cos(a) * r, y = h / 2 + Math.sin(a) * r; i ? d.lineTo(x, y) : d.moveTo(x, y); }
+  d.stroke();
+  VX.a = dst; VX.b = src;
+  ctx.globalCompositeOperation = 'source-over'; ctx.imageSmoothingEnabled = true; ctx.drawImage(dst, 0, 0, W, H);
+}
+
 /* ================================================================ catalogue */
 const MODES = [
   { id: 'waves',     name: 'Waves',     g: ['electronic', 'rock', 'pop'],           trail: 0.28, draw: drawWaves,   tip: 'Layered strings: thick lows, medium mids, thin highs' },
-  { id: 'silk',      name: 'Silk',      g: ['electronic', 'techno', 'ambient'],               trail: 0.4,  draw: drawSilk,    tip: 'Three ribbons of fine lines: lows swell, mids ripple, highs shimmer' },
-  { id: 'pulse',     name: 'Pulse',     g: ['electronic', 'techno', 'hiphop', 'rock', 'pop'], trail: 0.55, draw: drawPulse,   tip: 'Mirrored bars on a line: lows in the centre, highs at the ends' },
-  { id: 'mirror',    name: 'Mirror',    g: ['electronic', 'techno', 'rock'],                  trail: 0.5,  draw: drawMirror,  tip: 'Wireframe spectrum with its reflection' },
-  { id: 'bars',      name: 'Bars',      g: ['electronic', 'hiphop', 'rock', 'pop'], trail: 1,    draw: drawBars,    tip: 'Classic analyser under a night sky, labelled by band', bg: bgStars },
+  { id: 'silk',      name: 'Silk',      g: ['calm', 'electronic', 'techno', 'ambient'],               trail: 0.4,  draw: drawSilk,    tip: 'Three ribbons of fine lines: lows swell, mids ripple, highs shimmer' },
+  { id: 'pulse',     name: 'Pulse',     g: ['electronic', 'techno', 'hiphop', 'rock', 'pop'], trail: 0.4,  draw: drawPulse,   tip: 'A heart of light: the orb swells with the lows, kicks send shockwaves, the mids ring around it' },
+  { id: 'mirror',    name: 'Wireframe', g: ['electronic', 'techno', 'rock'],                  trail: 0.5,  draw: drawMirror,  tip: 'A jagged wireframe mountain of the spectrum' },
+  { id: 'bars',      name: 'Bars',      g: ['electronic', 'hiphop', 'rock', 'pop'], trail: 0.85, draw: drawBars,    tip: 'Glass columns on a reflective floor, with floating lights above them' },
+  { id: 'monitor',   name: 'Monitor',   g: ['electronic', 'techno', 'retro'],               draw: drawMonitor,  tip: 'A patient monitor and synth scope: a heartbeat on every kick, a pulse wave for the mids, the raw waveform for the highs' },
   { id: 'halo',      name: 'Halo',      g: ['electronic', 'techno', 'hiphop', 'pop'],         trail: 0.6,  draw: drawHalo,    tip: 'Radial bars round a dark disc: lows at the top, highs at the bottom' },
   { id: 'orbit',     name: 'Orbit',     g: ['electronic', 'techno', 'ambient'],               trail: 0.28, draw: drawOrbit,   tip: 'Circular strings that pulse on the kick' },
   { id: 'sphere',    name: 'Sphere',    g: ['electronic', 'techno', 'pop'],                   trail: 0.5,  draw: drawSphere,  tip: 'Spiky globe of dots: lows on the equator, highs at the poles' },
   { id: 'ridges',    name: 'Ridges',    g: ['electronic', 'techno', 'ambient'],     trail: 0.6,  draw: drawRidges,  tip: 'Scrolling 3D landscape of the spectrum' },
   { id: 'flyover',   name: 'Flyover',   g: ['techno', 'electronic'],                draw: drawFlyover,  tip: 'Fly over a wireframe landscape made of the music; new sound rolls in from the horizon' },
-  { id: 'contours',  name: 'Contours',  g: ['techno', 'ambient', 'electronic'],     trail: 0.5,  draw: drawContours, tip: 'A topographic map: the lows raise the centre, the mids ripple outward, the highs add texture' },
-  { id: 'aurora',    name: 'Aurora',    g: ['ambient', 'electronic', 'indie'],      draw: drawAurora,   tip: 'Curtains of light, one per band: lows low and wide, highs high and thin' },
-  { id: 'daydream',  name: 'Daydream',  g: ['indie', 'ambient'],                    draw: drawDaydream, tip: 'Paper hills under a warm sun; follows vocals, guitars and snare' },
+  { id: 'contours',  name: 'Contours',  g: ['calm', 'techno', 'ambient', 'electronic'],     trail: 0.5,  draw: drawContours, tip: 'A topographic map: the lows raise the centre, the mids ripple outward, the highs add texture' },
+  { id: 'aurora',    name: 'Aurora',    g: ['calm', 'ambient', 'electronic', 'indie'],      draw: drawAurora,   tip: 'Curtains of light, one per band: lows low and wide, highs high and thin' },
+  { id: 'daydream',  name: 'Daydream',  g: ['calm', 'indie', 'ambient'],                    draw: drawDaydream, tip: 'Paper hills under a warm sun; follows vocals, guitars and snare' },
   { id: 'vinyl',     name: 'Vinyl',     g: ['indie', 'hiphop', 'rock'],             draw: drawVinyl,    tip: 'A spinning record: outer grooves are the lows, inner grooves the highs' },
   { id: 'cassette',  name: 'Cassette',  g: ['indie', 'hiphop', 'rock', 'pop'],      draw: drawCassette, tip: 'A mixtape with spinning reels and a VU meter for lows, mids and highs' },
-  { id: 'rain',      name: 'Rain',      g: ['indie', 'hiphop', 'ambient'],          draw: drawRain,     tip: 'City lights through a rainy window; the highs bring more running drops' },
-  { id: 'fireflies', name: 'Fireflies', g: ['indie', 'ambient'],                    draw: drawFireflies, tip: 'A meadow at night; fireflies glow by band, the grass sways with the mids' },
-  { id: 'murmur',    name: 'Murmuration', g: ['indie', 'ambient'],                  draw: drawMurmur,   tip: 'Starlings at dusk: hits ripple through the flock, the lows hum in the wires' },
-  { id: 'marble',    name: 'Marbling',  g: ['indie', 'ambient'],                    draw: drawMarble,   tip: 'Suminagashi ink marbling: every hit drops ink, the mids stir the water' },
+  { id: 'rain',      name: 'Rain',      g: ['calm', 'indie', 'hiphop', 'ambient'],          draw: drawRain,     tip: 'City lights through a rainy window; the highs bring more running drops' },
+  { id: 'fireflies', name: 'Fireflies', g: ['calm', 'indie', 'ambient'],                    draw: drawFireflies, tip: 'A meadow at night; fireflies glow by band, the grass sways with the mids' },
+  { id: 'murmur',    name: 'Murmuration', g: ['calm', 'indie', 'ambient'],                  draw: drawMurmur,   tip: 'Starlings at dusk: hits ripple through the flock, the lows hum in the wires' },
+  { id: 'marble',    name: 'Marbling',  g: ['calm', 'indie', 'ambient'],                    draw: drawMarble,   tip: 'Suminagashi ink marbling: every hit drops ink, the mids stir the water' },
   { id: 'bloom',     name: 'Bloom',     g: ['indie', 'pop', 'ambient'],             draw: drawBloom,    tip: 'Sunflowers: petals stretch with the mids, seeds run from lows to highs' },
-  { id: 'lava',      name: 'Lava lamp', g: ['indie', 'pop', 'ambient', 'hiphop'],   draw: drawLava,     tip: 'Wax blobs that rise and merge: big = lows, medium = mids, small = highs' },
+  { id: 'lava',      name: 'Lava lamp', g: ['calm', 'indie', 'pop', 'ambient', 'hiphop'],   draw: drawLava,     tip: 'Wax blobs that rise and merge: big = lows, medium = mids, small = highs' },
   { id: 'campfire',  name: 'Campfire',  g: ['indie', 'rock'],                       draw: drawCampfire, tip: 'Flames grow with the lows, flicker with the mids; the highs throw sparks' },
   { id: 'poster',    name: 'Riso poster', g: ['indie', 'rock', 'pop', 'hiphop'],    draw: drawPoster,   tip: 'A risograph gig poster: each letter of your text stretches with the music' },
+  { id: 'tide',      name: 'Tide',      g: ['calm', 'ambient', 'indie'],            draw: drawTide,     tip: 'A moonlit sea: far waves follow the highs, near waves the lows' },
+  { id: 'breathe',   name: 'Breathe',   g: ['calm', 'ambient'],                     trail: 0.22, draw: drawBreathe, noBurst: true, tip: 'A soft orb of light on a slow breathing cycle' },
+  { id: 'plasma',    name: 'Plasma',    g: ['retro', 'electronic', 'pop'],          draw: drawPlasma,   tip: 'A kaleidoscopic plasma: the lows zoom, the mids twist' },
+  { id: 'spectrum',  name: 'LED spectrum', g: ['retro', 'rock', 'pop', 'hiphop'],   trail: 1, draw: drawSpectrum, tip: 'A classic LED analyser with peak holds, under a scope line' },
+  { id: 'vortex',    name: 'Vortex',    g: ['retro', 'electronic', 'techno'],       draw: drawVortex,   tip: 'A swirling feedback tunnel around the waveform' },
 ];
 MODES.forEach(m => { if (!m.bg && !m.trail) { m.bg = 'self'; m.noBurst = true; } });
 const MODE_BY_ID = Object.fromEntries(MODES.map(m => [m.id, m]));
@@ -2509,6 +2969,7 @@ const MODE_BY_ID = Object.fromEntries(MODES.map(m => [m.id, m]));
 //   smooth/gains: added to / multiplied with your own tuning; tempo: centre of the BPM search
 const GENRES = [
   { id: 'all',        name: 'All',        pal: 'Neon',   note: 'Every visual. Reacts to both the kick and the snare / vocals.', prof: { hit: 'both', smooth: 0, gains: [1, 1, 1], tempo: 120, flash: 1 } },
+  { id: 'favs',       name: '★ Favourites', pal: 'Neon', note: 'The visuals you starred. Star the one on screen with ☆ next to the visuals (X).', prof: { hit: 'both', smooth: 0, gains: [1, 1, 1], tempo: 120, flash: 1 } },
   { id: 'electronic', name: 'Electronic', pal: 'Neon',   note: 'Locks onto the kick with a fast, punchy response.', prof: { hit: 'kick', smooth: -0.1, gains: [1, 1, 1], tempo: 126, flash: 1 } },
   { id: 'techno',     name: 'Techno',     pal: 'Mono',   note: 'Locks onto a driving four-on-the-floor kick. Dark and hypnotic.', prof: { hit: 'kick', smooth: -0.15, gains: [1.15, 0.95, 1.05], tempo: 132, flash: 0.9 } },
   { id: 'indie',      name: 'Indie',      pal: 'Film',   note: 'Follows vocals, guitars and snare with a gentle response.', prof: { hit: 'onset', smooth: 0.15, gains: [0.9, 1.15, 1.1], tempo: 110, flash: 0.7 } },
@@ -2516,15 +2977,20 @@ const GENRES = [
   { id: 'rock',       name: 'Rock',       pal: 'Sunset', note: 'Drums and guitars. Punchy mids.', prof: { hit: 'both', smooth: -0.05, gains: [1, 1.15, 1], tempo: 120, flash: 1 } },
   { id: 'ambient',    name: 'Ambient',    pal: 'Dusk',   note: 'Slow and smooth, with no hard flashes.', prof: { hit: 'soft', smooth: 0.3, gains: [0.9, 1, 1.2], tempo: 80, flash: 0.3 } },
   { id: 'pop',        name: 'Pop',        pal: 'Toxic',  note: 'Balanced between the beat and the vocals.', prof: { hit: 'both', smooth: 0, gains: [1, 1.05, 1.05], tempo: 115, flash: 1 } },
+  { id: 'calm',       name: 'Calm',       pal: 'Dusk',   note: 'Relaxing visuals that stay in the background: slow, smooth, no flashes or sparks.', prof: { hit: 'soft', smooth: 0.35, gains: [0.9, 1, 1.05], tempo: 85, flash: 0, calm: true } },
+  { id: 'retro',      name: 'Retro',      pal: 'Y2K',    note: 'Early-2000s desktop player style: plasma, an LED analyser, a feedback tunnel and a glossy skin.', prof: { hit: 'both', smooth: -0.05, gains: [1, 1, 1], tempo: 120, flash: 0.6 } },
 ];
 const GENRE_BY_ID = Object.fromEntries(GENRES.map(g => [g.id, g]));
 const genre = () => GENRE_BY_ID[S.genre] || GENRES[0];
 const prof = () => genre().prof;
-const listFor = id => (id === 'all' ? MODES : MODES.filter(m => m.g.includes(id)));
+const listFor = id => (id === 'all' ? MODES : id === 'favs' ? MODES.filter(m => S.favs.includes(m.id)) : MODES.filter(m => m.g.includes(id)));
 const curMode = () => MODE_BY_ID[S.mode] || MODES[0];
 const palDefault = id => Math.max(0, PALETTES.findIndex(p => p.name === (GENRE_BY_ID[id] || GENRES[0]).pal));
 
-if (!GENRE_BY_ID[S.genre]) S.genre = 'all';
+S.favs = Array.isArray(S.favs) ? S.favs.filter(id => MODE_BY_ID[id]) : [];
+if (!BG_STYLES.some(x => x[0] === S.bg)) S.bg = 'auto';
+if (!['subs', 'karaoke', 'behind', 'top'].includes(S.lyStyle)) S.lyStyle = 'subs';
+if (!GENRE_BY_ID[S.genre] || !listFor(S.genre).length) S.genre = 'all';
 R.pal = clamp(S.palBy[S.genre] ?? palDefault(S.genre), 0, PALETTES.length - 1);
 if (!listFor(S.genre).some(m => m.id === S.mode)) S.mode = listFor(S.genre)[0].id;
 
@@ -2738,13 +3204,23 @@ function mediaSession(np) {
     for (const k in h) navigator.mediaSession.setActionHandler(k, h[k]);
   } catch (e) {}
 }
+// Study mode folds into a strip of numbers at the top while a timer or stopwatch runs and nobody is touching anything.
+const studyCompact = () => R.running && S.study.on && document.body.classList.contains('idle') && (ST.tmRun || ST.swRun);
 function applyOverlays() {
-  const run = R.running;
+  const run = R.running, compact = studyCompact();
   $('#legend').classList.toggle('off', !S.legend);
   $('#np').hidden = !(run && S.nowPlaying && R.np);
   $('#wx').hidden = !(run && S.weather && S.showWx && (WX.data || WX.err || WX.loading));
-  $('#lyrics').hidden = !(run && S.lyricsOn && LY.lines && LY.lines.length && !S.study.on);
+  $('#lyrics').hidden = !(run && S.lyricsOn && LY.lines && LY.lines.length && (!S.study.on || compact));
   $('#study').hidden = !(run && S.study.on);
+  $('#study').classList.toggle('away', compact);
+  $('#stStrip').hidden = !compact;
+  for (const [sel, k] of [['#legend', 'legend'], ['#np', 'np'], ['#wx', 'wx'], ['#stStrip', 'study']]) {
+    const el = $(sel), on = !!S.pins[k], b = el.querySelector('.pin');
+    el.classList.toggle('pinned', on);
+    b.setAttribute('aria-pressed', on); b.title = on ? 'Pinned: stays on screen. Click to let it hide with the controls' : 'Pin: keep it on screen';
+  }
+  if (compact) tickStudy();
 }
 
 /* ============================================================= player */
@@ -2816,12 +3292,15 @@ function toggleMute() { const cur = +$('#vol').value; if (cur > 0) { R.unmute = 
 
 /* ============================================================= lyrics */
 // Synced lyrics from LRCLIB (a free, open lyrics database) when it has the song.
-const LY = { key: '', lines: null, idx: -2 };
+const LY = { key: '', lines: null, idx: -2, state: 'nosong' };   // state: nosong | demo | loading | found | missing
+const LY_SAY = { nosong: 'Lyrics need the song’s name: open a tagged file or connect Spotify.', demo: 'The demo tracks have no lyrics.',
+  loading: 'Looking for lyrics…', missing: 'No lyrics found for this song.', found: 'Lyrics on.' };
 async function loadLyrics(np) {
-  LY.lines = null; LY.idx = -2; $('#lyCur').textContent = ''; $('#lyNext').textContent = '';
+  LY.lines = null; LY.idx = -2; for (const id of ['#lyPrev', '#lyCur', '#lyNext', '#lyNext2']) $(id).textContent = '';
   const key = np ? `${np.artist}|${np.title}` : ''; LY.key = key;
+  LY.state = !np || !np.title || !np.artist ? 'nosong' : np.source === 'demo' ? 'demo' : 'loading';
   applyOverlays();
-  if (!np || !np.title || !np.artist || np.source === 'demo') return;
+  if (LY.state !== 'loading') return;
   try {
     const artist = np.artist.split(',')[0].trim(), q = new URLSearchParams({ track_name: np.title, artist_name: artist });
     if (np.album) q.set('album_name', np.album);
@@ -2835,8 +3314,16 @@ async function loadLyrics(np) {
     if (LY.key !== key) return;
     LY.lines = j && j.syncedLyrics ? parseLrc(j.syncedLyrics) : null;
   } catch (e) { /* offline or blocked: no lyrics */ }
+  if (LY.key !== key) return;
+  LY.state = LY.lines && LY.lines.length ? 'found' : 'missing';
+  if (LY.state === 'missing' && S.lyricsOn && R.running) toast(LY_SAY.missing);
   applyOverlays();
 }
+function toggleLyrics() {
+  S.lyricsOn = !S.lyricsOn; applyUI(); save();
+  toast(S.lyricsOn ? LY_SAY[LY.state] : 'Lyrics off.');
+}
+function setLyStyle(st) { S.lyStyle = st; LY.idx = -2; applyUI(); save(); }
 function parseLrc(t) {
   const out = [];
   for (const line of t.split('\n')) {
@@ -2853,11 +3340,11 @@ function tickLyrics() {
   for (let k = 0; k < LY.lines.length && LY.lines[k].t <= p + 0.25; k++) i = k;
   if (i === LY.idx) return;
   LY.idx = i;
-  const cur = $('#lyCur');
+  const cur = $('#lyCur'), line = k => (LY.lines[k] && LY.lines[k].text) || '';
   cur.classList.remove('in'); void cur.offsetWidth;
-  cur.textContent = i >= 0 ? LY.lines[i].text || '♪' : '';
+  cur.textContent = i >= 0 ? line(i) || '♪' : '';
   cur.classList.add('in');
-  $('#lyNext').textContent = (LY.lines[i + 1] && LY.lines[i + 1].text) || '';
+  $('#lyPrev').textContent = i > 0 ? line(i - 1) : ''; $('#lyNext').textContent = line(i + 1); $('#lyNext2').textContent = line(i + 2);
 }
 
 /* ============================================================ Spotify */
@@ -2917,7 +3404,7 @@ async function spToken(body) {
     throw new Error(spExplain(j.error || '', j.error_description || '', r.status));
   }
   const j = await r.json(), old = spTok() || {};
-  const t = { access: j.access_token, refresh: j.refresh_token || old.refresh, exp: Date.now() + (j.expires_in - 60) * 1000 };
+  const t = { access: j.access_token, refresh: j.refresh_token || old.refresh, exp: Date.now() + (j.expires_in - 60) * 1000, name: old.name };
   spSave(t);
   return t;
 }
@@ -3016,12 +3503,27 @@ function useSpotifyPlayer() {
   R.player = spTok() ? SPOTIFY_PLAYER : null; R.spTrack = null;
   if (R.player) spPoll();
 }
-function spDisconnect() { spSave(null); R.spMsg = null; clearInterval(spTimer); if (R.player === SPOTIFY_PLAYER) { R.player = null; setNowPlaying(null); } R.sp = null; renderSpotify(); toast('Spotify disconnected.'); }
+function spDisconnect() { spSave(null); R.spMsg = null; R.spMeAsked = false; clearInterval(spTimer); if (R.player === SPOTIFY_PLAYER) { R.player = null; setNowPlaying(null); } R.sp = null; renderSpotify(); toast('Spotify disconnected.'); }
 function openSpotify() { renderSpotify(); $('#spDlg').hidden = false; }
+// The account name, so the start screen can say who is connected.
+async function spMe() {
+  const t = spTok();
+  if (!t || t.name || R.spMeAsked) return;
+  R.spMeAsked = true;
+  try {
+    const r = await spApi('/me');
+    if (!r.ok) return;
+    const j = await r.json(), name = j.display_name || j.id, cur = spTok();
+    if (name && cur) { spSave({ ...cur, name: String(name).slice(0, 60) }); renderSpotify(); }
+  } catch (e) {}
+}
 function renderSpotify() {
-  const on = !!spTok();
+  const on = !!spTok(), who = on && spTok().name ? spTok().name : '';
+  $('.sp-link:not(.sp-on)').hidden = on; $('.sp-on').hidden = !on;
+  $('#spWho').textContent = who ? ' as ' + who : '';
+  if (on && !who) spMe();
   const bad = R.spMsg && R.spMsg.bad;
-  $('#spState').textContent = on ? (bad ? 'Spotify: needs attention' : 'Spotify: connected') : 'Spotify: not connected';
+  $('#spState').textContent = on ? (bad ? 'Spotify: needs attention' : `Spotify: connected${who ? ' as ' + who : ''}`) : 'Spotify: not connected';
   $('#spStatus').textContent = R.spMsg ? R.spMsg.msg : on ? 'Connected.' : '';
   $('#spStatus').className = bad ? 'note' : 'ok';
   $('#spUri').textContent = spRedirect();
@@ -3147,7 +3649,13 @@ const fmtClock = (sec, tenths) => {
   const t = (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s).padStart(2, '0');
   return tenths ? t + '.' + Math.floor((sec % 1) * 10) : t;
 };
+// The timer runs whether study mode is open or not, and rings when it ends.
+function tickTimers() {
+  if (ST.tmRun) { ST.tmLeft = (ST.tmEnd - performance.now()) / 1000; if (ST.tmLeft <= 0) { ST.tmLeft = 0; ST.tmRun = false; timerDone(); applyOverlays(); } }
+}
+setInterval(tickTimers, 250);
 function tickStudy() {
+  tickTimers();
   if ($('#study').hidden) return;
   const now = new Date(), st = S.study;
   let h = now.getHours();
@@ -3158,18 +3666,39 @@ function tickStudy() {
   $('#stDate').textContent = now.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
   const total = st.timerMin * 60;
   if (ST.tmLeft == null) ST.tmLeft = total;
-  if (ST.tmRun) { ST.tmLeft = (ST.tmEnd - performance.now()) / 1000; if (ST.tmLeft <= 0) { ST.tmLeft = 0; ST.tmRun = false; timerDone(); } }
   $('#tmTime').textContent = fmtClock(Math.ceil(ST.tmLeft));
   $('#tmBar').style.width = (1 - ST.tmLeft / total) * 100 + '%';
   $('#tmGo').textContent = ST.tmRun ? 'Pause' : ST.tmLeft > 0 && ST.tmLeft < total ? 'Resume' : 'Start';
   const sw = ST.swAcc + (ST.swRun ? (performance.now() - ST.swStart) / 1000 : 0);
   $('#swTime').textContent = fmtClock(sw, true);
   $('#swGo').textContent = ST.swRun ? 'Pause' : sw > 0 ? 'Resume' : 'Start';
+  if ($('#stStrip').hidden) return;
+  // the strip: clock, weather, timer and stopwatch in a row
+  $('#ssClock').hidden = !st.clock;
+  $('#ssClock').innerHTML = '';
+  $('#ssClock').append($('#stTime').textContent);
+  if (suf) { const sm = document.createElement('small'); sm.textContent = suf; $('#ssClock').append(sm); }
+  const wd = WX.data;
+  $('#ssWx').hidden = !(st.weatherW && wd);
+  if (wd) {
+    $('#ssWxT').textContent = Math.round(wd.temp) + '°';
+    const key = wd.code + '|' + wd.isDay;
+    if ($('#ssWxIcon').dataset.k !== key) { $('#ssWxIcon').dataset.k = key; $('#ssWxIcon').innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${wxIconBody(wxCond(wd.code), wd.isDay)}</svg>`; }
+  }
+  const tmShown = st.timer && (ST.tmRun || (ST.tmLeft > 0 && ST.tmLeft < total));
+  $('#ssTm').hidden = !tmShown;
+  $('#ssTmLabel').textContent = st.label || 'Focus';
+  $('#ssTmT').textContent = fmtClock(Math.ceil(ST.tmLeft)) + (ST.tmRun ? '' : ' ⏸');
+  $('#ssTmBar u').style.width = (1 - ST.tmLeft / total) * 100 + '%';
+  $('#ssSw').hidden = !(st.watch && (ST.swRun || sw > 0));
+  $('#ssSwT').textContent = fmtClock(sw, false);
 }
 function timerDone() {
   chime();
   toast(`Time’s up${S.study.label ? ': ' + S.study.label : ''}.`);
-  const card = $('#study [data-w=timer]'); card.classList.add('done'); setTimeout(() => card.classList.remove('done'), 3200);
+  for (const el of [$('#study [data-w=timer]'), $('#stStrip')]) { el.classList.add('done'); setTimeout(() => el.classList.remove('done'), 3200); }
+  if ('Notification' in window && Notification.permission === 'granted' && document.visibilityState !== 'visible')
+    try { new Notification('Pulsewave', { body: `Time’s up${S.study.label ? ': ' + S.study.label : ''}.` }); } catch (e) {}
 }
 let chimeCtx = null;
 function chime() {
@@ -3192,21 +3721,33 @@ function toggleStudy() {
   applyUI(); save();
 }
 /* ================================================================== Auto */
-// Auto listens to the song and decides what it sounds like (tempo, how steady the kick is, how busy the
-// hits are, the balance of lows / mids / highs). From that it picks the genre profile, palette and visual,
-// and keeps speed, sensitivity and smoothness suited to the song. A short silence or a lasting tempo
-// change counts as a new song. Touching any control hands control back to you.
-const ENERGY = { waves: 0.8, silk: 0.4, pulse: 0.7, mirror: 0.7, bars: 0.8, halo: 0.9, orbit: 0.6, sphere: 0.8, ridges: 0.5, flyover: 0.75, contours: 0.45, aurora: 0.35,
-  daydream: 0.3, vinyl: 0.5, cassette: 0.6, rain: 0.3, fireflies: 0.2, murmur: 0.4, marble: 0.3, bloom: 0.5, lava: 0.3, campfire: 0.6, poster: 0.8 };
+// Auto listens first, then decides once per song. It waits until the tempo is steady and its guess at the style
+// has held for a few seconds (8–20 s into the song), then picks the genre profile, one visual that suits the tempo,
+// energy and feel, and the speed and smoothness. The visual then stays for the whole song: a new choice comes
+// only with a new song (a short silence, or a tempo change that lasts). Touching a control hands over to you.
+// Visual profiles: e = energy it suits (0 calm … 1 intense), t = tempo range it suits, d = suits a steady four-on-the-floor kick,
+// m = suits melodic / vocal music.
+const VIS = {
+  waves: { e: 0.7, t: [100, 140], d: 0.6, m: 0.5 },   silk: { e: 0.45, t: [80, 130], d: 0.4, m: 0.7 },    pulse: { e: 0.8, t: [110, 150], d: 0.9, m: 0.2 },
+  mirror: { e: 0.75, t: [118, 150], d: 0.9, m: 0.2 }, bars: { e: 0.75, t: [85, 140], d: 0.6, m: 0.4 },    monitor: { e: 0.65, t: [115, 150], d: 1, m: 0.1 },
+  halo: { e: 0.85, t: [110, 150], d: 0.8, m: 0.3 },   orbit: { e: 0.6, t: [90, 135], d: 0.6, m: 0.4 },    sphere: { e: 0.8, t: [115, 150], d: 0.8, m: 0.3 },
+  ridges: { e: 0.55, t: [110, 145], d: 0.8, m: 0.4 }, flyover: { e: 0.75, t: [120, 150], d: 0.9, m: 0.2 }, contours: { e: 0.4, t: [70, 125], d: 0.5, m: 0.5 },
+  aurora: { e: 0.3, t: [60, 120], d: 0.2, m: 0.8 },   daydream: { e: 0.35, t: [70, 120], d: 0.1, m: 0.9 }, vinyl: { e: 0.5, t: [80, 110], d: 0.3, m: 0.7 },
+  cassette: { e: 0.55, t: [80, 120], d: 0.3, m: 0.7 }, rain: { e: 0.3, t: [60, 100], d: 0.2, m: 0.8 },    fireflies: { e: 0.25, t: [60, 110], d: 0.1, m: 0.8 },
+  murmur: { e: 0.4, t: [80, 125], d: 0.3, m: 0.7 },   marble: { e: 0.35, t: [70, 115], d: 0.3, m: 0.6 },  bloom: { e: 0.5, t: [90, 125], d: 0.3, m: 0.8 },
+  lava: { e: 0.35, t: [70, 105], d: 0.3, m: 0.5 },    campfire: { e: 0.55, t: [90, 140], d: 0.3, m: 0.7 }, poster: { e: 0.75, t: [100, 140], d: 0.5, m: 0.7 },
+  tide: { e: 0.2, t: [50, 100], d: 0.1, m: 0.8 },     breathe: { e: 0.15, t: [50, 95], d: 0.1, m: 0.6 },  plasma: { e: 0.7, t: [110, 140], d: 0.6, m: 0.4 },
+  spectrum: { e: 0.7, t: [90, 140], d: 0.5, m: 0.5 }, vortex: { e: 0.75, t: [115, 145], d: 0.8, m: 0.3 },
+};
 const AUTO_POOLS = { techno: ['Mono', 'Acid', 'Cobalt', 'Ice'], electronic: ['Neon', 'Cobalt', 'Toxic', 'Ice', 'Aurora'], hiphop: ['Ember', 'Sunset', 'Lo-fi', 'Cobalt'],
   rock: ['Sunset', 'Ember', 'Toxic'], indie: ['Film', 'Dusk', 'Lo-fi', 'Forest'], ambient: ['Dusk', 'Ice', 'Forest', 'Cobalt'], pop: ['Toxic', 'Neon', 'Lo-fi', 'Sunset'] };
 const AUTO_SPEED = { techno: 1.05, electronic: 1.1, hiphop: 0.9, rock: 1.1, indie: 0.85, ambient: 0.55, pop: 1 };
-const AUTO = { genre: '', f: null, scores: {}, recent: [], lastVisual: -99, lastPal: -99, levelAvg: 0.5, sensT: 0, secEn: 0, hitSeen: 0 };
+const AUTO = { genre: '', f: null, scores: {}, picked: false, lastPick: '', why: '', levelAvg: 0.5, sensT: 0, speedT: 1 };
 const near = (x, c, w) => Math.exp(-0.5 * ((x - c) / w) ** 2);
 
 function autoNewSong() {
   Object.assign(AUTO, { f: { low: 0, mid: 0, high: 0, en: 0, enVar: 0, onRate: 0, kickRate: 0, trans: 0 }, prevEn: 0, songT: 0, quiet: 0, evalT: 0,
-    picked: false, cand: '', candN: 0, bpmSong: 0, bpmOff: 0, breakdown: false, lastKickN: A.kickN, lastOnsetN: A.onsetN });
+    picked: false, cand: '', candN: 0, bpmSeen: [], bpmSong: 0, bpmOff: 0, lastKickN: A.kickN, lastOnsetN: A.onsetN, why: '' });
   // forget the previous song's tempo and kicks so the first guess isn't coloured by them
   A.oT.length = 0; A.oV.length = 0; A.since = 0; A.bpm = 0; A.pulse = 0; A.kickTimes.length = 0;
   if (S.adapt) syncAutoUI();
@@ -3214,8 +3755,11 @@ function autoNewSong() {
 function autoStep(dt) {
   if (!AUTO.f) autoNewSong();
   const f = AUTO.f, raw = A.raw3, en = (raw[0] + raw[1] + raw[2]) / 3;
+  // a new song: the title changes (files, demos, Spotify); without a title, a gap of silence
+  const npKey = R.np && R.np.title ? R.np.title + '|' + (R.np.artist || '') : '';
+  if (npKey !== AUTO.npKey) { const was = AUTO.npKey; AUTO.npKey = npKey; if (was && npKey && AUTO.songT > 1) { AUTO.songs = (AUTO.songs || 0) + 1; autoNewSong(); return; } }
   if (en < 0.02) { AUTO.quiet += dt; AUTO.lastKickN = A.kickN; AUTO.lastOnsetN = A.onsetN; return; }
-  if (AUTO.quiet > 1.5 && AUTO.songT > 1) { AUTO.songs = (AUTO.songs || 0) + 1; autoNewSong(); }   // a gap between songs
+  if (!npKey && AUTO.quiet > 2 && AUTO.songT > 1) { AUTO.songs = (AUTO.songs || 0) + 1; autoNewSong(); }   // the title, when known, decides
   AUTO.quiet = 0;
   AUTO.songT += dt;
   const k = Math.max(dt / 10, dt / AUTO.songT);                     // running mean at first, then a ~10 s window
@@ -3225,38 +3769,32 @@ function autoStep(dt) {
   f.enVar += ((en - f.en) ** 2 - f.enVar) * k; f.en += (en - f.en) * k;
   f.onRate += (ons - f.onRate) * k; f.kickRate += (kicks - f.kickRate) * k;
   f.trans += (Math.abs(en - AUTO.prevEn) / Math.max(en, 0.05) - f.trans) * k; AUTO.prevEn = en;   // how punchy
-  AUTO.secEn += (en - AUTO.secEn) * Math.min(1, dt / 2);
-  if (A.bpm) {                                                       // a tempo change that sticks = a new song (DJ mixes)
-    if (!AUTO.bpmSong && AUTO.songT > 10) AUTO.bpmSong = A.bpm;
-    if (AUTO.bpmSong) {
-      AUTO.bpmOff = Math.abs(A.bpm - AUTO.bpmSong) / AUTO.bpmSong > 0.06 ? AUTO.bpmOff + dt : 0;
-      if (AUTO.bpmOff > 8) { AUTO.songs = (AUTO.songs || 0) + 1; autoNewSong(); return; }
-    }
+  if (A.bpm && AUTO.picked && !npKey && AUTO.genre !== 'ambient') {   // no title: a tempo change that sticks = a new song
+    if (!AUTO.bpmSong) AUTO.bpmSong = A.bpm;
+    AUTO.bpmOff = Math.abs(A.bpm - AUTO.bpmSong) / AUTO.bpmSong > 0.06 ? AUTO.bpmOff + dt : 0;
+    if (AUTO.bpmOff > 12) { AUTO.songs = (AUTO.songs || 0) + 1; autoNewSong(); return; }
   }
   AUTO.evalT += dt;
-  if (AUTO.songT > 5 && AUTO.evalT > 1 && (A.bpm || AUTO.songT > 10)) { AUTO.evalT = 0; autoClassify(); }   // wait for a fresh tempo
-  if (!AUTO.genre) return;
-
-  // parameters glide towards values that suit the song
-  const g = Math.min(1, dt / 3), bpm = A.bpm || 100, enN = clamp((f.en - 0.08) / 0.2, 0, 1);
-  const breakdown = AUTO.songT > 12 && AUTO.secEn < f.en * 0.72;
-  let sp = Math.pow(clamp(bpm / 120, 0.6, 1.5), 0.8) * (0.7 + 0.6 * enN) * AUTO_SPEED[AUTO.genre] * (S.weather ? wxSpeed() : 1);
-  if (breakdown) sp *= 0.75;
-  if (A.drop > 0.3) sp *= 1.15;
-  S.speed += (clamp(sp, 0.3, 2.2) - S.speed) * g;
-  S.smooth += (clamp(0.5 + (2.5 - f.onRate) * 0.05, 0.3, 0.75) - S.smooth) * g;
+  if (!AUTO.picked && AUTO.evalT > 1 && AUTO.songT > 4) {           // listening: one read a second
+    AUTO.evalT = 0;
+    AUTO.bpmSeen.push(A.bpm || 0); if (AUTO.bpmSeen.length > 4) AUTO.bpmSeen.shift();
+    const best = autoClassify();
+    if (AUTO.cand === best) AUTO.candN++; else { AUTO.cand = best; AUTO.candN = 1; }
+    const b3 = AUTO.bpmSeen.slice(-3), steadyTempo = b3.length === 3 && b3.every(v => v > 0 && Math.abs(v - b3[2]) / b3[2] < 0.025);
+    const sc = Object.values(AUTO.scores).sort((a, b) => b - a), clear = sc[0] - sc[1] > 0.12 * sc[0];   // the guess is clearly ahead
+    if ((AUTO.songT >= 9 && steadyTempo && AUTO.candN >= 4 && clear) || AUTO.songT >= 22) autoDecide(best);
+    syncAutoUI();
+  }
+  if (!AUTO.picked) return;
+  // after the decision: speed glides to its value; sensitivity keeps the visuals using ~60% of their range
+  const g = Math.min(1, dt / 3);
+  S.speed += (AUTO.speedT - S.speed) * g;
   for (let b = 0; b < 3; b++) S.gains[b] += (1 - S.gains[b]) * g;
   AUTO.levelAvg += ((A.band[0] + A.band[1] + A.band[2]) / 3 - AUTO.levelAvg) * Math.min(1, dt / 4);
-  if ((AUTO.sensT += dt) > 2) {                                     // keep the visuals using ~60% of their range
+  if ((AUTO.sensT += dt) > 3) {
     AUTO.sensT = 0;
-    S.sens = clamp(S.sens * Math.pow((AUTO.genre === 'ambient' ? 0.45 : 0.6) / Math.max(AUTO.levelAvg, 0.05), 0.25), 0.5, 2);
+    S.sens = clamp(S.sens * Math.pow((AUTO.genre === 'ambient' ? 0.45 : 0.6) / Math.max(AUTO.levelAvg, 0.05), 0.2), 0.5, 2);
   }
-  // new visual at musical moments: a breakdown, or every ~75 s on a hit
-  const since = R.now - AUTO.lastVisual, hit = A.hitN !== AUTO.hitSeen;
-  AUTO.hitSeen = A.hitN;
-  if (breakdown && !AUTO.breakdown && since > 20) autoPickVisual(0.25);
-  else if (since > 75 && hit) autoPickVisual();
-  AUTO.breakdown = breakdown;
 }
 function autoFeatures() {
   const f = AUTO.f, bpm = A.bpm || 0;
@@ -3272,6 +3810,7 @@ function autoFeatures() {
     punch: clamp(f.trans / 0.12, 0, 1.3),                  // drums and transients (ambient ≈ 0)
     lowN: clamp((f.low - 0.7) / 0.15, 0, 1),               // bass-heavy mix (808s)
     midN: clamp((f.mid - 0.12) / 0.2, 0, 1),               // vocals / guitars forward
+    en: clamp((f.en - 0.08) / 0.2, 0, 1),                  // overall loudness of the song
   };
 }
 function autoClassify() {
@@ -3285,54 +3824,45 @@ function autoClassify() {
     ambient:    (2.6 * near(x.punch, 0, 0.3) + 0.6 * (1 - x.steady) + 0.4 * near(bpm || 75, 75, 25)) * clamp(1.3 - x.punch, 0.2, 1),
     pop:        0.8 * near(bpm, 115, 12) + 0.6 * near(x.steady, 0.7, 0.3) + 0.5 * near(x.onRate, 3, 1.5) + 0.5 * x.midN + 0.3 * x.punch,
   };
-  const best = Object.keys(sc).reduce((a, b) => (sc[a] >= sc[b] ? a : b));
-  if (!AUTO.picked) {                       // new song: decide after two agreeing reads
-    if (AUTO.cand === best) AUTO.candN++; else { AUTO.cand = best; AUTO.candN = 1; }
-    if (AUTO.candN >= 2) { AUTO.picked = true; autoSetGenre(best, true); }
-    syncAutoUI();
-    return;
-  }
-  if (best !== AUTO.genre && sc[best] > (sc[AUTO.genre] || 0) + 0.2) {   // change of mind mid-song needs to stick
-    if (AUTO.cand === best) AUTO.candN++; else { AUTO.cand = best; AUTO.candN = 1; }
-    if (AUTO.candN >= 6) autoSetGenre(best, false);
-  } else { AUTO.cand = ''; AUTO.candN = 0; }
+  return Object.keys(sc).reduce((a, b) => (sc[a] >= sc[b] ? a : b));
 }
-function autoSetGenre(id, fresh) {
-  const changed = id !== S.genre;
-  AUTO.genre = id;
-  if (changed) { S.genre = id; renderChips(); }
-  if (changed || fresh) { autoPickPalette(); autoPickVisual(); }
-  syncAutoUI(); save();
+// How well a visual suits the song: tempo range, energy, a steady kick vs. a melodic feel; favourites count double.
+function scoreVisual(m, x, en) {
+  const v = VIS[m.id] || { e: 0.5, t: [90, 130], d: 0.5, m: 0.5 }, bpm = x.bpm || 100;
+  const tFit = bpm < v.t[0] ? near(bpm, v.t[0], 14) : bpm > v.t[1] ? near(bpm, v.t[1], 14) : 1;
+  let sc = tFit * near(v.e, en, 0.22) * (1 - Math.abs(v.d - x.steady) * 0.6) * (1 - Math.abs(v.m - x.midN) * 0.5);
+  if (S.favs.includes(m.id)) sc *= 1.8;
+  if (m.id === AUTO.lastPick) sc *= 0.35;                           // a fresh look for the next song
+  if (S.weather && wxVisuals().includes(m.id)) sc *= 1.6;
+  return sc;
 }
-function autoPickVisual(target) {
-  const list = listFor(AUTO.genre || S.genre);
-  const en = target ?? clamp((AUTO.secEn - 0.08) / 0.2, 0, 1);
-  const wx = S.weather ? wxVisuals() : [];
-  const ws = list.map(m => near(ENERGY[m.id] ?? 0.5, en, 0.3) * (m.id === S.mode ? 0.02 : 1) * (AUTO.recent.includes(m.id) ? 0.3 : 1) * (wx.includes(m.id) ? 2.5 : 1) + 1e-3);
+function autoDecide(genreId) {
+  AUTO.picked = true; AUTO.decScores = { ...AUTO.scores };
+  // energy as you feel it: drums and a driving kick count more than loudness (loud pads are still calm)
+  const x = autoFeatures(), en = clamp(0.35 * x.en + 0.45 * Math.min(1, x.punch) + 0.2 * x.steady, 0, 1), changed = genreId !== S.genre;
+  AUTO.genre = genreId;
+  if (changed) { S.genre = genreId; renderChips(); }
+  const ranked = listFor(genreId).map(m => [m, scoreVisual(m, x, en)]).sort((a, b) => b[1] - a[1]).slice(0, 3);
+  const ws = ranked.map(r => r[1] ** 2 + 1e-6);                     // mostly the best, sometimes the runner-up
   let r = Math.random() * ws.reduce((a, b) => a + b, 0), i = 0;
   while ((r -= ws[i]) > 0 && i < ws.length - 1) i++;
-  S.mode = list[i].id;
-  AUTO.recent = [S.mode, ...AUTO.recent].slice(0, 4);
-  AUTO.lastVisual = R.now; R.particles.length = 0;
+  const pick = ranked[i][0];
+  if (pick.id !== S.mode) { S.mode = pick.id; R.particles.length = 0; }
+  S.modeBy[genreId] = pick.id; AUTO.lastPick = pick.id;
+  const pool = (AUTO_POOLS[genreId] || []).map(n => PALETTES.findIndex(p => p.name === n)).filter(k => k >= 0 && k !== R.pal);
+  if (pool.length) R.pal = pool[(Math.random() * pool.length) | 0];
+  const bpm = x.bpm || 100;
+  AUTO.speedT = clamp(Math.pow(clamp(bpm / 120, 0.6, 1.5), 0.8) * (0.75 + 0.5 * en) * (AUTO_SPEED[genreId] || 1) * (S.weather ? wxSpeed() : 1), 0.35, 2);
+  S.smooth = clamp(0.5 + (2.5 - x.onRate) * 0.05 + (genreId === 'ambient' ? 0.15 : 0), 0.3, 0.8);
+  AUTO.why = `${x.bpm ? Math.round(x.bpm) + ' BPM, ' : ''}${x.steady > 0.6 ? 'steady kick' : x.midN > 0.5 ? 'vocals / guitars forward' : x.punch < 0.3 ? 'smooth, few drums' : 'mixed rhythm'}, ${en > 0.66 ? 'high energy' : en > 0.33 ? 'medium energy' : 'low energy'}`;
   applyUI(); save();
 }
-function autoPickPalette() {
-  const pool = (AUTO_POOLS[AUTO.genre] || []).map(n => PALETTES.findIndex(p => p.name === n)).filter(i => i >= 0);
-  const opts = pool.filter(i => i !== R.pal);
-  if (opts.length) R.pal = opts[(Math.random() * opts.length) | 0];
-  AUTO.lastPal = R.now;
-  applyUI();
-}
-function autoOnDrop() {               // the drop lands: go big
-  if (!AUTO.picked) return;
-  if (R.now - AUTO.lastVisual > 12) autoPickVisual(0.9);
-  if (R.now - AUTO.lastPal > 30) autoPickPalette();
-}
+function autoOnDrop() {}
 function autoLabel() {
   if (!S.adapt) return '';
   if (!R.running) return 'Auto: waiting for music';
-  if (!AUTO.picked || !AUTO.genre) return 'Auto: listening…';
-  return `Auto: sounds like ${GENRE_BY_ID[AUTO.genre].name}`;
+  if (!AUTO.picked || !AUTO.genre) return `Auto: listening…${A.bpm ? ' ' + Math.round(A.bpm) + ' BPM' : ''}`;
+  return `Auto: ${GENRE_BY_ID[AUTO.genre].name} → ${curMode().name}`;
 }
 function syncAutoUI() {               // move the sliders as Auto turns them
   $('#sens').value = S.sens; $('output[for=sens]').textContent = S.sens.toFixed(2) + '×';
@@ -3340,6 +3870,7 @@ function syncAutoUI() {               // move the sliders as Auto turns them
   for (let k = 0; k < 3; k++) { $('#g' + k).value = S.gains[k]; $(`output[for=g${k}]`).textContent = Math.round(S.gains[k] * 100) + '%'; }
   $('#smooth').value = S.smooth; $('output[for=smooth]').textContent = Math.round(S.smooth * 100) + '%';
   const info = $('#autoInfo'); info.hidden = !S.adapt; info.textContent = autoLabel().replace('Auto: ', '');
+  info.title = AUTO.picked && AUTO.why ? `Chosen for this song: ${AUTO.why}. It stays until the next song.` : 'Listening to the tempo and style before choosing';
 }
 
 /* ================================================================= loop */
@@ -3376,13 +3907,16 @@ function frame(nowMs) {
   lastHitN = A.hitN;
 
   const mode = curMode();
+  drawBg(dt);
+  document.body.classList.toggle('selfbg', mode.bg === 'self');
   background(mode);
   ctx.globalCompositeOperation = 'lighter';
   ctx.lineJoin = 'round'; ctx.lineCap = 'round';
   mode.draw(dt);
   ctx.globalCompositeOperation = 'lighter';
-  if (S.particles && !mode.noBurst && R.running && A.band[2] > 0.55 && Math.random() < A.band[2] * 0.5) burst(1, 0.4);
+  if (S.particles && !mode.noBurst && !prof().calm && R.running && A.band[2] > 0.55 && Math.random() < A.band[2] * 0.5) burst(1, 0.4);
   if (!mode.noBurst) drawParticles(dt);
+  if (S.cursor) drawCursorFx(dt);
   ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
 
   tickLyrics();
@@ -3391,18 +3925,25 @@ function frame(nowMs) {
     lgBars.forEach((u, k) => { u.style.width = Math.min(100, A.band[k] / 1.1 * 100) + '%'; });
     if (frameNo % 12 === 0) { $('#bpm').textContent = A.bpm ? `${Math.round(A.bpm)} BPM` : '— BPM'; if (S.adapt) syncAutoUI(); }
   }
-  if (R.hud && R.running && performance.now() - R.lastMove > 3000 && !$('#hud').matches(':hover') && $('#panel').hidden && $('#showMenu').hidden && !$('#hud').contains(document.activeElement)) hideHud();
+  if (R.running && !document.body.classList.contains('idle') && performance.now() - R.lastMove > 5000 && !(!TOUCH && $('#hud').matches(':hover'))
+      && !(document.activeElement instanceof HTMLInputElement && document.activeElement.type !== 'range') && $('#spDlg').hidden) goIdle();
   requestAnimationFrame(frame);
 }
 
 /* =================================================================== UI */
 function setMsg(t) { $('#msg').textContent = t; }
 function setSrcLabel(t) { $('#src').textContent = t; $('#src').title = t; }
-function showHud() { if (R.hud && R.running) { $('#hud').classList.remove('hidden'); document.body.classList.add('hud-on'); } document.body.classList.remove('idle'); }
-function hideHud() { $('#hud').classList.add('hidden'); document.body.classList.remove('hud-on'); if (R.running) document.body.classList.add('idle'); }
-function wake() { R.lastMove = performance.now(); showHud(); }
+function showHud() { if (R.hud && R.running) { $('#hud').classList.remove('hidden'); document.body.classList.add('hud-on'); } }
+function hideHud() { $('#hud').classList.add('hidden'); document.body.classList.remove('hud-on'); }
+// 5 s without movement (and the pointer not on the controls): controls and unpinned overlays fade away
+function goIdle() { hideHud(); if (R.running) { document.body.classList.add('idle'); applyOverlays(); } }
+function wake() {
+  R.lastMove = performance.now();
+  showHud();
+  if (document.body.classList.contains('idle')) { document.body.classList.remove('idle'); applyOverlays(); }
+}
 function backToSplash(msg) {
-  teardown(); R.running = false; hideHud(); document.body.classList.remove('idle', 'running');
+  teardown(); R.running = false; hideHud(); document.body.classList.remove('idle', 'running', 'hud-on');
   $('#splash').classList.remove('gone'); setMsg(msg || '');
   applyOverlays();
 }
@@ -3412,7 +3953,16 @@ function renderChips() {
   $('#genres').innerHTML = g;
   $('#splashGenres').innerHTML = `<button id="splashAuto" type="button" title="Let Pulsewave work out the genre from the music and adapt as songs change">Auto-detect</button>${g}`;
   const list = listFor(S.genre);
-  $('#modes').innerHTML = list.map((m, i) => `<button role="tab" data-mode="${m.id}" title="${m.tip}${i < 10 ? ` (${(i + 1) % 10})` : ''}">${m.name}</button>`).join('');
+  $('#modes').innerHTML = list.map((m, i) => `<button role="tab" data-mode="${m.id}" title="${m.tip}${i < 10 ? ` (${(i + 1) % 10})` : ''}">${m.name}${S.favs.includes(m.id) ? '<span class="fv" aria-label="favourite">★</span>' : ''}</button>`).join('')
+    || '<span class="empty">Star visuals with ☆ to collect them here</span>';
+  $$('[data-genre="favs"]').forEach(b => { b.disabled = !S.favs.length; b.title = S.favs.length ? 'The visuals you starred' : 'Star a visual with ☆ (X) to start your favourites'; });
+}
+function toggleFav() {
+  const id = S.mode, on = !S.favs.includes(id), name = MODE_BY_ID[id].name;
+  S.favs = on ? [...S.favs, id] : S.favs.filter(x => x !== id);
+  if (S.genre === 'favs' && !S.favs.length) { S.genre = 'all'; }
+  renderChips(); applyUI(); save();
+  toast(on ? `★ ${name} added to your favourites.` : `${name} removed from your favourites.`);
 }
 function centreChip(container, btn) {
   if (btn) container.scrollLeft = btn.offsetLeft - container.clientWidth / 2 + btn.offsetWidth / 2;
@@ -3454,6 +4004,7 @@ function resetAll() {
 }
 function setGenre(id) {
   if (!GENRE_BY_ID[id]) return;
+  if (!listFor(id).length) { toast('No favourites yet: star a visual with ☆ next to the visuals (X).'); return; }
   takeControl();
   S.genre = id;
   R.pal = clamp(S.palBy[id] ?? palDefault(id), 0, PALETTES.length - 1);
@@ -3475,9 +4026,9 @@ function stepMode(dir) {
   setMode(list[(i + dir + list.length) % list.length].id);
 }
 function setPalette(i) { takeControl(); S.colorSrc = 'palette'; R.pal = (i + PALETTES.length) % PALETTES.length; S.palBy[S.genre] = R.pal; applyUI(); save(); }
-function setSens(v) { takeControl(); S.sens = clamp(+v, 0.3, 3); applyUI(); save(); }
-function setSpeed(v) { takeControl(); S.speed = clamp(Math.round(v * 20) / 20, 0, 3); applyUI(); save(); }
-function toggleKey(k) { S[k] = !S[k]; applyUI(); save(); }
+function setSens(v) { takeControl(); S.sens = clamp(Math.round(v * 100) / 100, 0, 2.5); applyUI(); save(); }
+function setSpeed(v) { takeControl(); S.speed = clamp(Math.round(v * 20) / 20, 0, 2.5); applyUI(); save(); }
+function toggleKey(k) { if (k === 'lyricsOn') return toggleLyrics(); S[k] = !S[k]; applyUI(); save(); }
 
 function applyColors() {
   const pal = P(), root = document.documentElement.style;
@@ -3493,6 +4044,10 @@ function applyUI() {
   $$('[data-genre]').forEach(b => { const on = b.dataset.genre === S.genre && !(S.adapt && b.closest('#splashGenres')); b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
   $('#splashAuto')?.classList.toggle('on', S.adapt);
   $$('#modes button').forEach(b => { const on = b.dataset.mode === S.mode; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+  const fav = S.favs.includes(S.mode);
+  $('#favBtn').textContent = fav ? '★' : '☆'; $('#favBtn').classList.toggle('on', fav); $('#favBtn').setAttribute('aria-pressed', fav);
+  $('#favBtn').title = (fav ? `Remove ${curMode().name} from favourites` : `Add ${curMode().name} to favourites`) + ' (X)';
+  document.body.classList.toggle('skin-y2k', S.genre === 'retro');
   centreChip($('#modes'), $(`#modes button[data-mode="${S.mode}"]`));
   $('#sens').value = S.sens; $('output[for=sens]').textContent = S.sens.toFixed(2) + '×';
   $('#speed').value = S.speed; $('output[for=speed]').textContent = S.speed === 0 ? 'still' : S.speed.toFixed(2) + '×';
@@ -3502,15 +4057,22 @@ function applyUI() {
   $('#setBtn').classList.toggle('on', !$('#panel').hidden);
   $('#showBtn').classList.toggle('on', !$('#showMenu').hidden);
   $('#wxBtn').classList.toggle('on', S.weather); $('#studyBtn').classList.toggle('on', S.study.on);
+  $('#lyBtn').classList.toggle('on', S.lyricsOn); $('#lyBtn').setAttribute('aria-pressed', S.lyricsOn);
+  $$('#lyStyles [data-ly]').forEach(b => b.classList.toggle('on', b.dataset.ly === S.lyStyle));
+  $('#lyrics').className = 'ovl ly-' + S.lyStyle;
   $$('#study [data-w]').forEach(el => { el.hidden = !S.study[el.dataset.w]; });
   $$('#study [data-st]').forEach(b => b.classList.toggle('on', !!S.study[b.dataset.st]));
   for (const [id, v] of [['#city', S.city], ['#stCity', S.city], ['#tmLabel', S.study.label], ['#stTask', S.study.task], ['#tmMin', S.study.timerMin]])
     if (document.activeElement !== $(id)) $(id).value = v;
   applyOverlays(); renderSpotify(); updatePlayerUI();
-  $('#gnote').textContent = S.adapt ? `${autoLabel()}. It sets the genre, visual, palette, speed and sensitivity; touch any of them to take over.` : `${genre().name}: ${genre().note}`;
+  $('#gnote').textContent = S.adapt ? `${autoLabel()}${AUTO.why ? ` (${AUTO.why})` : ''}. Auto listens first, then picks one visual per song and keeps it. Touch any control to take over.` : `${genre().name}: ${genre().note}`;
   $('#adaptBtn').classList.toggle('on', S.adapt); $('#adaptBtn').setAttribute('aria-pressed', S.adapt);
   syncAutoUI();
   if (document.activeElement !== $('#txt')) $('#txt').value = S.text;
+  $('#bgSel').value = S.bg;
+  const m = curMode();
+  $('#bgNote').textContent = m.bg === 'self' ? `${m.name} paints its own scene, so the background shows with other visuals.`
+    : S.bg === 'auto' ? `Best match for ${m.name}: ${BG_STYLES.find(x => x[0] === bgFor(m))[1]}.` : '';
 }
 function togglePanel(force) { const p = $('#panel'); p.hidden = force === undefined ? !p.hidden : !force; if (!p.hidden) $('#showMenu').hidden = true; applyUI(); wake(); }
 function toggleShow(force) { const p = $('#showMenu'); p.hidden = force === undefined ? !p.hidden : !force; if (!p.hidden) $('#panel').hidden = true; applyUI(); wake(); }
@@ -3537,12 +4099,16 @@ for (const id of ['#genres', '#splashGenres']) $(id).addEventListener('click', e
   const b = e.target.closest('button[data-genre]'); if (b) { setGenre(b.dataset.genre); wake(); }
 });
 $('#modes').addEventListener('click', e => { const b = e.target.closest('button[data-mode]'); if (b) setMode(b.dataset.mode); });
+$('#favBtn').addEventListener('click', toggleFav);
 $('#palBtn').addEventListener('click', () => cycleColours(1));
 $('#sens').addEventListener('input', e => setSens(e.target.value));
 $('#speed').addEventListener('input', e => setSpeed(+e.target.value));
 for (let k = 0; k < 3; k++) $('#g' + k).addEventListener('input', e => { takeControl(); S.gains[k] = +e.target.value; applyUI(); save(); });
 $('#smooth').addEventListener('input', e => { takeControl(); S.smooth = +e.target.value; applyUI(); save(); });
 $('#txt').addEventListener('input', e => { S.text = e.target.value.slice(0, 24); save(); });
+$('#bgSel').innerHTML = BG_STYLES.map(([id, name]) => `<option value="${id}">${name}</option>`).join('');
+$('#bgSel').addEventListener('change', e => { S.bg = e.target.value; BG.key = ''; applyUI(); save(); });
+function cycleBg() { const i = BG_STYLES.findIndex(x => x[0] === S.bg); S.bg = BG_STYLES[(i + 1) % BG_STYLES.length][0]; BG.key = ''; applyUI(); save(); toast('Background: ' + BG_STYLES.find(x => x[0] === S.bg)[1]); }
 $$('.toggle[data-key]').forEach(b => b.addEventListener('click', () => toggleKey(b.dataset.key)));
 $('#resetBtn').addEventListener('click', resetAll);
 $('#resetMain').addEventListener('click', () => { resetAll(); wake(); });
@@ -3560,6 +4126,8 @@ $('.npbar').addEventListener('click', e => { const r = e.currentTarget.getBoundi
 $('#showBtn').addEventListener('click', () => toggleShow());
 $('#wxBtn').addEventListener('click', () => { toggleWeather(); wake(); });
 $('#studyBtn').addEventListener('click', () => { toggleStudy(); wake(); });
+$('#lyBtn').addEventListener('click', () => { toggleLyrics(); wake(); });
+$$('#lyStyles [data-ly]').forEach(b => b.addEventListener('click', () => setLyStyle(b.dataset.ly)));
 document.addEventListener('click', e => {                    // the × on overlays
   const x = e.target.closest('[data-hide]');
   if (!x) return;
@@ -3569,6 +4137,7 @@ document.addEventListener('click', e => {                    // the × on overla
 });
 // Spotify
 $('#spOpen').addEventListener('click', openSpotify);
+$('#spOff2').addEventListener('click', spDisconnect);
 $('#spBtn').addEventListener('click', openSpotify);
 $('#spClose').addEventListener('click', () => { $('#spDlg').hidden = true; });
 $('#spDlg').addEventListener('click', e => { if (e.target === e.currentTarget) $('#spDlg').hidden = true; });
@@ -3589,14 +4158,15 @@ $$('#study [data-min]').forEach(b => b.addEventListener('click', () => { ST.tmRu
 $('#tmGo').addEventListener('click', () => {
   if (ST.tmRun) { ST.tmRun = false; ST.tmLeft = (ST.tmEnd - performance.now()) / 1000; }
   else { if (!(ST.tmLeft > 0)) ST.tmLeft = S.study.timerMin * 60; ST.tmEnd = performance.now() + ST.tmLeft * 1000; ST.tmRun = true; }
+  tickStudy(); applyOverlays();
 });
-$('#tmReset').addEventListener('click', () => { ST.tmRun = false; ST.tmLeft = S.study.timerMin * 60; });
-$('#swGo').addEventListener('click', () => { if (ST.swRun) { ST.swAcc += (performance.now() - ST.swStart) / 1000; ST.swRun = false; } else { ST.swStart = performance.now(); ST.swRun = true; } });
+$('#tmReset').addEventListener('click', () => { ST.tmRun = false; ST.tmLeft = S.study.timerMin * 60; tickStudy(); applyOverlays(); });
+$('#swGo').addEventListener('click', () => { if (ST.swRun) { ST.swAcc += (performance.now() - ST.swStart) / 1000; ST.swRun = false; } else { ST.swStart = performance.now(); ST.swRun = true; } tickStudy(); applyOverlays(); });
 $('#swLap').addEventListener('click', () => {
   const t = ST.swAcc + (ST.swRun ? (performance.now() - ST.swStart) / 1000 : 0);
   if (t > 0) { ST.laps.unshift(t); const li = document.createElement('li'); li.textContent = fmtClock(t, true); $('#swLaps').prepend(li); }
 });
-$('#swReset').addEventListener('click', () => { ST.swRun = false; ST.swAcc = 0; ST.laps = []; $('#swLaps').textContent = ''; });
+$('#swReset').addEventListener('click', () => { ST.swRun = false; ST.swAcc = 0; ST.laps = []; $('#swLaps').textContent = ''; tickStudy(); applyOverlays(); });
 $$('#study [data-st]').forEach(b => b.addEventListener('click', () => {
   const k = b.dataset.st; S.study[k] = !S.study[k];
   if (k === 'weatherW' && S.study[k]) wxRefresh(false);
@@ -3607,10 +4177,34 @@ $('#stClose').addEventListener('click', () => { if (S.study.on) toggleStudy(); }
 // No pointer interaction with the visuals: moving the mouse or tapping only shows the controls.
 document.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') wake(); });
 canvas.addEventListener('pointerdown', e => {
-  if (e.pointerType !== 'mouse' && R.running && !$('#hud').classList.contains('hidden')) { hideHud(); togglePanel(false); }
+  if (S.cursor && R.running) { PTR.down = true; PTR.t = -9; ptrMove(e); ripple(e.clientX, e.clientY, 1); }
+  if (e.pointerType !== 'mouse' && R.running && !$('#hud').classList.contains('hidden')) { goIdle(); togglePanel(false); }
   else wake();
 });
-canvas.addEventListener('wheel', e => { e.preventDefault(); setSens(S.sens * (e.deltaY < 0 ? 1.06 : 1 / 1.06)); wake(); }, { passive: false });
+canvas.addEventListener('pointermove', ptrMove);
+for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) canvas.addEventListener(ev, () => { PTR.down = false; });
+canvas.addEventListener('wheel', e => { e.preventDefault(); setSens(S.sens + (e.deltaY < 0 ? 0.05 : -0.05)); wake(); }, { passive: false });
+// double-click (or double-tap) Sensitivity or Speed: back to 1×
+for (const id of ['sens', 'speed']) {
+  const lbl = $('#' + id).closest('label'), reset = () => { (id === 'sens' ? setSens : setSpeed)(1); toast(`${id === 'sens' ? 'Sensitivity' : 'Speed'} back to 1×.`); };
+  let lastTap = 0, downX = 0;
+  lbl.addEventListener('dblclick', e => { e.preventDefault(); reset(); });
+  lbl.addEventListener('pointerdown', e => { downX = e.clientX; });
+  lbl.addEventListener('pointerup', e => {
+    if (e.pointerType === 'mouse' || Math.abs(e.clientX - downX) > 12) return;
+    const t = performance.now();
+    if (t - lastTap < 350) { reset(); lastTap = 0; } else lastTap = t;
+  });
+}
+// any touch or typing on the controls keeps them up
+for (const ev of ['pointerdown', 'input', 'keydown']) $('#hud').addEventListener(ev, () => { R.lastMove = performance.now(); }, true);
+// pins on the overlays
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-pin]');
+  if (!b) return;
+  const k = b.dataset.pin; S.pins[k] = !S.pins[k]; applyOverlays(); save();
+  toast(S.pins[k] ? 'Pinned: it stays on screen.' : 'Unpinned: it fades with the controls after 5 s.');
+});
 
 addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
@@ -3620,20 +4214,24 @@ addEventListener('keydown', e => {
   if (/^[0-9]$/.test(k)) { const m = listFor(S.genre)[(+k + 9) % 10]; if (m) setMode(m.id); }
   else if (k === 'n' || k === '.') stepMode(1);
   else if (k === ',') stepMode(-1);
-  else if (k === 'c') { const i = GENRES.findIndex(g => g.id === S.genre); setGenre(GENRES[(i + (e.shiftKey ? -1 : 1) + GENRES.length) % GENRES.length].id); }
+  else if (k === 'c') {
+    const gs = GENRES.filter(g => listFor(g.id).length), i = gs.findIndex(g => g.id === S.genre);
+    setGenre(gs[(i + (e.shiftKey ? -1 : 1) + gs.length) % gs.length].id);
+  }
+  else if (k === 'x' || k === '*') toggleFav();
   else if (k === 'p' || k === 'arrowright') cycleColours(1);
   else if (k === 'arrowleft') cycleColours(-1);
   else if (k === 'k') toggleKey('labels');
   else if (k === 'i') toggleKey('nowPlaying');
-  else if (k === 'y') toggleKey('lyricsOn');
+  else if (k === 'y') toggleLyrics();
   else if (k === 'w') toggleWeather();
   else if (k === 'u') toggleStudy();
   else if (k === 'm') toggleMute();
   else if (k === '+' || k === '=') setVolume(+$('#vol').value + 0.05);
   else if (k === '-' || k === '_') setVolume(+$('#vol').value - 0.05);
   else if (k === 'escape') { togglePanel(false); toggleShow(false); }
-  else if (k === 'arrowup') { setSens(S.sens * 1.1); e.preventDefault(); }
-  else if (k === 'arrowdown') { setSens(S.sens / 1.1); e.preventDefault(); }
+  else if (k === 'arrowup') { stepMode(-1); e.preventDefault(); }
+  else if (k === 'arrowdown') { stepMode(1); e.preventDefault(); }
   else if (k === ']') setSpeed(S.speed + 0.1);
   else if (k === '[') setSpeed(S.speed - 0.1);
   else if (k === 'f') fullscreen();
@@ -3642,8 +4240,9 @@ addEventListener('keydown', e => {
   else if (k === 't') toggleKey('trails');
   else if (k === 'l') toggleKey('legend');
   else if (k === 'v') toggleKey('cycle');
+  else if (k === 'o') cycleBg();
   else if (k === 'g') togglePanel();
-  else if (k === 'h') { R.hud = !R.hud; R.hud ? showHud() : hideHud(); }
+  else if (k === 'h') { R.hud = !R.hud; R.hud ? showHud() : hideHud(); toast(R.hud ? 'Controls back.' : 'Controls hidden. Press H to bring them back.'); }
   else if (k === 's' && R.running) backToSplash();
   else if (k === ' ' && !(e.target instanceof HTMLButtonElement)) { togglePlay(); e.preventDefault(); }
   else return;
@@ -3674,7 +4273,7 @@ spHandleRedirect().then(spStart);
 setInterval(() => { if (S.weather || (S.study.on && S.study.weatherW)) { wxRefresh(false); wxApply(false); renderWeather(); } }, 60e3);
 
 // test hook (read-only snapshot of the analysis)
-window.__pulsewave = { A, S, R, AUTO, WX, LY, MODES, GENRES, setNowPlaying, readTags, paletteFromImage, wxApply, renderWeather, toggleWeather, toggleStudy, cycleColours, listFor, setMode, setGenre, setPalette, setSpeed, setSens, backToSplash, toggleAdapt, resetAll, autoFeatures };
+window.__pulsewave = { A, S, R, AUTO, WX, LY, ST, MODES, GENRES, setNowPlaying, readTags, paletteFromImage, wxApply, renderWeather, toggleWeather, toggleStudy, cycleColours, listFor, setMode, setGenre, setPalette, setSpeed, setSens, backToSplash, toggleAdapt, resetAll, autoFeatures };
 }
 </script>
 </body>

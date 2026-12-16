@@ -1,6 +1,6 @@
 # Pulsewave
 
-An interactive music visualizer that runs in the browser. Twenty-three visuals in genre categories (Electronic, Techno, Indie, Hip-hop, Rock, Ambient, Pop) react to whatever you're playing. It shows the song with its cover and lyrics, takes its colours from the album art, can follow the weather, and has a study mode with a clock, timer and stopwatch. Lows, mids and highs each get their own colour. Each genre changes how the visuals react: Electronic locks onto the kick, Indie follows vocals, guitars and snare.
+An interactive music visualizer that runs in the browser. Thirty visuals in categories (Electronic, Techno, Indie, Hip-hop, Rock, Ambient, Pop, Calm, Retro and your Favourites) react to whatever you're playing. It shows the song with its cover and lyrics, takes its colours from the album art, can follow the weather, and has a study mode with a clock, timer and stopwatch. Lows, mids and highs each get their own colour. Each genre changes how the visuals react: Electronic locks onto the kick, Indie follows vocals, guitars and snare.
 
 ## Open it on the web
 
@@ -66,7 +66,12 @@ In Safari, Share → *Add to Home Screen* runs Pulsewave fullscreen. The screen 
 
   Sign-in uses Spotify's PKCE flow straight from the page. There's no server, and the token stays in your browser. Spotify gives Pulsewave track information but no audio, so keep capturing the sound with **Capture tab / system audio** or the mic.
 - **Cover colours (the default):** the visuals take a calm palette from the album art, built from its main hue with neighbouring hues kept close together, and fade gently to the new colours when the song changes. `P` cycles through *Cover colours → Weather colours → the fixed palettes*.
-- **Lyrics:** synced lyrics come from [LRCLIB](https://lrclib.net), a free, open lyrics database, when it has the song. The current line is shown large and the next line smaller.
+- **Lyrics:** synced lyrics come from [LRCLIB](https://lrclib.net), a free, open lyrics database, when it has the song. Turn them on or off with the **Lyrics** button (or `Y`). If there are none, Pulsewave says "No lyrics found for this song" instead of showing nothing. Pick a style under **Show → Lyrics style**:
+  - **Subtitles:** two lines at the bottom.
+  - **Karaoke:** a column in the middle with the current line large and the lines around it smaller.
+  - **Behind the visuals:** big, soft words on the background layer, with the visual drawn over them.
+  - **Top line:** one small line at the top.
+- **Connected state:** once Spotify is connected, the start screen says *Connected to Spotify as (your name)* with a **Disconnect** link.
 
 ## Weather and time of day
 
@@ -82,7 +87,9 @@ Press **Study** (`U`). The visuals calm down and slow behind a study desk:
 - a **stopwatch** with laps;
 - a line for what you're working on.
 
-Every part can be switched on or off, and everything is remembered.
+While a timer or stopwatch runs, the study cards fade after 5 seconds without movement and fold into a slim strip at the top: clock, weather, timer and stopwatch in a row, so the visuals are the main thing again. Move the mouse (or tap) and the cards come back. The strip is pinned by default; unpin it to let it fade with everything else.
+
+The timer keeps running when you close study mode, and still chimes and shows "Time's up" when it ends. Every part can be switched on or off, and everything is remembered.
 
 ## Player and volume
 
@@ -90,28 +97,24 @@ The controls have previous, play/pause, next and a volume slider. `Space` plays 
 
 ## Show and hide
 
-Everything on top of the visuals can be hidden, either with its own × (hover over it) or from **Show**: the band legend (`L`), band labels inside visuals (`K`, off by default), the song card (`I`), lyrics (`Y`) and the weather chip.
+After 5 seconds without moving the mouse (or touching the screen), the controls and everything on top of the visuals fade away, unless the pointer is on the controls. Moving the mouse brings them back.
+
+- **Pin** (the small pin icon on hover) keeps an item on screen while everything else fades: the band legend, the song card, the weather chip and the study strip. The study strip is pinned by default.
+- **×** hides an item for good. Bring it back from **Show**: the band legend (`L`), band labels inside visuals (`K`, off by default), the song card (`I`), lyrics (`Y`) and the weather chip.
+- `H` hides the controls until you press it again.
 
 ## Auto
 
-Press **Auto** in the controls (or `A`, or **Auto-detect** on the start screen) and Pulsewave runs itself. It works out what kind of music is playing from:
+Press **Auto** in the controls (or `A`, or **Auto-detect** on the start screen) and Pulsewave picks for you. It **listens first, then decides once per song**:
 
-- the tempo;
-- whether the kick lands on every beat (four-on-the-floor);
-- how punchy the sound is;
-- how busy the snares and strums are;
-- the balance of lows and mids.
+1. **Listening (about 8–20 seconds):** it measures the tempo and waits until it holds steady, and works out the style from whether the kick lands on every beat, how punchy the drums are, how busy the snares and strums are, and how forward the vocals and guitars are. It only decides once its guess is clearly ahead and has held for a few seconds. The controls show "listening… 126 BPM".
+2. **Deciding:** it picks the genre profile and a palette, then the single visual that best suits the song: its tempo range, the energy you feel (drums and a driving kick count more than loudness), a steady four-on-the-floor kick versus a melodic, vocal feel, and your favourites (starred visuals count double). It also sets the speed and smoothness. Hover the Auto label to see why, for example "126 BPM, steady kick, high energy".
+3. **Holding:** the visual stays for the whole song. There's no jumping on drops, breakdowns or timers. Only the sensitivity keeps adjusting gently, so the visuals stay well scaled.
+4. **Next song:** a new song starts the cycle again, and Auto picks a different look from the last one. It knows a song changed when the title changes (files, demos, Spotify), or after a silence or a lasting tempo change when there's no title.
 
-It then:
+Change any setting yourself (genre, visual, palette or a slider) and Auto hands control back to you. Press Auto again to return it.
 
-- **picks the genre profile** (shown as "sounds like Electronic", for example) and a palette that suits it;
-- **picks a visual** to match the energy of the moment. It moves to a calm visual in a breakdown, a big one when a drop lands, and something new roughly every 75 seconds, always on a beat;
-- **keeps speed, sensitivity and smoothness suited to the song**: faster and more energetic songs move faster, the sensitivity keeps the visuals using about 60% of their range, and busy songs respond more crisply;
-- **notices when the song changes**, after a short silence or a tempo change that lasts, and starts listening again.
-
-The sliders move by themselves so you can see what Auto is doing. Change any setting yourself (genre, visual, palette or a slider) and Auto hands control back to you. Press Auto again to return it.
-
-The guess is based on the sound, not on track information. On the built-in demos it identifies electronic, techno, hip-hop, indie and ambient correctly. **Mix of all 5** plays them one after another so you can watch Auto follow along.
+On the built-in demos it identifies electronic, techno, hip-hop, indie and ambient correctly, and picks calm visuals for ambient. **Mix of all 5** plays them one after another so you can watch it work. The guess comes from the sound alone, so it can be wrong on real songs, especially rock and pop.
 
 ## Reset
 
@@ -131,12 +134,34 @@ Pick what you're listening to on the start screen, or in the top row of the cont
 | **Rock** | Drums and guitars, with punchy mids | Sunset |
 | **Ambient** | Everything, slowly and smoothly, with no hard flashes | Dusk |
 | **Pop** | A balance of the beat and the vocals | Toxic |
+| **Calm** | Everything, slowly and smoothly, with no flashes or sparks | Dusk |
+| **Retro** | Both the kick and the snare, with an early-2000s glossy skin on the controls | Y2K |
+| **★ Favourites** | The visuals you starred | Neon |
 
 The genre also tells the BPM estimate roughly what tempo to expect. Palette and visual are remembered separately for each genre.
+
+**Favourites:** star the visual on screen with **☆** at the end of the visuals row (or `X`). Starred visuals show a ★ and are collected in **★ Favourites**, and Auto prefers them.
 
 ## Visuals
 
 Every visual colours the **lows** (20–250 Hz), **mids** (250 Hz–4 kHz) and **highs** (4–16 kHz) differently. The legend in the top-left corner shows which colour is which and how loud each band is.
+
+**Backgrounds:** a background layer sits behind the visuals, in the current colours. **Best match** (the default) picks one per visual: a nebula behind Waves and Silk, a night sky behind Halo, Orbit and Sphere, a horizon behind Ridges, Bars and Wireframe, and soft bokeh behind Pulse. Pick another in **Tuning → Background** (or cycle with `O`): Plain, Soft glow, Nebula, Night sky, Horizon, Bokeh or Retro grid. Choose **Plain** to turn it off. Visuals that paint a whole scene (Daydream, Rain, Vinyl, Tide…) cover it.
+
+### Calm
+
+Relaxing visuals that stay in the background, with no flashes or sparks: **Tide** (a moonlit sea, where the far waves follow the highs and the near ones the lows), **Breathe** (a soft orb of light on a slow 9-second breathing cycle), plus Silk, Contours, Aurora, Daydream, Rain, Fireflies, Murmuration, Marbling and Lava lamp.
+
+### Retro
+
+Early-2000s desktop media player style, with original visuals and a glossy, bubbly skin on the controls:
+
+| Visual | What it does |
+| --- | --- |
+| **Plasma** | A kaleidoscopic plasma in cycling colours. The lows zoom in and the mids twist it. |
+| **LED spectrum** | A classic segmented analyser in green, amber and red, with peak holds, under a glowing scope line of the waveform. |
+| **Vortex** | A swirling feedback tunnel: each frame zooms and turns the last one around a ring drawn from the waveform. |
+| **Monitor** | See below. |
 
 ### Indie
 
@@ -172,9 +197,10 @@ Ridges now reaches much further back and stays centred.
 | --- | --- | --- |
 | **Waves** | Layered strings: thick slow lows, medium mids, thin fast highs. Kicks pluck them. | Electronic, Rock, Pop |
 | **Silk** | Three ribbons of fine lines: the lows swell, the mids ripple and the highs shimmer. | Electronic, Ambient |
-| **Pulse** | Mirrored bars on a line: lows in the middle, highs at the ends. | Electronic, Hip-hop, Rock, Pop |
-| **Mirror** | A jagged wireframe spectrum with its reflection. | Electronic, Rock |
-| **Bars** | A classic analyser under a night sky, labelled Lows / Mids / Highs. | Electronic, Hip-hop, Rock, Pop |
+| **Pulse** | A heart of light: the orb swells with the lows, every kick sends out a shockwave, a ring of mids lives around it and the highs shoot fine filaments outward. | Electronic, Techno, Hip-hop, Rock, Pop |
+| **Wireframe** | A single jagged wireframe mountain of the spectrum (it used to be mirrored, as Mirror). | Electronic, Techno, Rock |
+| **Bars** | Glowing glass columns on a reflective floor. They move on springs, and a light floats above each one and drifts down. | Electronic, Hip-hop, Rock, Pop |
+| **Monitor** | A patient monitor crossed with a synth scope: a heartbeat trace that fires on every kick (lows), a smooth pulse wave (mids) and the raw waveform like an oscilloscope (highs), with BPM and levels in big digits. | Electronic, Techno, Retro |
 | **Halo** | Radial bars around a dark disc: lows at the top, highs at the bottom. | Electronic, Hip-hop, Pop |
 | **Orbit** | Circular strings that pulse on the kick. | Electronic, Ambient |
 | **Sphere** | A rotating spiky globe: lows on the equator, highs at the poles. | Electronic, Pop |
@@ -184,25 +210,30 @@ Several indie visuals also appear under other genres: Vinyl, Cassette, Rain and 
 
 ## Controls
 
-- **Sensitivity:** how strongly everything reacts. Use the slider, `↑` `↓` or the mouse wheel.
-- **Speed:** how fast things drift, rotate and scroll, from *still* (0) to 3×. Use the slider or `[` `]`. At 0 the visuals still react to the music but stop drifting.
+- **Sensitivity:** how strongly everything reacts, from 0 to 2.5×. Use the slider or the mouse wheel.
+- **Speed:** how fast things drift, rotate and scroll, from *still* (0) to 2.5×. Use the slider or `[` `]`. At 0 the visuals still react to the music but stop drifting.
+- **Double-click** (or double-tap) either slider to put it back to 1×. A small tick marks 1× on both.
 - **Tuning** (`G`) opens a panel with:
   - a note on how the current genre reacts;
   - separate sensitivity for **Lows**, **Mids** and **Highs**;
   - **smoothness**, which sets how quickly the visuals fall back after a hit;
+  - the **background** behind the visuals;
   - the text used by the poster, cassette and record label;
-  - switches for beat flashes, a new palette on every drop (when Auto is off), trails, particles, the band legend and **Auto-change visual** (moves to the next visual in the genre every ~30 s, on a beat).
+  - switches for beat flashes, a new palette on every drop (when Auto is off), trails, particles, the band legend, **Auto-change visual** (moves to the next visual in the genre every ~30 s, on a beat) and **Cursor interaction**. With cursor interaction on, the waves lean towards the pointer, moving through Waves or Orbit plucks the strings, and clicks or drags send ripples and sparks in every visual. It's off by default.
 - Your settings are saved in the browser.
 
 | Key | Action |
 | --- | --- |
 | `Space` / `M` / `+` `−` | Play or pause / mute / volume |
+| `↑` `↓` | Previous / next visual |
+| `←` `→` / `P` | Colours: cover, weather, or a palette |
 | `A` | Auto on/off |
 | `W` / `U` | Weather / Study mode |
-| `K` / `I` / `Y` | Band labels / song card / lyrics |
-| `C` / `Shift+C` | Next / previous genre |
-| `1`–`9`, `0` / `N`, `,` | Pick a visual in the genre / next, previous |
-| `P` / `←` `→` | Colours: cover, weather, or a palette (Neon, Aurora, Cobalt, Ember, Sunset, Ice, Toxic, Film, Dusk, Lo-fi, Forest, Mono, Acid) |
+| `Y` / `I` / `K` | Lyrics / song card / band labels |
+| `X` | Star or unstar the visual on screen |
+| `O` | Next background |
+| `C` / `Shift+C` | Next / previous category |
+| `1`–`9`, `0` / `N`, `,` | Pick a visual in the category / next, previous |
 | `V` | Auto-change visual |
 | `L` | Show or hide the band legend |
 | `B` / `T` | Beat flashes / trails |
@@ -210,6 +241,6 @@ Several indie visuals also appear under other genres: Vinyl, Cassette, Rain and 
 | `H` | Hide the controls |
 | `S` | Back to source selection |
 
-BPM is estimated by autocorrelating onsets over the last ~8 seconds. The built-in demos are an electronic track at 126 BPM and an indie track at 96 BPM, and both read correctly.
+BPM is estimated by autocorrelating onsets over the last ~8 seconds. The built-in demos read correctly: electronic 126, techno 132, indie 96 and hip-hop 90 BPM.
 
 Audio is analysed in your browser with the Web Audio API and is never uploaded. The only network requests are the optional ones above: song names go to LRCLIB for lyrics, your location or city goes to Open-Meteo and OpenStreetMap for the weather, and Spotify gets requests only once you've connected it.

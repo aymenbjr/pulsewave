@@ -31,7 +31,8 @@ swap("</style>", """  /* claude.ai link: no mic, capture or other websites */
   body.hosted .hosted-only { display: block; }
   body.hosted [data-src="mic"], body.hosted [data-src="tab"], body.hosted .sp-link, body.hosted .tips,
   body.hosted #spBtn, body.hosted #spState, body.hosted #wxBtn, body.hosted [data-key="showWx"],
-  body.hosted [data-key="lyricsOn"], body.hosted [data-st="weatherW"], body.hosted .sl.txt:has(#city) { display: none !important; }
+  body.hosted [data-key="lyricsOn"], body.hosted [data-st="weatherW"], body.hosted .sl.txt:has(#city),
+  body.hosted #lyBtn, body.hosted #lyStyles, body.hosted #showMenu h3:has(+ #lyStyles), body.hosted #lyrics { display: none !important; }
   .hosted-note { max-width: 520px; margin: 0 auto 18px; font-size: 14px; line-height: 1.5; opacity: .75; }
 </style>""")
 
