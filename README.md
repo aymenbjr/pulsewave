@@ -13,7 +13,7 @@ It opens Pulsewave in your browser at **`http://127.0.0.1:8787/`**, which is als
 
 You can also open `index.html` directly. Audio files and the demos work that way, but the browser blocks the microphone, tab capture and Spotify on pages opened as a file. To serve it yourself instead, run `python3 -m http.server 8787 --bind 127.0.0.1` in the folder that contains `index.html`. If you see a list of files, that folder has no file named exactly `index.html`.
 
-After changing `index.html`, rebuild the launcher with `python3 tools/make_launcher.py`.
+After changing `index.html`, rebuild the launchers with `python3 tools/make_launcher.py` (it writes `pulsewave.py` and `pulsewave-iphone.py`) and the claude.ai copy with `python3 tools/make_claude_page.py` (it writes `build/pulsewave-claude.html`).
 
 ## Audio sources
 
@@ -33,7 +33,21 @@ iOS doesn't let any web page, or any ordinary app, record what another app such 
 - **Song info on iPhone.** Connect Spotify (served over https) and the iPhone shows the song, cover, lyrics and playback controls while the mic listens.
 - **Files.** Open tracks or DJ mixes from the Files app. These play even when the silent switch is on (Safari 16.4+).
 
-The iPhone needs the page served over **https** before it allows the microphone. Host the folder on GitHub Pages, Netlify or Cloudflare Pages, or anywhere else with https. Opening it from your computer's local network over plain http only gives you files and the demo. Tap Share → *Add to Home Screen* to run it fullscreen. The screen stays awake while it runs.
+### Opening it on the iPhone
+
+The iPhone only lets a page use its microphone when the page comes from an **https** address. There are two ways to open Pulsewave on it:
+
+**1. `pulsewave-iphone.py`: the full app, mic included.** Run it on your computer the same way as `pulsewave.py` (double-click it on Windows, or `py pulsewave-iphone.py`). It prints an address such as `https://192.168.1.23:8443/`. On an iPhone on the same Wi-Fi, type that address into Safari.
+
+- Safari says the connection isn't private, because the computer made the https certificate itself rather than a certificate company. Tap *Show Details* → *visit this website* → *Visit Website*. You only do this once, because the certificate is kept in `~/.pulsewave` and reused. It's only remade if the computer's address on the Wi-Fi changes.
+- Then tap *Listen with the iPhone mic* and allow the microphone.
+- The first time, Windows may ask whether Python can use the network: tick *Private networks* and click *Allow*.
+- The computer has to stay on with the window open. A guest Wi-Fi often stops devices from seeing each other, so use your normal network.
+- It uses port 8443 (or the next free one), so it runs alongside `pulsewave.py` and doesn't change it.
+
+**2. A claude.ai link: opens anywhere, files and demos only.** `tools/make_claude_page.py` builds a copy for claude.ai, which works without the computer. claude.ai doesn't let pages use the microphone or reach other websites, so that copy hides the mic, Spotify, weather and lyrics. It keeps music files, with their covers, plus the demos, every visual and study mode.
+
+In Safari, Share → *Add to Home Screen* runs Pulsewave fullscreen. The screen stays awake while it runs.
 
 ## Now playing, cover colours and lyrics
 
