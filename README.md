@@ -74,13 +74,13 @@ In Safari, Share → *Add to Home Screen* runs Pulsewave fullscreen. The screen 
   The app's owner can always sign in. Up to five other Spotify accounts can use it once their emails are added under *User Management* on the app's page. If something goes wrong, the Spotify window in Pulsewave says what and how to fix it, for example a Redirect URI that doesn't match, an account that isn't on the user list, or a sign-in that expired.
 
   Sign-in uses Spotify's PKCE flow straight from the page. There's no server, and the token stays in your browser. Spotify gives Pulsewave track information but no audio, so keep capturing the sound with **Capture tab / system audio** or the mic.
-- **The song card** (top right) expands when you hover it: previous / play / next, volume, a progress bar you can click to jump to any part of the song, and, for Spotify songs, a **heart** that adds the song to your Liked Songs. **Text only** turns the card into one line ("Now playing · title · artist") that expands on hover. (The heart needs one extra Spotify permission: if you connected before, press Reconnect once.)
+- **The song card** (top right) expands smoothly when you hover it: the cover grows and the controls slide in. Previous / play / next, volume, a thick progress bar you can **drag or click** (with the time played and the time left), **Match cover colours** (the visual takes its colours from this cover), and, for Spotify songs, a **heart** that adds the song to your Liked Songs. **Text only** turns the card into a single line ("Now playing · title · artist") that expands on hover. (The heart needs one extra Spotify permission: if you connected before, press Reconnect once.)
 - **Colours** (hover the colours button): take them **from the cover** (the default: a calm palette built from the album art that fades gently to the next song's colours), **from the weather**, from one of the palettes, or **My colours**, three colour pickers for lows, mids and highs with a **Reset** button. **Change colours automatically** steps through the palettes with smooth, quick blends, and its slider sets how often (every 1 to 30 seconds). `P` and `←` `→` step through all of them.
 - **Lyrics:** synced lyrics come from [LRCLIB](https://lrclib.net), a free, open lyrics database, when it has the song. Click **Lyrics** (or `Y`) to turn them on or off; hover it for everything else. If there are none, Pulsewave says "No lyrics found for this song" instead of showing nothing. Styles:
   - **Subtitles:** two lines at the bottom.
   - **Karaoke:** a column in the middle with the current line large and the lines around it smaller.
-  - **Behind the visuals:** big, soft words on the background layer, with the visual drawn over them.
-  - **Behind, moving:** the same, but the words swell with the lows, glow with the mids and spread with the highs. Its **Movement** slider sets how much.
+  - **Behind the visuals:** big, soft words that blend with the visual (the lines melt into them where they cross), but always stay readable.
+  - **Behind, moving:** the same, but the words gently grow with the music and glow with the mids, as a whole and smoothed, so they never twitch. Its **Movement** slider sets how much.
   - **Smart blend:** the words are painted into the visual itself, behind whatever it draws, so waves and lines pass in front of them. Visuals that paint a whole scene blend the words into it.
   - **Top line:** one small line at the top.
 
@@ -101,9 +101,9 @@ Press **Study** (`U`). The visuals calm down and slow behind a study desk:
 - a **stopwatch** with laps;
 - a line for what you're working on.
 
-While a timer or stopwatch runs, the study cards fade after 3 seconds without movement and fold into a slim strip at the top, so the visuals are the main thing again. Move the mouse (or tap) and the cards come back.
+The cards step aside after 3 seconds without movement (5 seconds in fullscreen), or straight away with **Hide cards**. Study mode stays on: the visuals stay calm, the time and your timers stay in a slim strip at the top, and you can change visuals as you like. Moving the mouse doesn't bring the cards back; pressing **Study** does. Pressing Study while the cards show (or **Close study mode**) leaves study mode.
 
-The strip **stays at the top even when you close study mode**, as long as a timer or stopwatch is running. Hover it to add or remove the **time** and the **weather**, and click the **×** next to a timer or the stopwatch to clear it. The strip is pinned by default; unpin it to let it fade with everything else. The timer chimes and shows "Time's up" when it ends, whether study mode is open or not. **Focus music** opens the recommended streams and playlists. Everything is remembered.
+The strip also **stays at the top after you leave study mode**, as long as a timer or stopwatch is running. Hover its **⋯** button to add or remove the **time** and the **weather**, and click the **×** next to a timer or the stopwatch to clear it. The strip is pinned by default; unpin it to let it fade with everything else. The timer chimes and shows "Time's up" when it ends, whether study mode is open or not. **Focus music** opens the recommended streams and playlists. Everything is remembered.
 
 ## Player and volume
 
@@ -117,7 +117,7 @@ The controls have previous, play/pause, next and a volume slider. `Space` plays 
 - **Spotify playlists**, once Spotify is connected: lofi beats, chill lofi study beats, Deep Focus, Brain Food, Music for Concentration, Peaceful Piano and Jazz in the Background. They start on your active Spotify device (Premium), or open in Spotify.
 - **Your link:** paste any YouTube or **SoundCloud** link (track or playlist). SoundCloud no longer lets new apps sign in to accounts, so this is how SoundCloud links in.
 
-The page can't listen to an embedded player directly, so press **Visualise it** on the player and share this tab with its audio. On an iPhone, use the mic.
+Picking one switches to **Calm → Tide**, the calmest look, for focusing (with **Undo**). The page can't listen to an embedded player directly, so press **Visualise it** on the player and share this tab with its audio. On an iPhone, use the mic.
 
 ## Show and hide
 
@@ -149,7 +149,7 @@ On the built-in demos it identifies electronic, techno, hip-hop, indie and ambie
 
 ## Genres
 
-Pick what you're listening to on the start screen, or in the top row of the controls (`C` cycles through them). Each genre has its own set of visuals and a default palette. It also changes how the visuals react:
+Pick what you're listening to on the start screen, or in the top row of the controls (`C` cycles through them). Each category lists its own visuals and changes how they react. Switching category keeps the visual on screen; pick another from the list when you want to.
 
 | Genre | Reacts to | Default palette |
 | --- | --- | --- |
@@ -162,7 +162,7 @@ Pick what you're listening to on the start screen, or in the top row of the cont
 | **Ambient** | Everything, slowly and smoothly, with no hard flashes | Dusk |
 | **Pop** | A balance of the beat and the vocals | Toxic |
 | **Calm** | Everything, slowly and smoothly, with no flashes or sparks | Dusk |
-| **Retro** | Both the kick and the snare, with an early-2000s glossy skin on the controls | Y2K |
+| **Media player** | Both the kick and the snare; the whole app turns into a classic media player | Y2K |
 | **★ Favourites** | The visuals you starred | Neon |
 
 The genre also tells the BPM estimate roughly what tempo to expect. Palette and visual are remembered separately for each genre.
@@ -173,21 +173,21 @@ The genre also tells the BPM estimate roughly what tempo to expect. Palette and 
 
 Every visual colours the **lows** (20–250 Hz), **mids** (250 Hz–4 kHz) and **highs** (4–16 kHz) differently. The legend in the top-left corner shows which colour is which and how loud each band is.
 
-**Backgrounds:** a background layer sits behind the visuals, in the current colours. **Soft glow** is the default. Hover **Background** for the others: **Best match** (one picked per visual: a nebula behind Waves and Silk, a night sky behind Halo, Orbit and Sphere, a horizon behind Ridges and Wireframe, bokeh behind Pulse), Nebula, Night sky, Horizon, Bokeh, Retro grid, or **your own image** (upload it there; a **Dim** slider keeps the visuals readable, and it's remembered). Click Background to turn it off and on; `O` steps through the styles. Visuals that paint a whole scene (Daydream, Rain, Vinyl, Tide…) cover it.
+**Backgrounds:** one background stays behind every visual, in the current colours, so it doesn't change when you change the visual. The default is **Glow and stars** (half soft glow, half night sky). Hover **Background** for Soft glow, Night sky, Nebula, Horizon, Bokeh, Retro grid, or **your own image** (upload it there; a **Dim** slider keeps the visuals readable, and it's remembered). Click Background to turn it off and on; `O` steps through the styles. Visuals that paint a whole scene (Daydream, Rain, Vinyl, Tide…) cover it.
 
 ### Calm
 
-Relaxing visuals that stay in the background, with no flashes or sparks: **Tide** (a moonlit sea, where the far waves follow the highs and the near ones the lows), **Breathe** (a soft orb of light on a slow 9-second breathing cycle), plus Silk, Contours, Aurora, Daydream, Rain, Fireflies, Murmuration, Marbling and Lava lamp.
+Relaxing visuals that stay in the background, with no flashes or sparks: **Tide** (the sea: the far waves follow the highs and the near ones the lows; the sun shines by day, warm at dawn and golden hour, and the moon by night), **Breathe** (a soft orb of light on a slow 9-second breathing cycle), plus Silk, Contours, Aurora, Daydream, Rain, Fireflies, Murmuration, Marbling and Lava lamp.
 
-### Retro
+### Media player
 
-Early-2000s desktop media player style, with original visuals and a glossy, bubbly skin on the controls:
+Choosing **Media player** turns the whole app into a classic mid-2000s desktop media player: a glossy framed window with the visual in its screen, the cover, title, artist and album in a sidebar with a list of visualizations and radio streams, and a glossy transport bar with a seek bar, the time, a big round play button and volume. **More** shows all of Pulsewave's controls; **Leave player** goes back. It's an original design in the style of that era, not a copy of any real product. The visualizations:
 
 | Visual | What it does |
 | --- | --- |
 | **Plasma** | A kaleidoscopic plasma in cycling colours. The lows zoom in and the mids twist it. |
 | **LED spectrum** | A classic segmented analyser in green, amber and red, with peak holds, under a glowing scope line of the waveform. |
-| **Vortex** | A swirling feedback tunnel: each frame zooms and turns the last one around a ring drawn from the waveform. |
+| **Vortex** | A feedback tunnel: each frame is zoomed out of the last a few times, so everything streaks outward, washed in one colour, with the waveform scribbled through the middle. |
 | **Monitor**, **Monitor · one line**, **Synth** | See below. |
 
 ### Indie
@@ -226,11 +226,12 @@ Ridges now reaches much further back and stays centred.
 | **Silk** | Three ribbons of fine lines: the lows swell, the mids ripple and the highs shimmer. | Electronic, Ambient |
 | **Pulse** | A heart of light: the orb swells with the lows, every kick sends out a shockwave, a ring of mids lives around it and the highs shoot fine filaments outward. | Electronic, Techno, Hip-hop, Rock, Pop |
 | **Wireframe** | One jagged wireframe mountain range of the spectrum, lows on the left and highs on the right. | Electronic, Techno, Rock |
-| **Analyser** | A studio-style spectrum analyser: a smooth curve with a soft fill and a slower peak line over a faint frequency grid. (It replaces Bars.) | Electronic, Hip-hop, Rock, Pop |
-| **Monitor** | A patient monitor crossed with a synth scope: a heartbeat trace that fires on every kick over the moving bass (lows), a pulse wave (mids) and the raw waveform (highs), each scaled to fill its lane, with BPM and levels in big digits. | Electronic, Techno, Retro |
-| **Monitor · one line** | One trace that combines lows, mids and highs, coloured by whichever leads at that moment, over faint copies of the three single traces. | Electronic, Techno, Retro |
-| **Synth** | A vintage synthesizer with wooden sides: the keys light up with the notes in the music (only the strongest ones, like a chord), the three knobs turn with the lows, mids and highs, and the scope shows the waveform. | Electronic, Retro, Pop, Indie |
-| **Halo** | Radial bars around a dark disc: lows at the top, highs at the bottom. | Electronic, Hip-hop, Pop |
+| **Analyser** | A studio-style spectrum analyser: a smooth curve with a soft fill and a slower peak line over a faint frequency grid. Loud parts round off smoothly instead of hitting a flat ceiling. (It replaces Bars.) | Electronic, Hip-hop, Rock, Pop |
+| **Monitor** | A patient monitor crossed with a synth scope: a heartbeat trace that fires on every kick over the moving bass (lows), a pulse wave (mids) and the raw waveform (highs), each scaled to fill its lane, with BPM and levels in big digits. | Electronic, Techno, Media player |
+| **Monitor · one line** | One trace that combines lows, mids and highs, coloured by whichever leads at that moment, over faint copies of the three single traces. | Electronic, Techno, Media player |
+| **Synth** | A sleek analog synth panel: a scope that keeps the waveform at a good size, and three knobs that turn with the lows, mids and highs. | Electronic, Techno, Media player |
+| **Piano** | A sleek keyboard whose keys light softly from inside with the notes in the music (only the strongest ones, like a chord), under a slim synth panel. | Indie, Pop, Calm, Electronic |
+| **Halo** | The song in the middle: its cover in a circle with the title and artist under it, ringed by fine silk lines. The lows swell the inner rings, the mids ripple the middle ones, the highs shimmer on the outer ones. | Electronic, Techno, Hip-hop, Pop, Calm |
 | **Orbit** | Circular strings that pulse on the kick. | Electronic, Ambient |
 | **Sphere** | A rotating spiky globe: lows on the equator, highs at the poles. | Electronic, Pop |
 | **Ridges** | A scrolling 3D landscape of the spectrum, reaching far back. | Electronic, Techno, Ambient |
