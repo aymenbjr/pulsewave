@@ -3445,6 +3445,166 @@ function drawVortex(dt) {
   ctx.globalCompositeOperation = 'source-over'; ctx.imageSmoothingEnabled = true; ctx.drawImage(dst, 0, 0, W, H);
 }
 
+/* ---------------------------------------------------------------- Equations */
+// The music as three equations, each drawn as a plot:
+//   k(t) = tanh(d·sin 2π∫f dt)   a kick drum: a falling pitch, saturated by tanh. It restarts on every kick; d follows the lows.
+//   s(x) = Σ sin(kx)/k            a sawtooth built from K sines, drawn by its rotating circles; one cycle per beat, K follows the highs.
+//   m_j(n) = argmax |X_j(p)|      four voices: the strongest note in each register, one step per beat.
+const EQ = { kick: -1, kt: 1, drive: 4, amp: 0.6, th: 0, K: 8, A: 0.8, beat: 0, hist: [[], [], [], []], cur: [43, 55, 66, 76], acc: null, flash: 0 };
+const EQ_REG = [[36, 50], [48, 62], [60, 74], [72, 86]];                       // MIDI ranges of the four voices
+const EQ_COL = [[143, 176, 255], [127, 216, 192], [200, 168, 240], [240, 160, 144]];
+const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+const noteName = n => NOTE_NAMES[((n % 12) + 12) % 12] + (Math.floor(n / 12) - 1);
+const SERIF = '"Times New Roman", "STIX Two Text", Cambria, Georgia, serif';
+function eqParts(parts, x, y, size, col) {                                     // a line of maths: italic letters, roman words, sub/superscripts
+  let cx = x;
+  ctx.fillStyle = col; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  for (const [t, st] of parts) {
+    const small = st === 'sub' || st === 'subi' || st === 'sup';
+    ctx.font = `${st === 'i' || st === 'subi' ? 'italic ' : ''}${small ? size * 0.62 : size}px ${SERIF}`;
+    ctx.fillText(t, cx, y + (st === 'sub' || st === 'subi' ? size * 0.3 : st === 'sup' ? -size * 0.42 : 0));
+    cx += ctx.measureText(t).width + (st === 'i' ? size * 0.04 : 0);
+  }
+  return cx;
+}
+function eqDot(x, y, c, r) {
+  const g = ctx.createRadialGradient(x, y, 0, x, y, r * 7);
+  g.addColorStop(0, rgba(c, 0.55)); g.addColorStop(1, rgba(c, 0));
+  ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = g; ctx.fillRect(x - r * 7, y - r * 7, r * 14, r * 14);
+  ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = rgba(light(c, 0.7), 1); ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
+}
+function eqAxes(x0, y0, x1, yTop, yBot, labY, labX, size) {                   // a vertical axis with an arrow, a horizontal one, italic labels
+  ctx.strokeStyle = 'rgba(255,255,255,.32)'; ctx.fillStyle = 'rgba(255,255,255,.32)'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(x0, yBot); ctx.lineTo(x0, yTop); ctx.moveTo(x0, y0); ctx.lineTo(x1, y0); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x0, yTop - 5); ctx.lineTo(x0 - 3, yTop + 2); ctx.lineTo(x0 + 3, yTop + 2); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(x1 + 5, y0); ctx.lineTo(x1 - 2, y0 - 3); ctx.lineTo(x1 - 2, y0 + 3); ctx.fill();
+  ctx.font = `italic ${size}px ${SERIF}`; ctx.fillStyle = 'rgba(255,255,255,.45)';
+  ctx.textAlign = 'right'; ctx.fillText(labY, x0 - 8, yTop + size * 0.4);
+  ctx.textAlign = 'left'; ctx.fillText(labX, x1 + 4, y0 - 8);
+}
+function drawEquations(dt) {
+  const pal = P(), land = W >= H * 1.15, sp = clamp(SPD, 0.2, 2.5), per = A.bpm ? 60 / A.bpm : 0.5;
+  const gold = mix([232, 186, 100], pal.band[1], 0.12), white = [240, 240, 245], lav = [196, 178, 236];
+  // ---- what the music does to the three equations
+  if (A.kickN !== EQ.kick) { if (EQ.kick >= 0) { EQ.kt = 0; EQ.flash = 1; } EQ.kick = A.kickN; }
+  EQ.kt = Math.min(1, EQ.kt + dt / (per * 0.95) * sp);
+  EQ.drive += (1.2 + A.band[0] * 9 - EQ.drive) * Math.min(1, dt * 4);
+  EQ.amp += (0.45 + A.band[0] * 0.5 - EQ.amp) * Math.min(1, dt * 6);
+  EQ.th += dt * TAU / per * sp;                                                    // one sawtooth cycle per beat
+  EQ.K += (3 + A.band[2] * 13 - EQ.K) * Math.min(1, dt * 2);
+  EQ.A += (0.78 + A.band[1] * 0.35 - EQ.A) * Math.min(1, dt * 5);
+  EQ.flash = Math.max(0, EQ.flash - dt * 3);
+  if (!EQ.acc) EQ.acc = EQ_REG.map(([a, b]) => new Float32Array(b - a + 1));
+  EQ_REG.forEach(([a], j) => { const acc = EQ.acc[j]; for (let i = 0; i < acc.length; i++) acc[i] += specAt(clamp(pOfF(noteHz(a + i)), 0, 1)) * dt; });
+  EQ.beat += dt / per * sp;
+  if (EQ.beat >= 1) {                                                               // a new step: each voice takes its register's strongest note
+    EQ.beat %= 1;
+    EQ_REG.forEach(([a], j) => {
+      const acc = EQ.acc[j]; let bi = 0;
+      for (let i = 1; i < acc.length; i++) if (acc[i] > acc[bi]) bi = i;
+      const curI = EQ.cur[j] - a, total = acc.reduce((x, y) => x + y, 0);
+      if (total > 0.02 && (curI < 0 || curI >= acc.length || acc[bi] > acc[curI] * 1.25)) EQ.cur[j] = a + bi;
+      EQ.hist[j].push(EQ.cur[j]); if (EQ.hist[j].length > 18) EQ.hist[j].shift();
+      acc.fill(0);
+    });
+  }
+  // ---- layout: plots on the left with their equation beside them, or stacked with the equations under them
+  const x0 = land ? W * 0.07 : W * 0.1, x1 = land ? W * 0.62 : W * 0.92, size = Math.round(clamp(MIN * 0.034, 15, 30)), lab = Math.round(size * 0.62);
+  const top = H * (land ? 0.1 : 0.12), rowH = land ? H * 0.25 : H * 0.165, gap = land ? H * 0.04 : H * 0.03;
+  const rows = [top, top + rowH + gap, top + (rowH + gap) * 2];
+  const eqX = land ? W * 0.66 : x0, eqY = land ? rows.map(r => r + rowH * 0.58) : [0, 1, 2].map(i => rows[2] + rowH + gap * 1.4 + size * 0.8 + i * size * 2.1);
+  ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  // 1. the kick
+  { const cy = rows[0] + rowH / 2, amp = rowH * 0.42 * EQ.amp, w = x1 - x0, N = Math.max(200, Math.round(w / 1.5)), f0 = 62, f1 = 13, tau = 0.07, d = EQ.drive, nd = Math.tanh(d);
+    eqAxes(x0, cy, x1, rows[0], rows[0] + rowH, 'k', 't', lab);
+    const done = new Path2D(), rest = new Path2D();
+    let px = 0, py = 0;
+    for (let i = 0; i <= N; i++) {
+      const t = i / N, ph = f1 * t + (f0 - f1) * tau * (1 - Math.exp(-t / tau)), env = t < 0.8 ? 1 : Math.exp(-(t - 0.8) * 28);
+      const x = x0 + 8 + t * (w - 12), y = cy - Math.tanh(d * Math.sin(TAU * ph)) / nd * env * amp;
+      const path = t <= EQ.kt ? done : rest;
+      if (i === 0 || (t > EQ.kt && (i - 1) / N <= EQ.kt)) path.moveTo(i ? px : x, i ? py : y);
+      path.lineTo(x, y); px = x; py = y;
+      if (Math.abs(t - EQ.kt) < 0.5 / N) EQ.kp = [x, y];
+    }
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.strokeStyle = rgba(white, 0.16); ctx.lineWidth = 1.3; ctx.stroke(rest);
+    ctx.strokeStyle = rgba(white, 0.12 + EQ.flash * 0.12); ctx.lineWidth = 5; ctx.stroke(done);
+    ctx.strokeStyle = rgba(white, 0.92); ctx.lineWidth = 1.4; ctx.stroke(done);
+    if (EQ.kt < 1 && EQ.kp) eqDot(EQ.kp[0], EQ.kp[1], white, 3);
+  }
+  // 2. the sawtooth and its circles
+  { const cy = rows[1] + rowH / 2, R = rowH * 0.36 * EQ.A, cx = x0 + R * 1.25, ax = cx + R * 2.3, K = Math.max(1, Math.round(EQ.K)), scale = R / (Math.PI / 2);
+    let tx = cx, ty = cy;
+    ctx.strokeStyle = rgba(gold, 0.45); ctx.lineWidth = 1;
+    for (let k = 1; k <= K; k++) {                                                   // each sine is a circle turning k times as fast
+      const r = scale / k, nx = tx + Math.cos(k * EQ.th) * r, ny = ty - Math.sin(k * EQ.th) * r;
+      ctx.beginPath(); ctx.arc(tx, ty, r, 0, TAU); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(nx, ny); ctx.stroke();
+      tx = nx; ty = ny;
+    }
+    eqAxes(ax, cy, x1, rows[1], rows[1] + rowH, 's', 'x', lab);
+    ctx.setLineDash([3, 4]); ctx.strokeStyle = rgba(gold, 0.5); ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(ax, ty); ctx.stroke(); ctx.setLineDash([]);
+    const wave = new Path2D(), N = Math.max(160, Math.round((x1 - ax) / 2)), span = 3.2 * TAU;
+    for (let i = 0; i <= N; i++) {                                                   // the wave so far, newest at the axis
+      const u = i / N, th = EQ.th - u * span; let v = 0;
+      for (let k = 1; k <= K; k++) v += Math.sin(k * th) / k;
+      const x = ax + u * (x1 - ax), y = cy - v * scale;
+      i ? wave.lineTo(x, y) : wave.moveTo(x, y);
+    }
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.strokeStyle = rgba(gold, 0.18); ctx.lineWidth = 5; ctx.stroke(wave);
+    ctx.strokeStyle = rgba(light(gold, 0.15), 0.95); ctx.lineWidth = 1.4; ctx.stroke(wave);
+    eqDot(ax, ty, gold, 3.2);
+  }
+  // 3. the four voices
+  { const y0 = rows[2] + rowH, yt = rows[2], lo = 34, hi = 88, py = m => y0 - (m - lo) / (hi - lo) * (rowH - 6), stepW = (x1 - x0 - 40) / 16, xr = x1 - 30;
+    eqAxes(x0, y0, x1, yt, y0, 'm', '', lab);
+    ctx.strokeStyle = 'rgba(255,255,255,.07)'; ctx.lineWidth = 1; ctx.beginPath();
+    for (let i = 0; i < 18; i++) { const x = xr - (i + EQ.beat) * stepW; if (x > x0 + 4 && Math.round(i) % 4 === 0) { ctx.moveTo(x, yt); ctx.lineTo(x, y0); } }
+    ctx.stroke();
+    const labels = [];
+    for (let j = 0; j < 4; j++) {
+      const h = EQ.hist[j], c = EQ_COL[j], path = new Path2D();
+      let started = false;
+      for (let i = h.length - 1, k = 0; i >= 0; i--, k++) {                          // newest on the right, stepping left
+        const xa = k === 0 ? xr : xr - (k - 1 + EQ.beat) * stepW, xb = Math.max(x0 + 6, xr - (k + EQ.beat) * stepW), y = py(h[i]);
+        if (xa <= x0 + 6) break;
+        if (!started) { path.moveTo(xa, y); started = true; } else path.lineTo(xa, y);
+        path.lineTo(xb, y);
+      }
+      const yc = py(EQ.cur[j]);
+      if (!started) { path.moveTo(xr, yc); path.lineTo(x0 + 6, yc); }
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.strokeStyle = rgba(c, 0.14); ctx.lineWidth = 4; ctx.stroke(path);
+      ctx.strokeStyle = rgba(c, 0.9); ctx.lineWidth = 1.3; ctx.stroke(path);
+      eqDot(xr, yc, c, 2.6);
+      labels.push([yc, noteName(EQ.cur[j])]);
+    }
+    labels.sort((a, b) => a[0] - b[0]);
+    for (let i = 1; i < labels.length; i++) labels[i][0] = Math.max(labels[i][0], labels[i - 1][0] + lab * 1.05);   // keep the names apart
+    ctx.font = `italic ${lab}px ${SERIF}`; ctx.textAlign = 'right'; ctx.fillStyle = 'rgba(255,255,255,.5)';
+    for (const [y, t] of labels) ctx.fillText(t, x0 - 8, Math.min(y0, y) + lab * 0.35);
+  }
+  // ---- the equations, with their live values
+  ctx.globalCompositeOperation = 'source-over';
+  eqParts([['k', 'i'], ['(', 'r'], ['t', 'i'], [') = tanh(', 'r'], [EQ.drive.toFixed(1), 'r'], [' sin 2π', 'r'], ['∫', 'r'], ['f', 'i'], [' d', 'r'], ['t', 'i'], [')', 'r']], eqX, eqY[0], size, rgba(white, 0.95));
+  { let x = eqParts([['s', 'i'], ['(', 'r'], ['x', 'i'], [') = ', 'r']], eqX, eqY[1], size, rgba(gold, 0.95));
+    const K = String(Math.max(1, Math.round(EQ.K)));
+    ctx.font = `${size * 1.45}px ${SERIF}`; const sw = ctx.measureText('Σ').width;
+    ctx.fillText('Σ', x, eqY[1] + size * 0.18);
+    ctx.font = `italic ${size * 0.55}px ${SERIF}`; ctx.textAlign = 'center';
+    ctx.fillText(K, x + sw / 2, eqY[1] - size * 0.95); ctx.fillText('k=1', x + sw / 2, eqY[1] + size * 0.75);
+    ctx.textAlign = 'left'; x += sw + size * 0.25;
+    ctx.font = `${size * 0.8}px ${SERIF}`;
+    const num = 'sin (kx)', nw = ctx.measureText(num).width;
+    ctx.fillText(num, x, eqY[1] - size * 0.42);
+    ctx.fillRect(x - 2, eqY[1] - size * 0.28, nw + 4, 1.2);
+    ctx.font = `italic ${size * 0.8}px ${SERIF}`; ctx.textAlign = 'center'; ctx.fillText('k', x + nw / 2, eqY[1] + size * 0.5); ctx.textAlign = 'left';
+  }
+  eqParts([['m', 'i'], ['j', 'subi'], ['(', 'r'], ['n', 'i'], [') = arg max', 'r'], ['p', 'subi'], [' |', 'r'], ['X', 'i'], ['j', 'subi'], ['(', 'r'], ['p', 'i'], [')|', 'r']], eqX, eqY[2], size, rgba(lav, 0.95));
+}
+
 /* ================================================================ catalogue */
 const MODES = [
   { id: 'waves',     name: 'Waves',     g: ['electronic', 'rock', 'pop'],           trail: 0.28, draw: drawWaves,   tip: 'Layered strings: thick lows, medium mids, thin highs' },
@@ -3455,6 +3615,7 @@ const MODES = [
   { id: 'monitor',   name: 'Monitor',   g: ['electronic', 'techno', 'retro'],               trail: 1, draw: drawMonitor,  tip: 'A patient monitor and synth scope: a heartbeat on every kick, a pulse wave for the mids, the raw waveform for the highs' },
   { id: 'monitor2',  name: 'Monitor · one line', g: ['electronic', 'techno', 'retro'],    trail: 1, draw: drawMonitorOne, tip: 'One trace that combines lows, mids and highs, coloured by whichever leads, over the three single traces' },
   { id: 'synth',     name: 'Synth',     g: ['electronic', 'retro', 'techno'],               trail: 1, draw: drawSynth,    tip: 'An analog synth panel: a scope of the waveform and three knobs for lows, mids and highs' },
+  { id: 'equations', name: 'Equations', g: ['electronic', 'techno'],                       trail: 1, noBurst: true, draw: drawEquations, tip: 'The music as maths: a kick drum, a sawtooth built from sines by its rotating circles, and the notes of four voices, each beside its equation' },
   { id: 'piano',     name: 'Piano',     g: ['indie', 'pop', 'calm', 'electronic'],          trail: 1, draw: drawPiano,    tip: 'A sleek keyboard whose keys light with the notes in the music, under a slim synth panel' },
   { id: 'halo',      name: 'Halo',      g: ['electronic', 'techno', 'hiphop', 'pop', 'calm'],  trail: 0.5,  draw: drawHalo,    tip: 'The song in the middle (cover, title, artist), ringed by silk lines that breathe with the music' },
   { id: 'orbit',     name: 'Orbit',     g: ['electronic', 'techno', 'ambient'],               trail: 0.28, draw: drawOrbit,   tip: 'Circular strings that pulse on the kick' },
@@ -4401,7 +4562,7 @@ const VIS = {
   lava: { e: 0.35, t: [70, 105], d: 0.3, m: 0.5 },    campfire: { e: 0.55, t: [90, 140], d: 0.3, m: 0.7 }, poster: { e: 0.75, t: [100, 140], d: 0.5, m: 0.7 },
   tide: { e: 0.2, t: [50, 100], d: 0.1, m: 0.8 },     breathe: { e: 0.15, t: [50, 95], d: 0.1, m: 0.6 },  plasma: { e: 0.7, t: [110, 140], d: 0.6, m: 0.4 },
   spectrum: { e: 0.7, t: [90, 140], d: 0.5, m: 0.5 }, vortex: { e: 0.75, t: [115, 145], d: 0.8, m: 0.3 },
-  monitor2: { e: 0.65, t: [110, 150], d: 0.9, m: 0.3 }, synth: { e: 0.6, t: [100, 145], d: 0.7, m: 0.4 }, piano: { e: 0.4, t: [60, 130], d: 0.3, m: 0.9 },
+  monitor2: { e: 0.65, t: [110, 150], d: 0.9, m: 0.3 }, synth: { e: 0.6, t: [100, 145], d: 0.7, m: 0.4 }, piano: { e: 0.4, t: [60, 130], d: 0.3, m: 0.9 }, equations: { e: 0.6, t: [110, 150], d: 0.9, m: 0.4 },
 };
 const AUTO_POOLS = { techno: ['Mono', 'Acid', 'Cobalt', 'Ice'], electronic: ['Neon', 'Cobalt', 'Toxic', 'Ice', 'Aurora'], hiphop: ['Ember', 'Sunset', 'Lo-fi', 'Cobalt'],
   rock: ['Sunset', 'Ember', 'Toxic'], indie: ['Film', 'Dusk', 'Lo-fi', 'Forest'], ambient: ['Dusk', 'Ice', 'Forest', 'Cobalt'], pop: ['Toxic', 'Neon', 'Lo-fi', 'Sunset'] };

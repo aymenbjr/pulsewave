@@ -231,6 +231,7 @@ Ridges now reaches much further back and stays centred.
 | **Monitor · one line** | One trace that combines lows, mids and highs, coloured by whichever leads at that moment, over faint copies of the three single traces. | Electronic, Techno, Media player |
 | **Synth** | A sleek analog synth panel: a scope that keeps the waveform at a good size, and three knobs that turn with the lows, mids and highs. | Electronic, Techno, Media player |
 | **Piano** | A sleek keyboard whose keys light softly from inside with the notes in the music (only the strongest ones, like a chord), under a slim synth panel. | Indie, Pop, Calm, Electronic |
+| **Equations** | The music as maths, each plot beside its equation (with live values): a kick drum `k(t) = tanh(d·sin 2π∫f dt)` that restarts on every kick, its drive *d* following the lows; a sawtooth `s(x) = Σ sin(kx)/k` drawn by its rotating circles, one cycle per beat, with *K* sines following the highs; and four voices `m_j(n)`, each the strongest note in its register, stepping on the beat with note names. | Electronic, Techno |
 | **Halo** | The song in the middle: its cover in a circle with the title and artist under it, ringed by fine silk lines. The lows swell the inner rings, the mids ripple the middle ones, the highs shimmer on the outer ones. | Electronic, Techno, Hip-hop, Pop, Calm |
 | **Orbit** | Circular strings that pulse on the kick. | Electronic, Ambient |
 | **Sphere** | A rotating spiky globe: lows on the equator, highs at the poles. | Electronic, Pop |
