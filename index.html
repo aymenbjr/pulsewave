@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-bzkz/WDMEX1OKhWxGadhAc/N4ayLQq4xcVeiyXpysfI='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: data:; connect-src 'self' https://api.spotify.com https://accounts.spotify.com https://lrclib.net https://api.open-meteo.com https://geocoding-api.open-meteo.com https://nominatim.openstreetmap.org https://soundcloud.com; frame-src https://www.youtube-nocookie.com https://w.soundcloud.com; font-src 'self' data:; manifest-src 'self'; worker-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -611,7 +613,7 @@
     <h2 id="spH">Connect Spotify</h2>
     <p>See the song, cover and lyrics, take colours from the cover, and control playback. Spotify makes everyone register a free developer app first, which takes about two minutes. The Spotify account that owns that app needs <b>Premium</b>.</p>
     <ol>
-      <li>Open <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">developer.spotify.com/dashboard</a>, log in and click <b>Create app</b>. Any name and description will do.</li>
+      <li>Open <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener noreferrer">developer.spotify.com/dashboard</a>, log in and click <b>Create app</b>. Any name and description will do.</li>
       <li>Under <b>Redirect URIs</b>, add exactly <code id="spUri"></code> <button id="spCopy" type="button">Copy</button> and click <b>Add</b>.</li>
       <li>Tick <b>Web API</b>, accept the terms and click <b>Save</b>.</li>
       <li>On the app’s page, copy the <b>Client ID</b> (not the Client secret) and paste it here:</li>
@@ -684,6 +686,7 @@
       <button class="toggle" data-key="nowPlaying" title="I">Song card</button>
       <button class="toggle" id="npTextBtn" title="Show the song as one line of text; hover it for the full card">Song as text only</button>
       <button class="toggle" data-key="showWx">Weather chip</button>
+      <button class="toggle" data-key="songVis" title="The song's cover and title inside Halo, Pulse, Orbit and on the Vinyl label">Song in the visual</button>
     </div>
     <p class="note">Everything fades after 3 s without movement. Hover an item for its pin (keep it on screen) and × (hide it).</p>
   </div>
@@ -694,6 +697,7 @@
   <div id="popWx" class="pop" hidden>
     <div class="ph"><b>Weather</b><button class="sw" data-sw="weather" role="switch" aria-label="Weather"></button></div>
     <p class="note">Colours and visuals follow the sky and the time of day. Pulsewave asks for your location once and updates every 15 minutes.</p>
+    <p class="note">Weather by <a href="https://open-meteo.com" target="_blank" rel="noopener noreferrer">Open-Meteo</a> · places © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors</p>
     <div class="row2"><input type="text" id="city" placeholder="City (empty = my location)" maxlength="60" autocomplete="off" aria-label="City for the weather"><button id="wxLoc">Use my location</button></div>
     <p class="note" id="wxStatus"></p>
   </div>
@@ -792,6 +796,22 @@
 </div>
 
 <script>
+/* frame-guard */
+// Pulsewave only runs as its own page. Inside another site's frame it shows a link to open it properly instead,
+// so nobody can lay it under their page to trick clicks.
+{
+  let framed = false;
+  try { framed = window.top !== window.self && window.top.location.origin !== location.origin; } catch (e) { framed = true; }
+  if (framed) {
+    document.documentElement.innerHTML = '<head></head><body></body>';
+    const a = document.createElement('a');
+    a.href = location.href.split('#')[0]; a.target = '_top'; a.rel = 'noopener noreferrer'; a.textContent = 'Open Pulsewave';
+    a.style.cssText = 'font:600 18px system-ui,sans-serif;color:#b9a6ff;display:block;margin:40vh auto 0;text-align:center';
+    document.body.appendChild(a);
+    throw new Error('Pulsewave runs as its own page, not in a frame.');
+  }
+}
+/* /frame-guard */
 'use strict';
 {
 const $ = s => document.querySelector(s);
@@ -869,7 +889,7 @@ const DEFAULTS = { genre: 'all', mode: 'waves', palBy: {}, modeBy: {}, sens: 1, 
   study: { on: false, clock: true, weatherW: true, timer: true, watch: true, h24: true, secs: false, calm: true, timerMin: 25, label: '', task: '' },
   pins: { legend: false, np: false, wx: false, study: true }, cursor: false, bg: 'stars', bgPrev: 'stars', bgDim: 0.35, favs: [], lyStyle: 'subs', lyReact: 1, lyBox: null, textSrc: 'title',
   colorAuto: false, colorCycle: 4, custom: { low: '#ff2bd6', mid: '#7a5cff', high: '#00e5ff' }, tipsOff: false, tipsSeen: [], geo: null, npStyle: 'card',
-  strip: { clock: true, wx: true }, visCol: {}, sky: 'auto', bigTimer: false };
+  strip: { clock: true, wx: true }, visCol: {}, sky: 'auto', bigTimer: false, songVis: true };
 const S = JSON.parse(JSON.stringify(DEFAULTS));
 try {
   const saved = JSON.parse(localStorage.getItem(STORE) || localStorage.getItem('pulsewave.settings.v2') || 'null');
@@ -1512,26 +1532,38 @@ function stepField(dt) {
 // Off by default. When on: moving through Waves / Orbit plucks the strings, the waves lean towards the pointer,
 // and clicks or drags send ripples and sparks in every visual.
 const PTR = { x: 0, y: 0, vx: 0, vy: 0, t: -9, down: false, ripples: [], lastRip: 0 };
-// The pointer turns the 3D visuals (drag the Sphere around; Ridges, Flyover and Wireframe lean towards it) and gives
-// flat ones a soft shift of colour where it goes.
-const C3 = { yaw: 0, pitch: 0, vyaw: 0, vpitch: 0, px: 0, py: 0, tx: 0, ty: 0, ta: 0 };
+// The pointer turns the 3D visuals (drag the Sphere around; Ridges, Flyover and Wireframe lean towards it, the Contours hill
+// follows it) and leaves a glowing trail on flat ones. With it off, or on another visual, everything is back in the middle.
+const C3 = { yaw: 0, pitch: 0, vyaw: 0, vpitch: 0, px: 0, py: 0 };
+const TRAIL = [];
 const IS_3D = { sphere: 1, ridges: 1, flyover: 1, mirror: 1, contours: 1 };
 function stepC3(dt) {
   const live = S.cursor && R.running && R.now - PTR.t < 4;
   C3.px += ((live ? clamp((PTR.x / W - 0.5) * 2, -1, 1) : 0) - C3.px) * Math.min(1, dt * 2.5);
   C3.py += ((live ? clamp((PTR.y / H - 0.5) * 2, -1, 1) : 0) - C3.py) * Math.min(1, dt * 2.5);
-  if (!PTR.down) { C3.yaw += C3.vyaw * dt; C3.pitch += C3.vpitch * dt; C3.vyaw *= Math.pow(0.15, dt); C3.vpitch *= Math.pow(0.15, dt); }
+  if (!S.cursor) {                                                               // off: glide back to the default view
+    const home = Math.round(C3.yaw / TAU) * TAU, e = Math.min(1, dt * 3);
+    C3.yaw += (home - C3.yaw) * e; C3.pitch -= C3.pitch * e; C3.vyaw = C3.vpitch = 0; TRAIL.length = 0;
+  } else if (!PTR.down) { C3.yaw += C3.vyaw * dt; C3.pitch += C3.vpitch * dt; C3.vyaw *= Math.pow(0.15, dt); C3.vpitch *= Math.pow(0.15, dt); }
   C3.pitch = clamp(C3.pitch, -1.1, 1.1);
 }
-function cursorTint(dt) {
-  const live = S.cursor && R.running && R.now - PTR.t < 1.6 && !IS_3D[S.mode];
-  C3.ta += ((live ? 1 : 0) - C3.ta) * Math.min(1, dt * (live ? 3 : 1));
-  if (C3.ta < 0.01) return;
-  C3.tx += (PTR.x - C3.tx) * Math.min(1, dt * 5); C3.ty += (PTR.y - C3.ty) * Math.min(1, dt * 5);
-  const pal = P(), f = 0.5 + 0.5 * Math.sin(R.now * 0.7), c = mix(pal.band[2], pal.band[0], f), r = MIN * 0.3;
-  const g = ctx.createRadialGradient(C3.tx, C3.ty, 0, C3.tx, C3.ty, r);
-  g.addColorStop(0, rgba(c, 0.55 * C3.ta)); g.addColorStop(1, rgba(c, 0));
-  ctx.globalCompositeOperation = 'color'; ctx.fillStyle = g; ctx.fillRect(C3.tx - r, C3.ty - r, r * 2, r * 2);
+// The pointer's path glows for a moment and fades, thinning towards its tail, in the visual's colours.
+function cursorTrail() {
+  const now = R.now, life = 0.9;
+  while (TRAIL.length && now - TRAIL[0].t > life) TRAIL.shift();
+  if (TRAIL.length < 3 || IS_3D[S.mode]) return;
+  const pal = P(), n = TRAIL.length;
+  ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  for (let i = 2; i < n; i++) {
+    const a = TRAIL[i - 2], b = TRAIL[i - 1], c = TRAIL[i], k = Math.max(0, 1 - (now - c.t) / life) * (i / n);
+    if (k < 0.02) continue;
+    const m1x = (a.x + b.x) / 2, m1y = (a.y + b.y) / 2, m2x = (b.x + c.x) / 2, m2y = (b.y + c.y) / 2;
+    const col = light(mix(pal.band[0], pal.band[2], i / n), 0.2);
+    ctx.beginPath(); ctx.moveTo(m1x, m1y); ctx.quadraticCurveTo(b.x, b.y, m2x, m2y);
+    ctx.strokeStyle = rgba(col, 0.05 * k); ctx.lineWidth = 4 + k * 16; ctx.stroke();
+    ctx.strokeStyle = rgba(col, 0.18 * k); ctx.lineWidth = 2 + k * 5; ctx.stroke();
+    ctx.strokeStyle = rgba(light(col, 0.5), 0.75 * k); ctx.lineWidth = 0.8 + k * 1.4; ctx.stroke();
+  }
   ctx.globalCompositeOperation = 'source-over';
 }
 function ptrMove(e) {
@@ -1542,6 +1574,7 @@ function ptrMove(e) {
     const dx = x - PTR.x, dy = y - PTR.y;
     C3.yaw += dx * 0.008; C3.pitch += dy * 0.006; C3.vyaw = PTR.vx * 0.008; C3.vpitch = PTR.vy * 0.006;
   }
+  if (!IS_3D[curMode().id]) { TRAIL.push({ x, y, t: now }); if (TRAIL.length > 90) TRAIL.shift(); }
   PTR.x = x; PTR.y = y; PTR.t = now;
   const m = curMode().id;
   if (m === 'waves' || m === 'orbit') {
@@ -1655,6 +1688,7 @@ const BG_IMG_KEY = 'pulsewave.bgimage';
 BG.img = null;
 try { const d = localStorage.getItem(BG_IMG_KEY); if (d) { const im = new Image(); im.onload = () => { BG.img = im; BG.key = ''; }; im.src = d; } } catch (e) {}
 function loadBgImage(file) {
+  if (!/^image\//.test(file.type) || file.size > 30e6) { toast('Choose an image file (up to 30 MB).'); return; }
   const url = URL.createObjectURL(file), im = new Image();
   im.onload = () => {
     const k = Math.min(1, 1920 / Math.max(im.width, im.height)), c = document.createElement('canvas');
@@ -1824,7 +1858,7 @@ function drawOrbit() {
   const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, Rr * 0.8);
   g.addColorStop(0, rgba(c, 0.1 + A.beat * 0.3)); g.addColorStop(1, rgba(c, 0));
   ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, Rr * 0.8, 0, TAU); ctx.fill();
-  if (R.np) { coverDisc(cx, cy, MIN * 0.13, P()); songCaption(cx, cy + Rr + MIN * 0.11); }
+  if (R.np && S.songVis) { coverDisc(cx, cy, MIN * 0.13, P()); songCaption(cx, cy + Rr + MIN * 0.11); }
 }
 
 // Silk: three ribbons of fine lines. The lows swell, the mids ripple and the highs shimmer.
@@ -1901,7 +1935,7 @@ function drawPulse(dt) {
   ctx.fillStyle = og; ctx.beginPath(); ctx.arc(cx, cy, R0 * 2.3, 0, TAU); ctx.fill();
   ctx.fillStyle = rgba(pal.band[2], 0.3 + A.band[2] * 0.4);               // a slow dotted orbit
   for (let i = 0; i < 60; i++) { const a = i / 60 * TAU + A.rot * 0.5, r = RING + AMP + MIN * 0.1; ctx.fillRect(cx + Math.cos(a) * r - 1, cy + Math.sin(a) * r - 1, 2, 2); }
-  if (R.np) { coverDisc(cx, cy, MIN * 0.098 * (1 + PULSE.orb * 0.03), pal); songCaption(cx, Math.min(cy + RING + AMP + MIN * 0.05, H - MIN * 0.11)); }   // the song in the heart of it
+  if (R.np && S.songVis) { coverDisc(cx, cy, MIN * 0.098 * (1 + PULSE.orb * 0.03), pal); songCaption(cx, Math.min(cy + RING + AMP + MIN * 0.05, H - MIN * 0.11)); }   // the song in the heart of it
 }
 
 // Wireframe (id 'mirror'): one jagged wireframe mountain range of the spectrum, lows on the left, highs on the right.
@@ -1913,7 +1947,7 @@ function drawMirror() {
   const top = newPaths(3);
   lastPts.length = 0;
   for (let r = ROWS - 1; r >= 0; r--) {
-    const row = rowAt(r * 3), fade = 1 - (r / ROWS) * 0.7, xo = (r % 2 ? 1 : -1) * r * 2.2 + r * (C3.px * 14 + C3.yaw * 10);
+    const row = rowAt(r * 3), fade = 1 - (r / ROWS) * 0.7, xo = (r % 2 ? 1 : -1) * r * 2.2 + r * C3.px * 14;
     for (let i = 0; i <= C; i++) {
       const u = i / C, p = u;                               // one range: lows on the left, highs on the right
       const taper = Math.pow(Math.sin(Math.PI * u), 0.6);
@@ -2060,8 +2094,12 @@ function drawHalo(dt) {
       if (j === 4 && b === 1) for (let i = 0; i < N; i += 15) lastPts.push([xs[i], ys[i], col]);
     }
   }
-  coverDisc(cx, cy, rc, pal);
-  songCaption(cx, cy + rc + MIN * 0.04);
+  if (S.songVis) { coverDisc(cx, cy, rc, pal); songCaption(cx, cy + rc + MIN * 0.04); }
+  else {                                                                         // without the song: a soft core of light
+    const cg = ctx.createRadialGradient(cx, cy, 0, cx, cy, rc * 1.1);
+    cg.addColorStop(0, rgba(light(pal.band[0], 0.6), 0.55 + HALO.lv[0] * 0.3)); cg.addColorStop(0.5, rgba(pal.band[0], 0.18)); cg.addColorStop(1, rgba(pal.band[0], 0));
+    ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = cg; ctx.fillRect(cx - rc * 1.1, cy - rc * 1.1, rc * 2.2, rc * 2.2);
+  }
 }
 
 // Sphere: a rotating globe of dots with spikes. Lows on the equator, highs at the poles.
@@ -2082,7 +2120,7 @@ function buildSphere() {
 function drawSphere() {
   SPH = SPH || buildSphere();
   const s = SPH, pal = P(), cx = W / 2, cy = H / 2, Rr = MIN * (0.2 + A.band[0] * 0.02 + A.beat * 0.015);
-  const ay = A.rot * 0.8 + C3.yaw + C3.px * 0.5, ax = 0.45 + 0.2 * Math.sin(A.ph[0] * 0.2) + C3.pitch + C3.py * 0.35;
+  const ay = A.rot * 0.8 + C3.yaw + C3.px * 0.5, ax = 0.45 + 0.2 * Math.sin(A.ph[0] * 0.2) - C3.pitch - C3.py * 0.35;
   const cya = Math.cos(ay), sya = Math.sin(ay), cxa = Math.cos(ax), sxa = Math.sin(ax);
   const lines = newPaths(6), tips = newPaths(6), dots = newPaths(2);
   lastPts.length = 0;
@@ -2114,7 +2152,7 @@ function drawSphere() {
 // Ridges: a scrolling landscape of spectrum lines, coloured by band across its width.
 function drawRidges() {
   const pal = P(), bg = pal.bgRgb, RN = TOUCH ? 60 : 90, PTS = 97;
-  const horizon = H * (0.26 + C3.py * 0.06 + C3.pitch * 0.05), front = H * 0.9, vpx = W / 2 + (C3.px * 0.18 + C3.yaw * 0.1) * W;   // centred, reaching far back; leans with the pointer
+  const horizon = H * (0.26 + C3.py * 0.06), front = H * 0.9, vpx = W / 2 + C3.px * 0.18 * W;   // centred, reaching far back; leans with the pointer
   lastPts.length = 0;
   for (let k = RN - 1; k >= 0; k--) {
     const row = rowAt(k), z = k / RN, sc = 1 / (1 + z * 8);
@@ -2317,7 +2355,7 @@ function drawVinyl(dt) {
   const lr = Rr * 0.33 * (1 + A.band[0] * 0.05);
   g = ctx.createRadialGradient(cx, cy, 0, cx, cy, lr); g.addColorStop(0, rgba(light(lo, 0.25), 1)); g.addColorStop(1, rgba(lo, 1));
   ctx.fillStyle = g; disc(cx, cy, lr); ctx.fill();
-  if (hasCover()) {
+  if (hasCover() && S.songVis) {
     const nw = coverImg.naturalWidth, nh = coverImg.naturalHeight, side = Math.min(nw, R.np.source === 'yt' && nw / nh < 1.5 ? nh * 0.75 : nh);
     ctx.save(); ctx.translate(cx, cy); ctx.rotate(VINYL.rot); ctx.beginPath(); ctx.arc(0, 0, lr, 0, TAU); ctx.clip();
     ctx.drawImage(coverImg, (nw - side) / 2, (nh - side) / 2, side, side, -lr, -lr, lr * 2, lr * 2); ctx.restore();
@@ -3205,7 +3243,7 @@ function drawContours() {
 const FLY = { x: new Float32Array(72 * 56), y: new Float32Array(72 * 56) };
 const MIRROR_STOPS = [[0, 2], [0.5 - P_MID / 2, 1], [0.5 - P_LOW / 2, 0], [0.5, 0], [0.5 + P_LOW / 2, 0], [0.5 + P_MID / 2, 1], [1, 2]];
 function drawFlyover() {
-  const pal = P(), bg = pal.bgRgb, [lo, mi] = pal.band, hz = H * (0.44 + C3.py * 0.05 + C3.pitch * 0.04);
+  const pal = P(), bg = pal.bgRgb, [lo, mi] = pal.band, hz = H * (0.44 + C3.py * 0.05);
   skyGrad([[0, mix(bg, BLACK, 0.5)], [0.43, mix(bg, lo, 0.2)], [0.44, mix(bg, BLACK, 0.35)], [1, mix(bg, BLACK, 0.15)]]);
   drawStars(0.38, 0.5);
   ctx.globalCompositeOperation = 'lighter';
@@ -3218,7 +3256,7 @@ function drawFlyover() {
     const z = 1.15 + (RN - 1 - m - frac) * dz, row = rowAt(m);
     for (let c = 0; c < CN; c++) {
       const X = -3 + 6 * c / (CN - 1), hgt = Math.min(1.4, sampleArr(row, Math.abs(X) / 3)) * (0.25 + 0.75 * Math.exp(-(X * X) / 3.2)) * 0.9;
-      PX[m * CN + c] = W / 2 + (X - C3.px * 1.1 - C3.yaw * 0.6) * Fx / z; PY[m * CN + c] = hz + (cam - hgt) * Fy / z;   // the pointer steers
+      PX[m * CN + c] = W / 2 + (X - C3.px * 1.1) * Fx / z; PY[m * CN + c] = hz + (cam - hgt) * Fy / z;   // the pointer steers
     }
   }
   ctx.lineWidth = 1; ctx.lineJoin = 'round';
@@ -3416,16 +3454,23 @@ function synthPanel(x, y, w, h, dt, slim) {
 }
 // Synth: just the waveform, as a big glowing scope trace with a few fading echoes; it keeps its own gain so the wave
 // stays a good size at any volume. Lows colour the left, highs the right.
-const SYNW = { g: 2, hist: [] };
+// Calm on purpose: the trace is smoothed over time and across its length, its gain adapts slowly and has a low ceiling,
+// and the Sensitivity slider sets its size.
+const SYNW = { g: 2, hist: [], cur: null };
 function drawSynth(dt) {
   const pal = P();
   let ss = 0; for (let i = 0; i < NPTS; i++) ss += A.wavePts[i] * A.wavePts[i];
   const rms = Math.sqrt(ss / NPTS) || 0.001;
-  SYNW.g += (clamp(0.42 / rms, 1, 18) - SYNW.g) * Math.min(1, dt * 3);
-  const pts = new Float32Array(NPTS);
-  for (let i = 0; i < NPTS; i++) pts[i] = clamp(A.wavePts[i] * SYNW.g, -1.25, 1.25);
-  SYNW.hist.unshift(pts); if (SYNW.hist.length > 7) SYNW.hist.pop();
-  const x0 = W * 0.04, x1 = W * 0.96, cy = H / 2, amp = H * 0.32 * (1 + A.band[0] * 0.08);
+  SYNW.g += (clamp(0.26 / rms, 1, 7) - SYNW.g) * Math.min(1, dt * 0.8);
+  if (!SYNW.cur || SYNW.cur.length !== NPTS) SYNW.cur = new Float32Array(NPTS);
+  const cur = SYNW.cur, k = Math.min(1, dt * 7);
+  for (let i = 0; i < NPTS; i++) {
+    const v = (A.wavePts[Math.max(0, i - 1)] + A.wavePts[i] * 2 + A.wavePts[Math.min(NPTS - 1, i + 1)]) / 4;   // softened along the line
+    cur[i] += (clamp(v * SYNW.g, -1, 1) - cur[i]) * k;                                                   // and over time
+  }
+  const pts = Float32Array.from(cur);
+  SYNW.hist.unshift(pts); if (SYNW.hist.length > 4) SYNW.hist.pop();
+  const x0 = W * 0.04, x1 = W * 0.96, cy = H / 2, amp = H * 0.2 * clamp(0.4 + S.sens * 0.6, 0.3, 1.9);
   const grad = a => {
     const g = ctx.createLinearGradient(x0, 0, x1, 0);
     [[0, pal.band[0]], [0.5, pal.band[1]], [1, pal.band[2]]].forEach(([t, c]) => g.addColorStop(t, rgba(light(c, 0.2), a)));
@@ -3445,7 +3490,7 @@ function drawSynth(dt) {
       ctx.strokeStyle = grad(0.05); ctx.lineWidth = 14; ctx.stroke(path);
       ctx.strokeStyle = grad(0.16); ctx.lineWidth = 5; ctx.stroke(path);
       ctx.strokeStyle = grad(0.95); ctx.lineWidth = 1.7; ctx.stroke(path);
-    } else { ctx.strokeStyle = grad(0.12 * (1 - h / 7)); ctx.lineWidth = 1; ctx.stroke(path); }
+    } else { ctx.strokeStyle = grad(0.08 * (1 - h / 4)); ctx.lineWidth = 1; ctx.stroke(path); }
   }
 }
 
@@ -4139,7 +4184,7 @@ function drawNorth(dt) {
 const MODES = [
   { id: 'waves',     name: 'Waves',     g: ['electronic', 'rock', 'pop', 'lyrics'],           trail: 0.28, draw: drawWaves,   tip: 'Layered strings: thick lows, medium mids, thin highs' },
   { id: 'silk',      name: 'Silk',      g: ['calm', 'electronic', 'techno', 'ambient', 'lyrics'],               trail: 0.4,  draw: drawSilk,    tip: 'Three ribbons of fine lines: lows swell, mids ripple, highs shimmer' },
-  { cover: true, id: 'pulse',     name: 'Pulse',     g: ['electronic', 'techno', 'hiphop', 'rock', 'pop'], trail: 0.4,  draw: drawPulse,   tip: 'A heart of light: the orb swells with the lows, kicks send shockwaves, the mids ring around it' },
+  { centre: true, cover: true, id: 'pulse',     name: 'Pulse',     g: ['electronic', 'techno', 'hiphop', 'rock', 'pop'], trail: 0.4,  draw: drawPulse,   tip: 'A heart of light: the orb swells with the lows, kicks send shockwaves, the mids ring around it' },
   { id: 'mirror',    name: 'Wireframe', g: ['electronic', 'techno', 'rock'],                  trail: 0.5,  draw: drawMirror,  tip: 'A jagged wireframe mountain of the spectrum' },
   { id: 'bars',      name: 'Analyser',  g: ['electronic', 'hiphop', 'rock', 'pop'], trail: 0.85, draw: drawBars,    tip: 'A studio-style spectrum analyser: a smooth curve with a peak line over a frequency grid' },
   { id: 'monitor',   name: 'Monitor',   g: ['electronic', 'techno', 'retro'],               trail: 1, draw: drawMonitor,  tip: 'A patient monitor and synth scope: a heartbeat on every kick, a pulse wave for the mids, the raw waveform for the highs' },
@@ -4147,15 +4192,15 @@ const MODES = [
   { id: 'synth',     name: 'Synth',     g: ['electronic', 'retro', 'techno'],               trail: 1, draw: drawSynth,    tip: 'The waveform as a big glowing scope trace, with fading echoes' },
   { id: 'equations', name: 'Equations', g: ['electronic', 'techno'],                       trail: 1, noBurst: true, draw: drawEquations, tip: 'The music as maths: its waveform through tanh, a sawtooth of rotating circles that swells with the bass, and the notes of four voices (scroll over them to look back)' },
   { id: 'piano',     name: 'Piano',     g: ['indie', 'pop', 'calm', 'electronic'],          trail: 1, draw: drawPiano,    tip: 'A sleek keyboard whose keys light with the notes in the music, under a slim synth panel' },
-  { cover: true, id: 'halo',      name: 'Halo',      g: ['electronic', 'techno', 'hiphop', 'pop', 'calm', 'lyrics'],  trail: 0.5,  draw: drawHalo,    tip: 'The song in the middle (cover, title, artist), ringed by silk lines that breathe with the music' },
-  { cover: true, id: 'orbit',     name: 'Orbit',     g: ['electronic', 'techno', 'ambient'],               trail: 0.28, draw: drawOrbit,   tip: 'Circular strings that pulse on the kick' },
-  { id: 'sphere',    name: 'Sphere',    g: ['electronic', 'techno', 'pop'],                   trail: 0.5,  draw: drawSphere,  tip: 'Spiky globe of dots: lows on the equator, highs at the poles' },
+  { centre: true, cover: true, id: 'halo',      name: 'Halo',      g: ['electronic', 'techno', 'hiphop', 'pop', 'calm', 'lyrics'],  trail: 0.5,  draw: drawHalo,    tip: 'The song in the middle (cover, title, artist), ringed by silk lines that breathe with the music' },
+  { centre: true, cover: true, id: 'orbit',     name: 'Orbit',     g: ['electronic', 'techno', 'ambient'],               trail: 0.28, draw: drawOrbit,   tip: 'Circular strings that pulse on the kick' },
+  { centre: true, id: 'sphere',    name: 'Sphere',    g: ['electronic', 'techno', 'pop'],                   trail: 0.5,  draw: drawSphere,  tip: 'Spiky globe of dots: lows on the equator, highs at the poles' },
   { id: 'ridges',    name: 'Ridges',    g: ['electronic', 'techno', 'ambient', 'lyrics'],     trail: 0.6,  draw: drawRidges,  tip: 'Scrolling 3D landscape of the spectrum' },
   { id: 'flyover',   name: 'Flyover',   g: ['techno', 'electronic'],                draw: drawFlyover,  tip: 'Fly over a wireframe landscape made of the music; new sound rolls in from the horizon' },
   { id: 'contours',  name: 'Contours',  g: ['calm', 'techno', 'ambient', 'electronic', 'lyrics'],     trail: 0.5,  draw: drawContours, tip: 'A topographic map: the lows raise the centre, the mids ripple outward, the highs add texture' },
   { id: 'aurora',    name: 'Aurora',    g: ['calm', 'ambient', 'electronic', 'indie', 'lyrics'],      draw: drawAurora,   tip: 'Curtains of light, one per band: lows low and wide, highs high and thin' },
   { id: 'daydream',  name: 'Daydream',  g: ['calm', 'indie', 'ambient', 'lyrics'],                    pal: skyPal, draw: drawDaydream, tip: 'Paper hills under a warm sun; follows vocals, guitars and snare' },
-  { cover: true, id: 'vinyl',     name: 'Vinyl',     g: ['indie', 'hiphop', 'rock'],             draw: drawVinyl,    tip: 'A spinning record: outer grooves are the lows, inner grooves the highs' },
+  { centre: true, cover: true, id: 'vinyl',     name: 'Vinyl',     g: ['indie', 'hiphop', 'rock'],             draw: drawVinyl,    tip: 'A spinning record: outer grooves are the lows, inner grooves the highs' },
   { id: 'cassette',  name: 'Cassette',  g: ['indie', 'hiphop', 'rock', 'pop'],      draw: drawCassette, tip: 'A mixtape with spinning reels and a VU meter for lows, mids and highs' },
   { id: 'rain',      name: 'Rain',      g: ['calm', 'indie', 'hiphop', 'ambient', 'lyrics'],          pal: 'Dusk', draw: drawRain,     tip: 'City lights through a rainy window; the highs bring more running drops' },
   { id: 'fireflies', name: 'Fireflies', g: ['calm', 'indie', 'ambient', 'lyrics'],                    draw: drawFireflies, tip: 'A meadow at night; fireflies glow by band, the grass sways with the mids' },
@@ -4166,10 +4211,10 @@ const MODES = [
   { id: 'campfire',  name: 'Campfire',  g: ['indie', 'rock'],                       draw: drawCampfire, tip: 'Flames grow with the lows, flicker with the mids; the highs throw sparks' },
   { id: 'poster',    name: 'Riso poster', g: ['indie', 'rock', 'pop', 'hiphop'],    draw: drawPoster,   tip: 'A risograph gig poster: each letter of your text stretches with the music' },
   { id: 'tide',      name: 'Tide',      g: ['calm', 'ambient', 'indie', 'lyrics'],            pal: skyPal, draw: drawTide,     tip: 'A moonlit sea: far waves follow the highs, near waves the lows' },
-  { id: 'breathe',   name: 'Breathe',   g: ['calm', 'ambient', 'lyrics'],                     trail: 0.22, draw: drawBreathe, noBurst: true, tip: 'A soft orb of light on a slow breathing cycle' },
+  { centre: true, id: 'breathe',   name: 'Breathe',   g: ['calm', 'ambient', 'lyrics'],                     trail: 0.22, draw: drawBreathe, noBurst: true, tip: 'A soft orb of light on a slow breathing cycle' },
   { id: 'plasma',    name: 'Plasma',    g: ['retro', 'electronic', 'pop'],          draw: drawPlasma,   tip: 'A kaleidoscopic plasma: the lows zoom, the mids twist' },
   { id: 'spectrum',  name: 'LED spectrum', g: ['retro', 'rock', 'pop', 'hiphop'],   trail: 1, draw: drawSpectrum, tip: 'A classic LED analyser with peak holds, under a scope line' },
-  { id: 'vortex',    name: 'Vortex',    g: ['retro', 'electronic', 'techno'],       draw: drawVortex,   tip: 'A swirling feedback tunnel around the waveform' },
+  { centre: true, id: 'vortex',    name: 'Vortex',    g: ['retro', 'electronic', 'techno'],       draw: drawVortex,   tip: 'A swirling feedback tunnel around the waveform' },
   { id: 'keys',      name: 'Piano lights', g: ['indie', 'pop', 'calm', 'electronic', 'lyrics'], pal: 'Ice', draw: drawPianoLights, tip: 'Every note you hear lights its key and sends a column of light up into an aurora sky, with its name on top' },
   { id: 'lyricprint', ownLyrics: true, name: 'Lyric print', g: ['indie', 'pop', 'hiphop', 'rock', 'lyrics'], draw: drawLyricPoster, tip: 'The line being sung, printed big as a two-colour risograph; without lyrics, the song\'s title' },
   { id: 'north',     name: 'Northern lights', g: ['calm', 'ambient', 'indie', 'lyrics'], pal: 'Aurora', draw: drawNorth, tip: 'A pine forest under snowy mountains and the northern lights, mirrored in a lake' },
@@ -4393,7 +4438,10 @@ function tagsMp4(u8, dv) {
 /* ======================================================== now playing */
 const coverImg = $('#npCover');
 let coverUrl = '';
+const capText = (t, n = 200) => (t == null ? t : String(t).replace(/[\u0000-\u001f\u007f]/g, ' ').slice(0, n));   // text from outside: no control characters, sane length
 function setNowPlaying(np) {
+  if (np) np = { ...np, title: capText(np.title), artist: capText(np.artist), album: capText(np.album),
+    cover: typeof np.cover === 'string' && /^(https:|blob:|data:image\/)/.test(np.cover) ? np.cover : null };   // covers only from https, files or images
   if (coverUrl.startsWith('blob:') && (!np || np.cover !== coverUrl)) URL.revokeObjectURL(coverUrl);
   R.np = np;
   coverUrl = (np && np.cover) || '';
@@ -4659,8 +4707,8 @@ function startLyDrag(e, resize) {
 }
 function parseLrc(t) {
   const out = [];
-  for (const line of t.split('\n')) {
-    const text = line.replace(/\[[^\]]*\]/g, '').trim();
+  for (const line of String(t).slice(0, 300000).split('\n').slice(0, 4000)) {
+    const text = capText(line.replace(/\[[^\]]*\]/g, '').trim(), 300);
     for (const m of line.matchAll(/\[(\d+):(\d+(?:\.\d+)?)\]/g)) out.push({ t: +m[1] * 60 + +m[2], text });
   }
   return out.sort((a, b) => a.t - b.t);
@@ -5040,9 +5088,16 @@ function drawBigTimer(dt) {
   const total = S.study.timerMin * 60, txt = fmtClock(Math.ceil(Math.max(0, ST.tmLeft))), pal = P(), self = curMode().bg === 'self';
   ctx.save(); ctx.globalAlpha = e; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.font = `200 ${size}px ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`;
-  ctx.globalCompositeOperation = self ? 'soft-light' : 'destination-over';        // behind the visual (blended into scenes)
-  ctx.shadowColor = rgba(pal.band[1], 0.85); ctx.shadowBlur = size * 0.22; ctx.fillStyle = 'rgba(255,255,255,.92)'; ctx.fillText(txt, cx, cy);
-  ctx.globalCompositeOperation = 'lighter'; ctx.shadowBlur = 0; ctx.fillStyle = 'rgba(255,255,255,.22)'; ctx.fillText(txt, cx, cy);   // and always readable
+  if (curMode().centre) {                                                      // a visual with an object in the middle: the timer sits in front
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = size * 0.14; ctx.fillStyle = 'rgba(255,255,255,.96)'; ctx.fillText(txt, cx, cy);
+    ctx.shadowColor = rgba(pal.band[1], 0.7); ctx.shadowBlur = size * 0.3; ctx.globalAlpha = e * 0.5; ctx.fillText(txt, cx, cy); ctx.globalAlpha = e;
+    ctx.shadowBlur = 0;
+  } else {
+    ctx.globalCompositeOperation = self ? 'soft-light' : 'destination-over';      // behind the visual (blended into scenes)
+    ctx.shadowColor = rgba(pal.band[1], 0.85); ctx.shadowBlur = size * 0.22; ctx.fillStyle = 'rgba(255,255,255,.92)'; ctx.fillText(txt, cx, cy);
+    ctx.globalCompositeOperation = 'lighter'; ctx.shadowBlur = 0; ctx.fillStyle = 'rgba(255,255,255,.22)'; ctx.fillText(txt, cx, cy);   // and always readable
+  }
   ctx.font = `600 ${Math.max(11, size * 0.11)}px ${SANS}`; ctx.fillStyle = 'rgba(255,255,255,.55)';
   ctx.fillText((S.study.label || 'Focus').toUpperCase(), cx, cy - size * 0.62);
   const bw = size * 2.3, by = cy + size * 0.6;
@@ -5340,7 +5395,7 @@ function frame(nowMs) {
   if (S.particles && !mode.noBurst && !prof().calm && R.running && A.band[2] > 0.55 && Math.random() < A.band[2] * 0.5) burst(1, 0.4);
   if (!mode.noBurst) drawParticles(dt);
   stepC3(dt);
-  if (S.cursor) { cursorTint(dt); drawCursorFx(dt); }
+  if (S.cursor) { cursorTrail(); drawCursorFx(dt); }
   drawSmartLyrics();
   drawBigTimer(dt);
   ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
@@ -5454,6 +5509,7 @@ function setMode(id) {
   takeControl();
   S.mode = id; S.modeBy[S.genre] = id;
   R.particles.length = 0; R.cycleT = 0;
+  C3.yaw = C3.pitch = C3.vyaw = C3.vpitch = 0; TRAIL.length = 0;              // a new visual starts in its default view
   applyUI(); save();
 }
 function stepMode(dir) {
@@ -5563,7 +5619,7 @@ function renderRec() {
     <h4>YouTube · live streams</h4>
     <div class="recList">${REC_YT.map(([id, t, ch]) => `<button class="recItem" data-yt="${id}" data-t="${esc(t)}" data-ch="${esc(ch)}"><span class="ico">${ICON.play}</span>${esc(t)}<small>${esc(ch)}</small></button>`).join('')}</div>
     <h4>Spotify · playlists</h4>
-    ${sp ? `<div class="recList">${REC_SP.map(([id, t]) => `<button class="recItem" data-sp="${id}" data-t="${esc(t)}"><span class="ico">${ICON.play}</span>${esc(t)}<small><a href="https://open.spotify.com/playlist/${id}" target="_blank" rel="noopener" data-open>Open in Spotify</a></small></button>`).join('')}</div>`
+    ${sp ? `<div class="recList">${REC_SP.map(([id, t]) => `<button class="recItem" data-sp="${id}" data-t="${esc(t)}"><span class="ico">${ICON.play}</span>${esc(t)}<small><a href="https://open.spotify.com/playlist/${id}" target="_blank" rel="noopener noreferrer" data-open>Open in Spotify</a></small></button>`).join('')}</div>`
       : `<p class="note"><button class="link" data-spconnect>Connect Spotify</button> to start focus and lofi playlists from here.</p>`}
     <h4>Your link</h4>
     <div class="recRow"><input id="recUrl" type="url" placeholder="Paste a YouTube or SoundCloud link" aria-label="YouTube or SoundCloud link"><button id="recGo">Play</button></div>
@@ -5600,7 +5656,8 @@ function parseVideoTitle(title, author) {
 }
 // The players tell us what they play and where they are, so their songs get synced lyrics like any other.
 addEventListener('message', e => {
-  if (!MINI.on || typeof e.data !== 'string') return;
+  if (!MINI.on || typeof e.data !== 'string' || e.data.length > 100000) return;
+  const fr = $('#miniFrame iframe'); if (!fr || e.source !== fr.contentWindow) return;   // only our own embedded player
   let host = '', d;
   try { host = new URL(e.origin).hostname; d = JSON.parse(e.data); } catch (_) { return; }
   if (MINI.kind === 'yt' && /(^|\.)youtube(-nocookie)?\.com$/.test(host)) {
@@ -5966,7 +6023,7 @@ document.addEventListener('pointermove', e => {
   wake();
 });
 canvas.addEventListener('pointerdown', e => {
-  if (S.cursor && R.running) { PTR.down = true; PTR.t = -9; ptrMove(e); ripple(e.clientX - (R.cvX || 0), e.clientY - (R.cvY || 0), 1); }
+  if (S.cursor && R.running) { PTR.down = true; PTR.t = -9; ptrMove(e); if (!IS_3D[S.mode]) ripple(e.clientX - (R.cvX || 0), e.clientY - (R.cvY || 0), 1); }   // no rings on 3D visuals
   if (!R.running) return;
   const ly = $('#lyrics');
   if (!ly.hidden && ['behind', 'react', 'smart'].includes(S.lyStyle) && LY.lines) {
@@ -6135,7 +6192,7 @@ spHandleRedirect().then(spStart);
 setInterval(() => { if (S.weather || (S.study.on && S.study.weatherW) || (!$('#stStrip').hidden && S.strip.wx)) { wxRefresh(false); wxApply(false); renderWeather(); } }, 60e3);
 
 // test hook (read-only snapshot of the analysis)
-window.__pulsewave = { A, S, R, AUTO, WX, LY, ST, BT, EQ, TEMPO, MINI, PL, C3, parseVideoTitle, restartTimer, endTimers, lyricsMode, MODES, GENRES, setNowPlaying, readTags, paletteFromImage, wxApply, renderWeather, toggleWeather, toggleStudy, cycleColours, listFor, setMode, setGenre, setPalette, setSpeed, setSens, backToSplash, toggleAdapt, resetAll, autoFeatures };
+if (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) || /[?&]debug\b/.test(location.search)) window.__pulsewave = { A, S, R, AUTO, WX, LY, ST, BT, EQ, TEMPO, MINI, PL, C3, parseVideoTitle, restartTimer, endTimers, lyricsMode, MODES, GENRES, setNowPlaying, readTags, paletteFromImage, wxApply, renderWeather, toggleWeather, toggleStudy, cycleColours, listFor, setMode, setGenre, setPalette, setSpeed, setSens, backToSplash, toggleAdapt, resetAll, autoFeatures };
 }
 </script>
 </body>

@@ -20,6 +20,7 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 APP = os.path.join(ROOT, "tv", "app")
 page = open(os.path.join(ROOT, "index.html"), encoding="utf-8").read()
+page = re.sub(r'<meta http-equiv="Content-Security-Policy"[^>]*>\n', '', page)   # this copy changes the script, so the page's policy can't stay
 
 
 def swap(old, new, count=1):

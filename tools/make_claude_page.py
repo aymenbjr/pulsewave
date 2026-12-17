@@ -8,9 +8,12 @@ the mic, tab capture, Spotify, weather and lyrics, and keeps music files, the de
 else. index.html itself is left as it is.
 """
 import os
+import re
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 page = open(os.path.join(ROOT, "index.html"), encoding="utf-8").read()
+page = re.sub(r'<meta http-equiv="Content-Security-Policy"[^>]*>\n', '', page)   # this copy changes the script, so the page's policy can't stay
+page = re.sub(r"/\* frame-guard \*/.*?/\* /frame-guard \*/\n", '', page, flags=re.S)   # claude.ai shows pages in a frame
 
 
 def swap(old, new):
