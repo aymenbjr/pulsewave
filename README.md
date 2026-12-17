@@ -62,6 +62,10 @@ The iPhone only lets a page use its microphone when the page comes from an **htt
 
 In Safari, Share → *Add to Home Screen* runs Pulsewave fullscreen. The screen stays awake while it runs.
 
+## On an LG TV
+
+`tv/` has **Pulsewave TV**, an app for LG webOS TVs (made for the LG C1), driven by the Magic Remote. A TV app can't hear the TV's own apps, so it plays internet radio itself (12 SomaFM electronic and chill stations), reacts to your PC's music over Wi-Fi with `tv/pulsewave-link.py`, or plays the demos. It installs free through LG's Developer Mode. [tv/README.md](tv/README.md) has the steps. Showing a computer or iPhone on the TV (HDMI, Win + K, AirPlay) also works with the normal app.
+
 ## Now playing, cover colours and lyrics
 
 - **Your own files:** Pulsewave reads the title, artist, album and cover art from MP3 (ID3), FLAC and M4A files. Pick several files, or drop them in, to get a playlist with previous and next.

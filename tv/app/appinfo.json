@@ -1,0 +1,16 @@
+{
+  "id": "com.pulsewave.tv",
+  "version": "1.0.0",
+  "vendor": "Pulsewave",
+  "type": "web",
+  "main": "index.html",
+  "title": "Pulsewave",
+  "icon": "icon.png",
+  "largeIcon": "largeIcon.png",
+  "splashBackground": "splash.png",
+  "bgColor": "#07060d",
+  "iconColor": "#07060d",
+  "resolution": "1280x720",
+  "disableBackHistoryAPI": true,
+  "requiredACG": []
+}
