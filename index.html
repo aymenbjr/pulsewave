@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HsGuQ9Fvq02KwqUDyf7OBgMHRx9bWfIcX9IRyBc8zSM='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: data:; connect-src 'self' https://api.spotify.com https://accounts.spotify.com https://lrclib.net https://api.open-meteo.com https://geocoding-api.open-meteo.com https://nominatim.openstreetmap.org https://soundcloud.com https://www.youtube.com; frame-src https://www.youtube-nocookie.com https://w.soundcloud.com; font-src 'self' data:; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-7L+ZhdZayqSIZPWculCTihjeFa+v/Yho61m/c550PcA='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: data:; connect-src 'self' https://api.spotify.com https://accounts.spotify.com https://lrclib.net https://api.open-meteo.com https://geocoding-api.open-meteo.com https://nominatim.openstreetmap.org https://soundcloud.com https://www.youtube.com; frame-src https://www.youtube-nocookie.com https://w.soundcloud.com; font-src 'self' data:; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -127,7 +127,11 @@
   #favBtn.on { color: #ffd166; }
   #skyBtn { flex: none; width: 34px; height: 30px; font-size: 16px; line-height: 1; border: 0; background: transparent; color: var(--dim); }
   #skyBtn[hidden] { display: none; }
-  .chips .fv { color: #ffd166; font-size: .85em; margin-left: 3px; }
+  .chips .fv { color: #ffd166; font-size: .85em; margin-left: 3px; display: inline-block; cursor: pointer; transition: max-width .25s ease, opacity .2s, margin .25s, transform .15s; }
+  .chips .fv:not(.on) { max-width: 0; opacity: 0; margin-left: 0; overflow: hidden; vertical-align: bottom; color: rgba(255,255,255,.75); }
+  .chips button[data-mode]:hover .fv:not(.on), .chips button[data-mode]:focus-visible .fv:not(.on) { max-width: 1.2em; opacity: 1; margin-left: 4px; }
+  .chips .fv:hover { transform: scale(1.25); color: #ffd166; }
+  @media (hover: none) { .chips .fv:not(.on) { display: none; } }
   .chips .empty { color: var(--dim); font-size: 12.5px; padding: 6px 10px; white-space: nowrap; }
   .chips button.on, .toggle.on { background: rgba(185,166,255,.26); border-color: rgba(185,166,255,.55); }
   #hud .stack { flex-direction: column; border-radius: 22px; gap: 3px; padding: 5px 8px; }
@@ -135,6 +139,8 @@
   #hud .b1 #hudMin { position: absolute; top: 6px; right: 7px; width: 28px; height: 28px; padding: 0; border-radius: 50%;
     background: rgba(255,255,255,.2); border: 1px solid rgba(255,255,255,.28); color: #fff; z-index: 2; }
   #hud .b1 #hudMin:hover { background: rgba(255,255,255,.32); }
+  #hudMini #hmOpen { background: rgba(255,255,255,.2); border: 1px solid rgba(255,255,255,.28); color: #fff; border-radius: 50%; }
+  #hudMini #hmOpen:hover { background: rgba(255,255,255,.32); }
   #genres button { font-weight: 650; font-size: 13px; padding: 5px 12px; }
   #genres button.on, #splashGenres button.on { background: var(--acc); color: #140b22; border-color: var(--acc); }
   #genres { border-bottom: 1px solid rgba(255,255,255,.08); padding-bottom: 4px; }
@@ -701,6 +707,7 @@
         <button class="ico npLike" data-np="like" title="Add to your Liked Songs on Spotify" aria-label="Add to Liked Songs" hidden></button>
         <span class="npVol"><button class="ico" data-np="mute" title="Mute (M)" aria-label="Mute"></button><input type="range" id="npVol" min="0" max="1" step="0.01" aria-label="Volume"></span>
         <button class="npMatch" data-np="match" title="Make the visual's colours match this cover">Match cover colours</button>
+        <button class="npMatch npCentre" data-np="centre" title="Put the cover back in the middle of this visual" hidden>Cover in the middle</button>
         <button class="npStyleBtn" data-np="style" title="Switch between the full card and one line of text"></button>
       </div></div>
     </div>
@@ -975,7 +982,7 @@
     <button id="wxBtn" class="toggle" title="Adapt colours and visuals to the weather where you are and the time of day (W)">Weather</button>
     <button id="studyBtn" class="toggle" title="Study mode: clock, weather, timer and stopwatch (U)">Study</button>
     <button id="lyBtn" class="toggle" title="Lyrics on / off (Y). Hover for styles">Lyrics</button>
-    <button id="recBtn" title="Music for studying and focus: YouTube streams, Spotify playlists, SoundCloud">Recommended</button>
+    <button id="recBtn" title="Music for studying and focus: YouTube streams, Avicii mixes, Spotify playlists, SoundCloud">Recommended</button>
     <button id="palBtn" title="Colours (P to step through them)">Neon</button>
     <button id="bgBtn" class="toggle" title="Background behind the visuals (O). Hover for styles and your own image">Background</button>
     <button id="showBtn" class="toggle" title="Choose what shows on screen">Show</button>
@@ -2434,6 +2441,7 @@ function drawBars(dt) {
 // The song inside a visual: its cover in a circle (centred, letterboxing cropped away) with a thin ring, and the title
 // and artist under it. Calm on purpose: it barely moves, so it's easy on the eye.
 const hasCover = () => !!(R.np && R.np.cover && coverImg.complete && coverImg.naturalWidth);
+const COVER_MODES = ['halo', 'pulse', 'orbit', 'vinyl', 'breathe'];                  // visuals that show the song in the middle
 const songIn = () => S.songVis && !(S.coverOff && S.coverOff[S.mode]);
 function coverDisc(cx, cy, r, pal) {
   R.disc = { x: cx + (R.cvX || 0), y: cy + (R.cvY || 0), r, t: R.now };           // where it is, for the spin button
@@ -2626,7 +2634,7 @@ function drawDaydream(dt) {
 
   // the sun breathes with the mids and flares on snares / strums; at night, the moon
   const sx = W * 0.5, sy = H * (0.62 - 0.12 * k.sunH), sr = MIN * (0.12 + so[1] * 0.035 + A.onset * 0.01);
-  if (k.moonA > 0.01) { ctx.save(); ctx.globalAlpha = k.moonA; drawMoon(sx, H * (0.62 - 0.26 * k.moonH), MIN * (0.08 + so[1] * 0.01), k.phase, light(ex, 0.35), 0.3 + so[1] * 0.2, skyMid); ctx.restore(); }
+  if (k.moonA > 0.01) { ctx.save(); ctx.globalAlpha = k.moonA; drawMoon(sx + cresX(k), H * (0.62 - 0.26 * k.moonH), MIN * (0.08 + so[1] * 0.01), k.phase, light(ex, 0.35), 0.3 + so[1] * 0.2, skyMid); ctx.restore(); }
   if (k.sunA > 0.01) {
   ctx.save(); ctx.globalAlpha = k.sunA;
   ctx.globalCompositeOperation = 'lighter';
@@ -4037,6 +4045,7 @@ function skyState() {
   const t = day + dusk + night || 1;
   return { day: day / t, dusk: dusk / t, night: night / t, sunH, sunA, moonH, moonA, phase };
 }
+const cresX = k => MIN * 0.14 * clamp(k.phase / 0.78, 0, 1);                       // how far right the moon drifts as it wanes
 const mix3 = (k, a, b, c) => a.map((_, i) => a[i] * k.day + b[i] * k.dusk + c[i] * k.night);
 const isNight = k => k === 'moon' || k === 'crescent';
 const skyPal = () => { const k = skyState(); return k.night > 0.5 ? 'Cobalt' : k.dusk > k.day ? 'Sunset' : 'Ember'; };
@@ -4098,7 +4107,7 @@ function drawTide(dt) {
   sky.addColorStop(0, rgba(skyTop, 1)); sky.addColorStop(1, rgba(skyLow, 1));
   ctx.fillStyle = sky; ctx.fillRect(0, 0, W, hz + 2);
   if (night + warm > 0.05) { drawStars(0.42, night * 0.5 + warm * 0.18); drawMeteors(dt, 0.46, night + warm * 0.45); }
-  const mx = W * 0.5, low = clamp(1 - k.sunH, 0, 1), sr = MIN * 0.078 * (1 + TIDE.lv[0] * 0.15);
+  const mx = W * 0.5 + cresX(k), low = clamp(1 - k.sunH, 0, 1), sr = MIN * 0.078 * (1 + TIDE.lv[0] * 0.15);
   if (k.sunA > 0.01) {                                                            // the sun: high and pale by day, low and warm at sunset, sinking into the sea
     const sy = hz - MIN * (0.03 + 0.14 * k.sunH), halo = mix([255, 238, 196], [255, 150, 90], low), body = mix([255, 249, 228], [255, 196, 132], low);
     const mg = ctx.createRadialGradient(mx, sy, sr * 0.8, mx, sy, sr * 7);
@@ -5063,7 +5072,7 @@ function drawSundown(dt) {
     ctx.fillStyle = rgba([16, 14, 42], 0.66 * k.night); ctx.fillRect(0, 0, W, H);
     drawStars(0.55, 0.7 * k.night);
   }
-  if (k.moonA > 0.01) { ctx.save(); ctx.globalAlpha = k.moonA; drawMoon(sunX, H * (0.42 - 0.2 * k.moonH), MIN * 0.045, k.phase, [244, 226, 196], 0.25, [30, 26, 60]); ctx.restore(); }
+  if (k.moonA > 0.01) { ctx.save(); ctx.globalAlpha = k.moonA; drawMoon(sunX + cresX(k), H * (0.42 - 0.2 * k.moonH), MIN * 0.045, k.phase, [244, 226, 196], 0.25, [30, 26, 60]); ctx.restore(); }
   // birds: a new flock every few seconds, in a loose diagonal line, flapping faster with the mids
   SUND.next -= dt;
   if (SUND.next <= 0 && k.night < 0.6 && SUND.birds.length < 2) {
@@ -5119,7 +5128,7 @@ function drawDusk(dt) {
   if (k.night > 0.05) drawStars(0.6, 0.6 * k.night);
   const r = MIN * 0.03 * (1 + so[0] * 0.07);
   if (k.sunA > 0.01) { ctx.fillStyle = rgba(mix(sun, [250, 170, 110], clamp(1 - k.sunH, 0, 1)), k.sunA); ctx.beginPath(); ctx.arc(W * 0.54, H * (0.62 - 0.33 * k.sunH), r, 0, TAU); ctx.fill(); }
-  if (k.moonA > 0.01) { ctx.save(); ctx.globalAlpha = k.moonA; drawMoon(W * 0.54, H * (0.62 - 0.33 * k.moonH), r * 1.1, k.phase, [240, 232, 212], 0.18, [24, 32, 54]); ctx.restore(); }
+  if (k.moonA > 0.01) { ctx.save(); ctx.globalAlpha = k.moonA; drawMoon(W * 0.54 + cresX(k), H * (0.62 - 0.33 * k.moonH), r * 1.1, k.phase, [240, 232, 212], 0.18, [24, 32, 54]); ctx.restore(); }
   const L = [[0.66, 0.06, 0], [0.71, 0.07, 1], [0.765, 0.085, 2], [0.83, 0.095, 3], [0.915, 0.08, 4]];
   L.forEach(([y, amp, i]) => {
     const z = i / 4, col = mix(mix(far, near, Math.pow(z, 0.8)), [16, 22, 36], 0.6 * k.night), b = 2 - Math.min(2, Math.floor(z * 3)), p = new Path2D();
@@ -5778,6 +5787,7 @@ function updatePlayerUI() {
   $('.npbar').hidden = !ok; $('.npTimes').hidden = !ok;
   if (ok && !R.scrubbing) { $('#npProg').style.width = clamp(pos / dur, 0, 1) * 100 + '%'; $('#npPos').textContent = fmtClock(pos); $('#npDur').textContent = '-' + fmtClock(dur - pos); }
   $('.npMatch').hidden = S.colorSrc === 'cover' && !S.colorAuto || !(R.np && R.np.cover);
+  $('.npCentre').hidden = !(COVER_MODES.includes(S.mode) && !songIn() && R.np);
   if (document.body.classList.contains('skin-mp')) {                       // the player's transport bar
     const mp = $('.mpCtl [data-mp="toggle"]'); if (mp.dataset.i !== icon) { mp.innerHTML = ICON[icon]; mp.dataset.i = icon; }
     const mu = $('.mpVol [data-mp="mute"]'); if (mu.dataset.i !== vi) { mu.innerHTML = vi; mu.dataset.i = vi; }
@@ -5869,12 +5879,13 @@ function tickLyricMotion() {
 }
 // Smart blend: the words are painted behind whatever the visual has drawn, so waves and lines pass in front of them.
 // Visuals that paint a whole scene get the words blended into the scene instead.
+const LY_HOME = { ridges: 0.27, flyover: 0.27 };                                   // where blended lyrics sit by default, as a share of the height
 const smartLyOn = () => S.lyStyle === 'smart' && !$('#lyrics').hidden && !!(lyricNow() || lyricNow(1));
 function drawSmartLyrics() {
   if (S.lyStyle !== 'smart' || $('#lyrics').hidden || curMode().ownLyrics) return;
   const line = lyricNow(), next = lyricNow(1);
   if (!line && !next) return;
-  const box = S.lyBox, cx = box ? box.x * W : W / 2, cy = box ? box.y * H : H / 2, sc = box ? box.s : 1;
+  const box = S.lyBox, cx = box ? box.x * W : W / 2, cy = box ? box.y * H : H * (LY_HOME[S.mode] || 0.5), sc = box ? box.s : 1;
   const size = clamp(W * 0.085, 38, 128) * sc, maxW = Math.min(1400, W - 24) * 0.96, pal = P();
   ctx.save();
   ctx.font = `800 ${size}px ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`;
@@ -6670,12 +6681,14 @@ const VIS = {
 const AUTO_POOLS = { techno: ['Mono', 'Acid', 'Cobalt', 'Ice'], electronic: ['Neon', 'Cobalt', 'Toxic', 'Ice', 'Aurora'], hiphop: ['Ember', 'Sunset', 'Lo-fi', 'Cobalt'],
   rock: ['Sunset', 'Ember', 'Toxic'], indie: ['Film', 'Dusk', 'Lo-fi', 'Forest'], ambient: ['Dusk', 'Ice', 'Forest', 'Cobalt'], pop: ['Toxic', 'Neon', 'Lo-fi', 'Sunset'] };
 const AUTO_SPEED = { techno: 1.05, electronic: 1.1, hiphop: 0.9, rock: 1.1, indie: 0.85, ambient: 0.55, pop: 1 };
+// The visuals Auto chooses from, for everyone: the ones that read best with any music
+const AUTO_VIS = ['waves', 'silk', 'pulse', 'synth', 'orbit', 'sphere', 'ridges', 'flyover', 'contours', 'daydream', 'rain', 'bloom', 'lava', 'tide', 'scope', 'terrain'];
 const AUTO = { genre: '', f: null, scores: {}, picked: false, lastPick: '', why: '', levelAvg: 0.5, sensT: 0, speedT: 1 };
 const near = (x, c, w) => Math.exp(-0.5 * ((x - c) / w) ** 2);
 
 function autoNewSong() {
   Object.assign(AUTO, { f: { low: 0, mid: 0, high: 0, en: 0, enVar: 0, onRate: 0, kickRate: 0, trans: 0 }, prevEn: 0, songT: 0, quiet: 0, evalT: 0,
-    picked: false, cand: '', candN: 0, bpmSeen: [], bpmSong: 0, bpmOff: 0, lastKickN: A.kickN, lastOnsetN: A.onsetN, why: '' });
+    picked: false, pickT: 0, cand: '', candN: 0, bpmSeen: [], bpmSong: 0, bpmOff: 0, lastKickN: A.kickN, lastOnsetN: A.onsetN, why: '' });
   // forget the previous song's tempo and kicks so the first guess isn't coloured by them
   A.oT.length = 0; A.oV.length = 0; A.since = 0; A.bpm = 0; A.pulse = 0; A.kickTimes.length = 0; TEMPO.cand = 0; TEMPO.n = 0;
   if (S.adapt) syncAutoUI();
@@ -6687,8 +6700,9 @@ function autoStep(dt) {
   const npKey = R.np && R.np.title ? R.np.title + '|' + (R.np.artist || '') : '';
   if (npKey !== AUTO.npKey) { const was = AUTO.npKey; AUTO.npKey = npKey; if (was && npKey && AUTO.songT > 1) { AUTO.songs = (AUTO.songs || 0) + 1; autoNewSong(); return; } }
   if (en < 0.02) { AUTO.quiet += dt; AUTO.lastKickN = A.kickN; AUTO.lastOnsetN = A.onsetN; return; }
-  if (!npKey && AUTO.quiet > 2 && AUTO.songT > 1) { AUTO.songs = (AUTO.songs || 0) + 1; autoNewSong(); }   // the title, when known, decides
   AUTO.quiet = 0;
+  // no title (a captured tab, the mic, a mix): a fresh choice every 3 minutes, never on a quiet gap or a tempo change
+  if (!npKey && AUTO.picked && (AUTO.pickT += dt) > 180) { AUTO.songs = (AUTO.songs || 0) + 1; autoNewSong(); return; }
   AUTO.songT += dt;
   const k = Math.max(dt / 10, dt / AUTO.songT);                     // running mean at first, then a ~10 s window
   const kicks = (A.kickN - AUTO.lastKickN) / dt, ons = (A.onsetN - AUTO.lastOnsetN) / dt, sum = raw[0] + raw[1] + raw[2];
@@ -6697,11 +6711,6 @@ function autoStep(dt) {
   f.enVar += ((en - f.en) ** 2 - f.enVar) * k; f.en += (en - f.en) * k;
   f.onRate += (ons - f.onRate) * k; f.kickRate += (kicks - f.kickRate) * k;
   f.trans += (Math.abs(en - AUTO.prevEn) / Math.max(en, 0.05) - f.trans) * k; AUTO.prevEn = en;   // how punchy
-  if (A.bpm && AUTO.picked && !npKey && AUTO.genre !== 'ambient') {   // no title: a tempo change that sticks = a new song
-    if (!AUTO.bpmSong) AUTO.bpmSong = A.bpm;
-    AUTO.bpmOff = Math.abs(A.bpm - AUTO.bpmSong) / AUTO.bpmSong > 0.06 ? AUTO.bpmOff + dt : 0;
-    if (AUTO.bpmOff > 12) { AUTO.songs = (AUTO.songs || 0) + 1; autoNewSong(); return; }
-  }
   AUTO.evalT += dt;
   if (!AUTO.picked && AUTO.evalT > 1 && AUTO.songT > 4) {           // listening: one read a second
     AUTO.evalT = 0;
@@ -6770,13 +6779,15 @@ function autoDecide(genreId) {
   const x = autoFeatures(), en = clamp(0.35 * x.en + 0.45 * Math.min(1, x.punch) + 0.2 * x.steady, 0, 1), changed = genreId !== S.genre;
   AUTO.genre = genreId;
   if (changed) { S.genre = genreId; renderChips(); }
-  const ranked = listFor(genreId).map(m => [m, scoreVisual(m, x, en)]).sort((a, b) => b[1] - a[1]).slice(0, 3);
+  let cands = listFor(genreId).filter(m => AUTO_VIS.includes(m.id));
+  if (!cands.length) { cands = AUTO_VIS.map(id => MODE_BY_ID[id]).filter(Boolean); S.genre = 'all'; renderChips(); }   // the genre has none of them: show them all
+  const ranked = cands.map(m => [m, scoreVisual(m, x, en)]).sort((a, b) => b[1] - a[1]).slice(0, 3);
   const ws = ranked.map(r => r[1] ** 2 + 1e-6);                     // mostly the best, sometimes the runner-up
   let r = Math.random() * ws.reduce((a, b) => a + b, 0), i = 0;
   while ((r -= ws[i]) > 0 && i < ws.length - 1) i++;
   const pick = ranked[i][0];
   if (pick.id !== S.mode) { S.mode = pick.id; R.particles.length = 0; }
-  S.modeBy[genreId] = pick.id; AUTO.lastPick = pick.id;
+  S.modeBy[S.genre] = pick.id; AUTO.lastPick = pick.id;
   const pool = (AUTO_POOLS[genreId] || []).map(n => PALETTES.findIndex(p => p.name === n)).filter(k => k >= 0 && k !== R.pal);
   if (pool.length) R.pal = pool[(Math.random() * pool.length) | 0];
   const bpm = x.bpm || 100;
@@ -6798,10 +6809,10 @@ function syncAutoUI() {               // move the sliders as Auto turns them
   for (let k = 0; k < 3; k++) { $('#g' + k).value = S.gains[k]; $(`output[for=g${k}]`).textContent = Math.round(S.gains[k] * 100) + '%'; }
   $('#smooth').value = S.smooth; $('output[for=smooth]').textContent = Math.round(S.smooth * 100) + '%';
   const info = $('#autoInfo'); info.hidden = !S.adapt; info.textContent = autoLabel().replace('Auto: ', '');
-  info.title = AUTO.picked && AUTO.why ? `Chosen for this song: ${AUTO.why}. It stays until the next song.` : 'Listening to the tempo and style before choosing';
+  info.title = AUTO.picked && AUTO.why ? `Chosen for this song: ${AUTO.why}. It stays until the next song (or 3 minutes when no song title is known).` : 'Listening to the tempo and style before choosing';
   $('#autoWhy').textContent = !S.adapt ? 'Off. Turn it on and Pulsewave listens to each song, then picks one visual, palette and speed that suit it, and keeps them for the whole song.'
     : !AUTO.picked ? `Listening to the tempo and style${A.bpm ? ' (' + bpmShown() + ' BPM so far)' : ''}… it decides 8–20 s into the song.`
-    : `Picked ${curMode().name} for this ${GENRE_BY_ID[AUTO.genre].name.toLowerCase()} song: ${AUTO.why}. It stays until the next song.`;
+    : `Picked ${curMode().name} for this ${GENRE_BY_ID[AUTO.genre].name.toLowerCase()} song: ${AUTO.why}. It stays until the next song (or 3 minutes when no song title is known).`;
 }
 
 /* ================================================================= loop */
@@ -6937,12 +6948,12 @@ function renderChips() {
   $('#genres').innerHTML = g;
   $('#splashGenres').innerHTML = `<button id="splashAuto" type="button" title="Let Pulsewave work out the genre from the music and adapt as songs change">Auto-detect</button>${g}`;
   const list = listFor(S.genre);
-  $('#modes').innerHTML = list.map((m, i) => `<button role="tab" data-mode="${m.id}" title="${m.tip}${i < 10 ? ` (${(i + 1) % 10})` : ''}">${m.name}${S.favs.includes(m.id) ? '<span class="fv" aria-label="favourite">★</span>' : ''}</button>`).join('')
+  $('#modes').innerHTML = list.map((m, i) => `<button role="tab" data-mode="${m.id}" title="${m.tip}${i < 10 ? ` (${(i + 1) % 10})` : ''}">${m.name}<span class="fv${S.favs.includes(m.id) ? ' on' : ''}" data-fav="${m.id}" role="button" aria-label="${S.favs.includes(m.id) ? 'Remove from favourites' : 'Add to favourites'}" title="${S.favs.includes(m.id) ? 'Remove from favourites' : 'Add to favourites'}">${S.favs.includes(m.id) ? '★' : '☆'}</span></button>`).join('')
     || '<span class="empty">Star visuals with ☆ to collect them here</span>';
   $$('[data-genre="favs"]').forEach(b => { b.disabled = !S.favs.length; b.title = S.favs.length ? 'The visuals you starred' : 'Star a visual with ☆ (X) to start your favourites'; });
 }
-function toggleFav() {
-  const id = S.mode, on = !S.favs.includes(id), name = MODE_BY_ID[id].name;
+function toggleFav(forId) {
+  const id = forId || S.mode, on = !S.favs.includes(id), name = MODE_BY_ID[id].name;
   S.favs = on ? [...S.favs, id] : S.favs.filter(x => x !== id);
   if (S.genre === 'favs' && !S.favs.length) { S.genre = 'all'; }
   renderChips(); applyUI(); save();
@@ -7120,6 +7131,10 @@ function applyUI() {
 const REC_YT = [['rFZHOHl-L8A', 'lofi hip hop radio', 'Lofi Girl'], ['5yx6BWlEVcY', 'jazzy & lofi hip hop', 'Chillhop'],
   ['jXAEIWcGXwE', 'classical music radio', 'Lofi Girl'], ['4xDzrJKXOOY', 'synthwave radio', 'Lofi Girl'],
   ['qGohtGC5Rtk', 'Study With Me (Pomodoro)', 'Lofi Girl'], ['S_MOd40zlYU', 'dark ambient radio', 'Lofi Girl'], ['q_4KI-ChIIs', 'fireplace ambience', 'Lofi Girl']];
+// Long Avicii mixes and sets (the logo turns into the Avicii mark while one plays)
+const REC_AVICII = [['h2Tzd7MiOj8', 'Avicii Tribute Concert: In Loving Memory of Tim Bergling', 'Avicii'], ['IGaRF6dwRkQ', 'Avicii · Tomorrowland 2011', 'Tomorrowland'],
+  ['Mrn2MvM3PpI', 'Avicii · The Final Show, Ushuaïa Ibiza 2016', 'Avicii Community'], ['ew07xLyMbgM', 'Avicii · BBC Radio 1 Essential Mix 2010', 'Driving Music'],
+  ['i2XUoWiSzQM', 'Avicii · Greatest Hits Mix', 'Livvux']];
 const REC_SP = [['37i9dQZF1DWWQRwui0ExPn', 'lofi beats'], ['37i9dQZF1DX8Uebhn9wzrS', 'chill lofi study beats'], ['37i9dQZF1DWZeKCadgRdKQ', 'Deep Focus'],
   ['37i9dQZF1DWXLeA8Omikj7', 'Brain Food'], ['37i9dQZF1DX3PFzdbtx1Us', 'Music for Concentration'], ['37i9dQZF1DX4sWSpwq3LiO', 'Peaceful Piano'], ['37i9dQZF1DWV7EzJMK2FUI', 'Jazz in the Background']];
 const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -7128,6 +7143,8 @@ function renderRec() {
   $('#recBody').innerHTML = `
     <h4>YouTube · live streams</h4>
     <div class="recList">${REC_YT.map(([id, t, ch]) => `<button class="recItem" data-yt="${id}" data-t="${esc(t)}" data-ch="${esc(ch)}"><span class="ico">${ICON.play}</span>${esc(t)}<small>${esc(ch)}</small></button>`).join('')}</div>
+    <h4>YouTube · Avicii mixes</h4>
+    <div class="recList">${REC_AVICII.map(([id, t, ch]) => `<button class="recItem" data-yt="${id}" data-mix="1" data-t="${esc(t)}" data-ch="${esc(ch)}"><span class="ico">${ICON.play}</span>${esc(t)}<small>${esc(ch)}</small></button>`).join('')}</div>
     <h4>Spotify · playlists</h4>
     ${sp ? `<div class="recList">${REC_SP.map(([id, t]) => `<button class="recItem" data-sp="${id}" data-t="${esc(t)}"><span class="ico">${ICON.play}</span>${esc(t)}<small><a href="https://open.spotify.com/playlist/${id}" target="_blank" rel="noopener noreferrer" data-open>Open in Spotify</a></small></button>`).join('')}</div>`
       : `<p class="note"><button class="link" data-spconnect>Connect Spotify</button> to start focus and lofi playlists from here.</p>`}
@@ -7138,7 +7155,7 @@ function renderRec() {
 $('#popRec').addEventListener('click', e => {
   if (e.target.closest('[data-open]')) return;                              // the link opens Spotify itself
   const yt = e.target.closest('[data-yt]'), sp = e.target.closest('[data-sp]');
-  if (yt) miniPlay({ kind: 'yt', id: yt.dataset.yt, title: yt.dataset.t, artist: yt.dataset.ch });
+  if (yt) miniPlay({ kind: 'yt', id: yt.dataset.yt, title: yt.dataset.t, artist: yt.dataset.ch, mix: !!yt.dataset.mix });
   else if (sp) spPlayList(sp.dataset.sp, sp.dataset.t);
   else if (e.target.closest('[data-spconnect]')) openSpotify();
   else if (e.target.closest('#recGo')) playLink($('#recUrl').value);
@@ -7271,7 +7288,8 @@ function miniPlay(it) {
   }
   closePops();
   if (!R.running) startSource(IOS ? 'mic' : 'none');
-  goFocus(R.srcKind === 'tab' || R.srcKind === 'mic' ? '' : IOS ? 'Use “Listen with the iPhone mic” so the visuals follow it.' : 'Press “Visualise it” and share this tab (with audio) so the visuals follow it.');
+  const follow = R.srcKind === 'tab' || R.srcKind === 'mic' ? '' : IOS ? 'Use “Listen with the iPhone mic” so the visuals follow it.' : 'Press “Visualise it” and share this tab (with audio) so the visuals follow it.';
+  if (it.mix) { if (follow) toast(follow); } else goFocus(follow);   // a mix to listen to keeps your visual; focus streams go calm
   updatePlayerUI();
 }
 function miniClose() {
@@ -7364,7 +7382,7 @@ for (const id of ['#genres', '#splashGenres']) $(id).addEventListener('click', e
   if (e.target.closest('#splashAuto')) { if (!S.adapt) toggleAdapt(); return; }
   const b = e.target.closest('button[data-genre]'); if (b) { setGenre(b.dataset.genre); wake(); }
 });
-$('#modes').addEventListener('click', e => { const b = e.target.closest('button[data-mode]'); if (b) setMode(b.dataset.mode); });
+$('#modes').addEventListener('click', e => { const f = e.target.closest('[data-fav]'); if (f) { e.stopPropagation(); toggleFav(f.dataset.fav); return; } const b = e.target.closest('button[data-mode]'); if (b) setMode(b.dataset.mode); });
 $('#modes').addEventListener('mouseover', e => {                                // hovering the chip of a scene with a sky (the one on screen) opens the sky menu
   const b = e.target.closest('button[data-mode]');
   if (TOUCH || !b || b.dataset.mode !== S.mode || !SKY_MODES.includes(S.mode)) return;
@@ -7484,6 +7502,7 @@ $('.npx [data-np="prev"]').innerHTML = ICON.prev; $('.npx [data-np="next"]').inn
 $('.npx').addEventListener('click', e => {
   const b = e.target.closest('[data-np]'); if (!b) return;
   const a = b.dataset.np;
+  if (a === 'centre') { if (S.coverOff) delete S.coverOff[S.mode]; S.songVis = true; applyUI(); save(); toast(`The song is back in the middle of ${curMode().name}.`); return; }
   if (a === 'style') { S.npStyle = S.npStyle === 'text' ? 'card' : 'text'; npClose(true); b.blur(); applyUI(); save(); return; }   // back to its resting look
   if (a === 'like') { spLike(); return; }
   if (a === 'match') { takeControl(); ownColours(); S.colorAuto = false; S.colorSrc = 'cover'; applyUI(); save(); toast(R.coverPal ? 'The visual now takes its colours from this cover.' : 'The colours will follow the cover as soon as it loads.'); return; }
@@ -7549,7 +7568,7 @@ $('#lyBtn').addEventListener('click', () => { toggleLyrics(); wake(); });
 $('#npTextBtn').addEventListener('click', () => { S.npStyle = S.npStyle === 'text' ? 'card' : 'text'; npClose(true); applyUI(); save(); });
 $$('#lyStyles [data-ly]').forEach(b => b.addEventListener('click', () => setLyStyle(b.dataset.ly)));
 $('#lyReact').addEventListener('input', e => { S.lyReact = +e.target.value; applyUI(); save(); });
-$('#lySize').addEventListener('input', e => { const b = S.lyBox || { x: 0.5, y: S.lyStyle === 'subs' ? 0.78 : S.lyStyle === 'top' ? 0.06 : 0.5, s: 1 }; S.lyBox = { ...b, s: +e.target.value }; applyUI(); save(); });
+$('#lySize').addEventListener('input', e => { const b = S.lyBox || { x: 0.5, y: S.lyStyle === 'subs' ? 0.78 : S.lyStyle === 'top' ? 0.06 : S.lyStyle === 'smart' ? (LY_HOME[S.mode] || 0.5) : 0.5, s: 1 }; S.lyBox = { ...b, s: +e.target.value }; applyUI(); save(); });
 $('#lyResetBox').addEventListener('click', () => { S.lyBox = null; applyUI(); save(); toast('Lyrics are back in their usual place.'); });
 $('#lyrics').addEventListener('pointerdown', e => { if (e.target.closest('.x')) return; startLyDrag(e, e.target.closest('.lyExp') ? 'tr' : !!e.target.closest('.lyGrip')); });
 function resetLyBox() { S.lyBox = null; LYL.lift = 0; $('#lyrics').style.setProperty('--lylift', '0px'); applyLyBox(); applyUI(); save(); toast('The lyrics are back in their place, at their normal size.'); }
