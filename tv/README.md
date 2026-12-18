@@ -21,7 +21,7 @@ It's free and takes about 15 minutes the first time. You need the TV and a PC on
 3. Open **Developer Mode** again and switch **Key Server** on. Leave it open: it shows the TV's **IP address** and a **passphrase** (6 letters and numbers).
 4. **On the PC,** install **webOS Dev Manager** (free): download the installer from [its releases page](https://github.com/webosbrew/dev-manager-desktop/releases) (on Windows, the `.msi` or `.exe` file).
 5. In webOS Dev Manager, **add your TV**: type the TV's IP address and the passphrase from step 3.
-6. Open the **Apps** tab, click **Install**, and pick `tv/dist/com.pulsewave.tv_1.0.0_all.ipk` from this repository. On GitHub, open that file and click the download button.
+6. Open the **Apps** tab, click **Install**, and pick `tv/dist/com.pulsewave.tv_1.1.0_all.ipk` from this repository. On GitHub, open that file and click the download button.
 7. On the TV, **Pulsewave** is now in your apps list (press the Home button and scroll to the end). You can move it forward in the list.
 
 **Developer Mode has a time limit.** The Developer Mode app shows the time left: press **Extend** there now and then. Newer versions start at about 1,000 hours; some older guides mention 50. If it runs out, the TV removes the app, and you install it again from step 6.
@@ -31,7 +31,7 @@ With the webOS command-line tools instead (`npm install -g @webos-tools/cli`):
 ```
 ares-setup-device                      # add the TV: its IP address, port 9922, user prisoner
 ares-novacom --device tv --getkey      # type the passphrase the Developer Mode app shows
-ares-install --device tv tv/dist/com.pulsewave.tv_1.0.0_all.ipk
+ares-install --device tv tv/dist/com.pulsewave.tv_1.1.0_all.ipk
 ```
 
 ## Your PC over Wi-Fi
@@ -39,7 +39,9 @@ ares-install --device tv tv/dist/com.pulsewave.tv_1.0.0_all.ipk
 1. On the PC, double-click `tv/pulsewave-link.py` (Python 3 needed, like `pulsewave.py`). If it opens in Notepad, open a command prompt in that folder and type `py pulsewave-link.py`.
 2. The first time, Windows asks whether Python may use the network: tick **Private networks** and click **Allow**.
 3. In the browser page that opens, press **Share my PC's sound**, choose **Entire screen** and switch on **Share system audio**. Play music on the PC.
-4. On the TV, choose **My PC over Wi-Fi**, type the address the page shows (for example `192.168.1.23`) and press **Connect**. The TV remembers it for next time.
+4. On the TV, choose **My PC over Wi-Fi**, type the address and the 4-digit **code** the page and the black window show (for example `192.168.1.23` and `4821`), and press **Connect**. The TV remembers both for next time.
+
+The code keeps other devices on your network from connecting: the PC keeps the same code between runs (in `.pulsewave-link-code` in your user folder; delete it for a new one), and a device that types 5 wrong codes in a minute has to wait. Only sound levels go to the TV, never the music itself.
 
 Keep the black window and the browser tab open. A guest Wi-Fi often stops devices from seeing each other, so use your normal network. It uses port 8790 (or the next free one, which the page then shows as part of the address).
 
@@ -47,8 +49,8 @@ Keep the black window and the browser tab open. A guest Wi-Fi often stops device
 
 | Button | What it does |
 |---|---|
-| ▲ ▼ | Change the visual (when the controls are hidden) |
-| ◀ ▶ | Change the colours |
+| ◀ ▶ | Change the visual (when the controls are hidden), like the arrows on the website |
+| ▲ ▼ | Change the colours |
 | OK | Show the controls. Then the arrows move between them, OK presses, ◀ ▶ move sliders |
 | BACK | Close a menu, then hide the controls. Press it twice to leave Pulsewave |
 | CH ▲ ▼ | Change the category (Electronic, Techno, Calm…) |

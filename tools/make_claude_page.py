@@ -14,6 +14,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 page = open(os.path.join(ROOT, "index.html"), encoding="utf-8").read()
 page = re.sub(r'<meta http-equiv="Content-Security-Policy"[^>]*>\n', '', page)   # this copy changes the script, so the page's policy can't stay
 page = re.sub(r"/\* frame-guard \*/.*?/\* /frame-guard \*/\n", '', page, flags=re.S)   # claude.ai shows pages in a frame
+page = re.sub(r'<link rel="(manifest|apple-touch-icon)"[^>]*>\n', '', page)   # the installable-app files live next to the website only
+page = re.sub(r"/\* pwa \*/.*?/\* /pwa \*/\n", '', page, flags=re.S)
 
 
 def swap(old, new):

@@ -33,6 +33,14 @@ import sys
 import webbrowser
 import zlib
 
+SECURITY_HEADERS = (                              # on top of the page's own Content Security Policy
+    ("X-Content-Type-Options", "nosniff"),
+    ("X-Frame-Options", "DENY"),
+    ("Content-Security-Policy", "frame-ancestors 'none'"),
+    ("Referrer-Policy", "no-referrer"),
+    ("Cross-Origin-Resource-Policy", "same-origin"),
+    ("Permissions-Policy", "camera=(), microphone=(self), display-capture=(self), geolocation=(self), payment=(), usb=(), serial=(), hid=(), bluetooth=()"),
+)
 PORTS = [8787] + list(range(8788, 8798))
 PAGE = zlib.decompress(base64.b64decode("""
 @@BLOB@@
@@ -40,13 +48,25 @@ PAGE = zlib.decompress(base64.b64decode("""
 
 
 class Handler(http.server.BaseHTTPRequestHandler):
+    server_version = "Pulsewave"
+    sys_version = ""
+    timeout = 20
+
     def do_GET(self):
+        port = self.server.server_port
+        if (self.headers.get("Host") or "").lower() not in ("127.0.0.1:%d" % port, "localhost:%d" % port):
+            self.send_response(421)                # only the address this window opened: stops other websites reaching it by a trick (DNS rebinding)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
         path = self.path.split("?", 1)[0]
         if path in ("/", "/index.html"):          # Spotify comes back to "/?code=..."
             self.send_response(200)
             self.send_header("Content-Type", "text/html; charset=utf-8")
             self.send_header("Content-Length", str(len(PAGE)))
             self.send_header("Cache-Control", "no-store")
+            for k, v in SECURITY_HEADERS:
+                self.send_header(k, v)
             self.end_headers()
             self.wfile.write(PAGE)
         else:
@@ -304,14 +324,42 @@ def lan_addresses():
 
 # ---------------------------------------------------------------- the server
 
+SECURITY_HEADERS = (                              # on top of the page's own Content Security Policy
+    ("X-Content-Type-Options", "nosniff"),
+    ("X-Frame-Options", "DENY"),
+    ("Content-Security-Policy", "frame-ancestors 'none'"),
+    ("Referrer-Policy", "no-referrer"),
+    ("Cross-Origin-Resource-Policy", "same-origin"),
+    ("Permissions-Policy", "camera=(), microphone=(self), display-capture=(self), geolocation=(self), payment=(), usb=(), serial=(), hid=(), bluetooth=()"),
+)
+
+
+def on_home_network(ip):
+    try:
+        a = ipaddress.ip_address(ip)
+    except ValueError:
+        return False
+    return a.is_private or a.is_loopback or a.is_link_local
+
+
 class Handler(http.server.BaseHTTPRequestHandler):
+    server_version = "Pulsewave"
+    sys_version = ""
+
     def do_GET(self):
+        if (self.headers.get("Host") or "").lower() not in self.server.hosts:
+            self.send_response(421)                # only the addresses this window printed (stops DNS-rebinding tricks)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
         path = self.path.split("?", 1)[0]
         if path in ("/", "/index.html"):
             self.send_response(200)
             self.send_header("Content-Type", "text/html; charset=utf-8")
             self.send_header("Content-Length", str(len(PAGE)))
             self.send_header("Cache-Control", "no-store")
+            for k, v in SECURITY_HEADERS:
+                self.send_header(k, v)
             self.end_headers()
             self.wfile.write(PAGE)
         else:
@@ -334,15 +382,18 @@ class Server(http.server.ThreadingHTTPServer):
         super().server_bind()
 
     def finish_request(self, request, client_address):
+        if not on_home_network(client_address[0]):        # only devices on the home network
+            return
         request.settimeout(20)
         try:
             first = request.recv(1, socket.MSG_PEEK)
             if first and first != b"\x16":                # plain http:// typed - send it to https://
                 head = request.recv(4096).decode("latin-1")
-                host = next((l.split(":", 1)[1].strip() for l in head.split("\r\n") if l.lower().startswith("host:")), "")
-                if host:
-                    request.sendall(("HTTP/1.1 301 Moved Permanently\r\nLocation: https://%s/\r\n"
-                                     "Content-Length: 0\r\nConnection: close\r\n\r\n" % host).encode("latin-1"))
+                host = next((l.split(":", 1)[1].strip() for l in head.split("\r\n") if l.lower().startswith("host:")), "").lower()
+                if host not in self.hosts:                 # never redirect to an address this window didn't print
+                    host = self.hosts_main
+                request.sendall(("HTTP/1.1 301 Moved Permanently\r\nLocation: https://%s/\r\n"
+                                 "Content-Length: 0\r\nConnection: close\r\n\r\n" % host).encode("latin-1"))
                 return
             conn = self.tls.wrap_socket(request, server_side=True)
         except (OSError, ValueError):                     # e.g. the iPhone hasn't accepted the certificate yet
@@ -387,6 +438,8 @@ def main():
         sys.exit(1)
     server.tls = tls
     port = server.server_port
+    server.hosts = {"%s:%d" % (ip, port) for ip in ips} | {"127.0.0.1:%d" % port, "localhost:%d" % port}
+    server.hosts_main = "%s:%d" % (ips[0], port)
     print()
     print("Pulsewave for iPhone is running. On your iPhone (same Wi-Fi as this computer), open Safari and go to:")
     print()

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Kw6NsDKii/aZ5SDAuCE3tW+YPtHo2rN0XIKkP1nhizk='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: data:; connect-src 'self' https://api.spotify.com https://accounts.spotify.com https://lrclib.net https://api.open-meteo.com https://geocoding-api.open-meteo.com https://nominatim.openstreetmap.org https://soundcloud.com https://www.youtube.com; frame-src https://www.youtube-nocookie.com https://w.soundcloud.com; font-src 'self' data:; manifest-src 'self'; worker-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-fLK8L72olGQdp5+EXnTWaEet7iIX1AzDOOQ/zHykgMA='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: data:; connect-src 'self' https://api.spotify.com https://accounts.spotify.com https://lrclib.net https://api.open-meteo.com https://geocoding-api.open-meteo.com https://nominatim.openstreetmap.org https://soundcloud.com https://www.youtube.com; frame-src https://www.youtube-nocookie.com https://w.soundcloud.com; font-src 'self' data:; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -10,6 +10,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Pulsewave">
 <meta name="theme-color" content="#05010d">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <title>Pulsewave — music visualizer</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2064%2064%22%3E%3Cdefs%3E%3ClinearGradient%20id=%22g%22%20x1=%220%22%20x2=%221%22%3E%3Cstop%20offset=%220%22%20stop-color=%22%23d946ef%22/%3E%3Cstop%20offset=%22.5%22%20stop-color=%22%236366f1%22/%3E%3Cstop%20offset=%221%22%20stop-color=%22%2322d3ee%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width=%2264%22%20height=%2264%22%20rx=%2214%22%20fill=%22%2307051a%22/%3E%3Cg%20fill=%22url%28%23g%29%22%3E%3Crect%20x=%222.0%22%20y=%2230.0%22%20width=%222.6%22%20height=%224.0%22%20rx=%221.3%22/%3E%3Crect%20x=%226.6%22%20y=%2228.4%22%20width=%222.6%22%20height=%227.3%22%20rx=%221.3%22/%3E%3Crect%20x=%2211.2%22%20y=%2225.6%22%20width=%222.6%22%20height=%2212.9%22%20rx=%221.3%22/%3E%3Crect%20x=%2215.8%22%20y=%2223.9%22%20width=%222.6%22%20height=%2216.2%22%20rx=%221.3%22/%3E%3Crect%20x=%2220.4%22%20y=%2225.6%22%20width=%222.6%22%20height=%2212.9%22%20rx=%221.3%22/%3E%3Crect%20x=%2225.0%22%20y=%2221.9%22%20width=%222.6%22%20height=%2220.2%22%20rx=%221.3%22/%3E%3Crect%20x=%2229.6%22%20y=%2218.0%22%20width=%222.6%22%20height=%2228.0%22%20rx=%221.3%22/%3E%3Crect%20x=%2234.2%22%20y=%2221.6%22%20width=%222.6%22%20height=%2220.7%22%20rx=%221.3%22/%3E%3Crect%20x=%2238.8%22%20y=%2225.3%22%20width=%222.6%22%20height=%2213.4%22%20rx=%221.3%22/%3E%3Crect%20x=%2243.4%22%20y=%2224.2%22%20width=%222.6%22%20height=%2215.7%22%20rx=%221.3%22/%3E%3Crect%20x=%2248.0%22%20y=%2226.4%22%20width=%222.6%22%20height=%2211.2%22%20rx=%221.3%22/%3E%3Crect%20x=%2252.6%22%20y=%2228.4%22%20width=%222.6%22%20height=%227.3%22%20rx=%221.3%22/%3E%3Crect%20x=%2257.2%22%20y=%2230.0%22%20width=%222.6%22%20height=%224.0%22%20rx=%221.3%22/%3E%3C/g%3E%3C/svg%3E">
 <style>
@@ -281,10 +283,11 @@
   #brand .bwWrap { position: relative; display: block; overflow: visible; }
   #brand .brandWord { overflow: visible; }
   #brand.beat .brandMark rect { transform-box: fill-box; transform-origin: center; animation: lubdub .75s cubic-bezier(.3,0,.3,1) both; }
-  /* as the beat reaches the name, the spacing between its letters opens a touch and settles: each gap a little more than the one before (P–U least, V–E most) */
+  /* as the beat reaches the name, a ripple runs through it: each letter is nudged on and back in turn, so the gaps open and close
+     one after another, each a little more than the one before (P–U least, V–E most) */
   #brand .gl { transform-box: view-box; }
-  #brand.beat .gl { animation: glSpread 1.1s ease-in-out .72s both; }
-  @keyframes glSpread { 0% { transform: translateX(0); } 38% { transform: translateX(calc(var(--d) * (var(--d) + 1) * .45px)); } 100% { transform: translateX(0); } }
+  #brand.beat .gl { animation: glRipple .7s cubic-bezier(.3,.6,.35,1) calc(.72s + var(--d) * 60ms) both; }
+  @keyframes glRipple { 0% { transform: translateX(0); } 32% { transform: translateX(calc((6px + var(--d) * 2.6px))); } 64% { transform: translateX(calc((6px + var(--d) * 2.6px) * -.22)); } 100% { transform: translateX(0); } }
   @media (prefers-reduced-motion: reduce) { #brand.beat .brandMark rect, #brand.beat .gl { animation: none; } }
   body:not(.running) #brand, body.skin-mp #brand { display: none; }
   #legend { top: calc(62px + env(safe-area-inset-top)) !important; }
@@ -462,6 +465,8 @@
   #ssTmBar u { display: block; height: 100%; width: 0; background: var(--mid); }
   #stStrip.done { animation: ding 1s ease-in-out 3; }
   .ssx { width: 20px; height: 20px; padding: 0; font-size: 13px; line-height: 1; border-radius: 50%; align-self: center; margin-left: 2px; opacity: 0; transition: opacity .15s; }
+  .ssBig svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; display: block; margin: auto; }
+  .ssBig .i-in, .ssBig.on .i-out { display: none; } .ssBig.on .i-in { display: inline; }
   #stStrip:hover .ssx, #stStrip:focus-within .ssx, body.touch .ssx { opacity: .8; }
   .ssCfg { display: none; align-items: center; gap: 4px; align-self: center; }
   #stStrip:hover .ssCfg, #stStrip:focus-within .ssCfg, body.touch .ssCfg { display: flex; }
@@ -472,7 +477,7 @@
   .ssOpts button.on { background: rgba(185,166,255,.26); border-color: rgba(185,166,255,.55); }
   .ssCfg[hidden], .ssOpts button[hidden], .ssRe[hidden] { display: none !important; }
   .ssRe { opacity: .9 !important; font-size: 14px; }
-  #stStrip.big #ssTm { opacity: .45; }
+  #stStrip.big #ssTm #ssTmT, #stStrip.bigclock #ssClockT { opacity: .45; }
   #ssTm { cursor: default; }
   @media (max-width: 600px) { #stStrip { gap: 16px; padding: 6px 14px; } #stStrip .ss { font-size: 18px; } }
   .st-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 270px)); gap: 14px; justify-content: center; width: 100%; max-width: 860px; }
@@ -611,7 +616,7 @@
         <button class="npStyleBtn" data-np="style" title="Switch between the full card and one line of text"></button>
       </div></div>
     </div>
-    <span class="npGrip" title="Drag to move · double-click to put it back" aria-hidden="true">⠿</span>
+    <span class="npGrip" title="Drag to move · double-click the card to put it back" aria-hidden="true">⠿</span>
     <button class="npMinBtn" type="button" data-npmin="1" title="Minimise to the cover" aria-label="Minimise the song card">–</button>
     <button class="pin" data-pin="np" aria-label="Pin the song"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.2 2.6l6.2 6.2-1.9 1.1-2.2-.4-3.4 3.4.4 4.4-1.6 1.6-3.6-3.6L4.4 20l-1.1-.1-.1-1.1 4.7-4.7-3.6-3.6 1.6-1.6 4.4.4 3.4-3.4-.4-2.2z"/></svg></button>
     <button class="x" data-hide="nowPlaying" aria-label="Hide now playing" title="Hide (I)">×</button>
@@ -651,12 +656,12 @@
   </div>
 </div>
 <div id="stStrip" class="ovl fade" hidden aria-label="Study timers">
-  <span class="ss" id="ssClock"><span id="ssClockT"></span><button class="ssx" data-ssx="clock" aria-label="Hide the time" title="Hide the time">×</button></span>
+  <span class="ss" id="ssClock"><span id="ssClockT"></span><button class="ssx ssBig" data-ssx="bigclock" aria-label="Show the time big" title="Show the time big"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="i-out" d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/><path class="i-in" d="M19 10h-5V5M14 10l6-6M5 14h5v5M10 14l-6 6"/></svg></button><button class="ssx" data-ssx="clock" aria-label="Hide the time" title="Hide the time">×</button></span>
   <span class="ss" id="ssWx"><span id="ssWxIcon" class="wxi"></span><span id="ssWxT"></span><button class="ssx" data-ssx="wx" aria-label="Hide the weather" title="Hide the weather">×</button></span>
-  <span class="ss" id="ssTm" title="Double-click to make it big or small"><small id="ssTmLabel">Focus</small><span id="ssTmT"></span><i id="ssTmBar"><u></u></i><button class="ssx ssRe" data-ssx="re" aria-label="Start the timer again" title="Start again" hidden>↻</button><button class="ssx" data-ssx="tm" aria-label="Clear the timer" title="Clear the timer">×</button></span>
+  <span class="ss" id="ssTm"><small id="ssTmLabel">Focus</small><span id="ssTmT"></span><i id="ssTmBar"><u></u></i><button class="ssx ssBig" data-ssx="bigtm" aria-label="Show the timer big" title="Show the timer big"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="i-out" d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/><path class="i-in" d="M19 10h-5V5M14 10l6-6M5 14h5v5M10 14l-6 6"/></svg></button><button class="ssx ssRe" data-ssx="re" aria-label="Start the timer again" title="Start again" hidden>↻</button><button class="ssx" data-ssx="tm" aria-label="Clear the timer" title="Clear the timer">×</button></span>
   <span class="ss" id="ssSw"><small>Stopwatch</small><span id="ssSwT"></span><button class="ssx" data-ssx="sw" aria-label="Clear the stopwatch" title="Clear the stopwatch">×</button></span>
   <span class="ssCfg"><button class="ssMore" type="button" aria-label="Time and weather options" title="Time and weather">⋯</button><span class="ssOpts"><button data-ss="clock" title="Show the time here again">+ Time</button><button data-ss="wx" title="Show the weather here again">+ Weather</button></span></span>
-  <span class="ssGrip" title="Drag to move · double-click to put it back at the top" aria-hidden="true">⠿</span>
+  <span class="ssGrip" title="Drag to move · double-click the strip to put it back at the top" aria-hidden="true">⠿</span>
   <button class="pin" data-pin="study" aria-label="Pin the study timers"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.2 2.6l6.2 6.2-1.9 1.1-2.2-.4-3.4 3.4.4 4.4-1.6 1.6-3.6-3.6L4.4 20l-1.1-.1-.1-1.1 4.7-4.7-3.6-3.6 1.6-1.6 4.4.4 3.4-3.4-.4-2.2z"/></svg></button>
 </div>
 <div id="study" hidden>
@@ -771,6 +776,7 @@
       <button class="toggle" id="npTextBtn" title="Show the song as one line of text; hover it for the full card">Song as text only</button>
       <button class="toggle" data-key="showWx">Weather chip</button>
       <button class="toggle" data-key="songVis" title="The song's cover and title inside Halo, Pulse, Orbit and on the Vinyl label">Song in the visual</button>
+      <button class="toggle" data-key="bigClock" title="The time, big and calm in the middle, like an iPad (also ⤢ next to the time in the study strip)">Big clock</button>
       <button class="toggle" data-key="coverSpin" title="The cover turns slowly, like a record with a hole in the middle">Spin the cover</button>
       <button class="toggle" data-key="vizText" title="Equations, readouts and labels inside visuals like Equations and Monitor (J). Off gives the plots the whole width">Text in visuals</button>
     </div>
@@ -977,7 +983,7 @@ const DEFAULTS = { genre: 'all', mode: 'waves', palBy: {}, modeBy: {}, sens: 1, 
   pins: { legend: false, np: false, wx: false, study: true }, cursor: false, bg: 'stars', bgPrev: 'stars', bgDim: 0.35, favs: [], lyStyle: 'subs', lyReact: 1, lyBox: null, textSrc: 'title',
   colorAuto: false, colorCycle: 4, custom: { low: '#ff2bd6', mid: '#7a5cff', high: '#00e5ff' }, tipsOff: false, tipsSeen: [], geo: null, npStyle: 'card',
   strip: { clock: true, wx: true }, visCol: {}, sky: 'auto', bigTimer: false, songVis: true, coverSpin: false, vizText: true, trail: 'stardust', stripPos: null,
-  npPos: null, npMin: false, bigTimerPref: true };
+  npPos: null, npMin: false, bigTimerPref: true, bigClock: false };
 const S = JSON.parse(JSON.stringify(DEFAULTS));
 try {
   const saved = JSON.parse(localStorage.getItem(STORE) || localStorage.getItem('pulsewave.settings.v2') || 'null');
@@ -5035,7 +5041,9 @@ function applyOverlays() {
   $('#stStrip').hidden = !(run && !cards && (timersLive || studyStrip));
   $('.ssCfg').hidden = S.strip.clock && S.strip.wx;               // ⋯ only once you've closed the time or the weather
   $$('.ssOpts [data-ss]').forEach(b => { b.hidden = !!S.strip[b.dataset.ss]; });
-  $('#stStrip').classList.toggle('big', !!S.bigTimer);
+  $('#stStrip').classList.toggle('big', !!S.bigTimer); $('#stStrip').classList.toggle('bigclock', !!S.bigClock);
+  $$('.ssBig').forEach(b => { const on = b.dataset.ssx === 'bigclock' ? !!S.bigClock : !!S.bigTimer, what = b.dataset.ssx === 'bigclock' ? 'time' : 'timer';
+    b.classList.toggle('on', on); b.title = on ? `Make the ${what} small again` : `Show the ${what} big`; b.setAttribute('aria-label', b.title); });
   if (!$('#stStrip').hidden) placeStrip();
   for (const [sel, k] of [['#legend', 'legend'], ['#np', 'np'], ['#wx', 'wx'], ['#stStrip', 'study']]) {
     const el = $(sel), on = !!S.pins[k], b = el.querySelector('.pin');
@@ -5641,7 +5649,12 @@ function endTimers() {
   if (had) toast('Study mode closed: the timers stopped.');
 }
 // The timer, big behind the visuals: double-click it in the strip; it glides from there to the middle and back.
-const BT = { k: 0, from: null };
+const BT = { k: 0, from: null }, BC = { k: 0, from: null };
+function clockText() {
+  const now = new Date(), st = S.study; let h = now.getHours();
+  if (!st.h24) h = h % 12 || 12;
+  return { t: `${st.h24 ? String(h).padStart(2, '0') : h}:${String(now.getMinutes()).padStart(2, '0')}`, d: now.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' }) };
+}
 // Where the big timer looks best on each visual: in front, over an object in the middle or in an empty sky (with its height),
 // or behind the lines of line visuals. Anything not listed: behind, in the middle.
 const TIMER_SPOT = {};
@@ -5652,12 +5665,16 @@ for (const id of ['synth', 'scope', 'monitor2', 'waves', 'silk']) TIMER_SPOT[id]
 function drawBigTimer(dt) {
   const live = ST.tmRun || (ST.tmLeft > 0 && ST.tmLeft < S.study.timerMin * 60 - 0.5);
   if (S.bigTimer && !live && !timerJustDone()) S.bigTimer = false;
-  const want = S.bigTimer && R.running && !(S.study.on && R.studyCards);
+  const free = R.running && !(S.study.on && R.studyCards), want = S.bigTimer && free, wantC = S.bigClock && free;
   BT.k += ((want ? 1 : 0) - BT.k) * Math.min(1, dt * 3.2);
-  if (BT.k < 0.005) return;
+  BC.k += ((wantC ? 1 : 0) - BC.k) * Math.min(1, dt * 3.2);
   const spot = TIMER_SPOT[S.mode] || ['behind', 0.5], front = spot[0] === 'front';
-  const e = BT.k * BT.k * (3 - 2 * BT.k), f = BT.from || [W / 2, 30, 22];
-  const big = (front ? clamp(MIN * 0.17, 52, 200) : clamp(MIN * 0.22, 64, 250)) * (spot[2] || 1), cx = f[0] + (W / 2 - f[0]) * e, cy = f[1] + (H * spot[1] - f[1]) * e, size = f[2] + (big - f[2]) * e;
+  const big = (front ? clamp(MIN * 0.17, 52, 200) : clamp(MIN * 0.22, 64, 250)) * (spot[2] || 1);
+  const both = BC.k > 0.005 && BT.k > 0.005, tcy = H * spot[1] + (both ? big * 0.95 * BC.k : 0);   // with the clock big too, the timer sits under it, smaller
+  if (BC.k > 0.005) bigClockDraw(BC.k, spot, front, big);
+  if (BT.k < 0.005) return;
+  const e = BT.k * BT.k * (3 - 2 * BT.k), f = BT.from || [W / 2, 30, 22], tb = big * (both ? 1 - 0.55 * BC.k : 1);
+  const cx = f[0] + (W / 2 - f[0]) * e, cy = f[1] + (tcy - f[1]) * e, size = f[2] + (tb - f[2]) * e;
   const total = S.study.timerMin * 60, txt = fmtClock(Math.ceil(Math.max(0, ST.tmLeft))), pal = P(), self = curMode().bg === 'self';
   ctx.save(); ctx.globalAlpha = e; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.font = `200 ${size}px ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`;
@@ -5677,6 +5694,25 @@ function drawBigTimer(dt) {
   const bw = size * 2.3, by = cy + size * 0.6;
   ctx.fillStyle = 'rgba(255,255,255,.12)'; ctx.fillRect(cx - bw / 2, by, bw, 2);
   ctx.fillStyle = rgba(light(pal.band[1], 0.3), 0.9); ctx.fillRect(cx - bw / 2, by, bw * clamp(1 - ST.tmLeft / total, 0, 1), 2);
+  ctx.restore();
+}
+function bigClockDraw(k, spot, front, big) {
+  const e = k * k * (3 - 2 * k), f = BC.from || [W / 2, 30, 22], size = f[2] + (big * 1.08 - f[2]) * e;
+  const cx = f[0] + (W / 2 - f[0]) * e, cy = f[1] + (H * spot[1] - f[1]) * e, c = clockText(), pal = P(), self = curMode().bg === 'self';
+  ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.font = `200 ${size}px ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`;
+  if (front) {
+    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = e * 0.85;
+    ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = size * 0.12; ctx.fillStyle = 'rgba(255,255,255,.95)'; ctx.fillText(c.t, cx, cy); ctx.shadowBlur = 0;
+  } else {
+    ctx.globalAlpha = e * 0.8; ctx.globalCompositeOperation = self ? 'soft-light' : 'destination-over';
+    ctx.shadowColor = rgba(pal.band[1], 0.7); ctx.shadowBlur = size * 0.2; ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.fillText(c.t, cx, cy);
+    ctx.globalCompositeOperation = 'lighter'; ctx.shadowBlur = 0; ctx.fillStyle = 'rgba(255,255,255,.16)'; ctx.fillText(c.t, cx, cy);
+  }
+  ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = e * 0.75;
+  ctx.font = `500 ${Math.max(12, size * 0.13)}px ${SANS}`; ctx.fillStyle = 'rgba(255,255,255,.8)';
+  ctx.shadowColor = 'rgba(0,0,0,.4)'; ctx.shadowBlur = 8;
+  ctx.fillText(c.d, cx, cy - size * 0.6);
   ctx.restore();
 }
 const fmtClock = (sec, tenths) => {
@@ -6582,7 +6618,7 @@ $('#np').addEventListener('pointerdown', e => {
   const up = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); el.classList.remove('dragging'); if (moved) save(); };
   addEventListener('pointermove', move); addEventListener('pointerup', up);
 });
-$('.npGrip').addEventListener('dblclick', () => { S.npPos = null; placeNp(); save(); toast('The song card is back in its corner.'); });
+$('#np').addEventListener('dblclick', e => { if (e.target.closest('button, input, .npbar') || S.npMin) return; S.npPos = null; placeNp(); save(); toast('The song card is back in its corner.'); });
 addEventListener('resize', placeNp);
 $('#prevBtn').addEventListener('click', () => { if (R.player) { R.player.prev(); wake(); } });
 $('#nextBtn').addEventListener('click', () => { if (R.player) { R.player.next(); wake(); } });
@@ -6611,6 +6647,8 @@ $('#lyReact').addEventListener('input', e => { S.lyReact = +e.target.value; appl
 $('#lySize').addEventListener('input', e => { const b = S.lyBox || { x: 0.5, y: S.lyStyle === 'subs' ? 0.78 : S.lyStyle === 'top' ? 0.06 : 0.5, s: 1 }; S.lyBox = { ...b, s: +e.target.value }; applyUI(); save(); });
 $('#lyResetBox').addEventListener('click', () => { S.lyBox = null; applyUI(); save(); toast('Lyrics are back in their usual place.'); });
 $('#lyrics').addEventListener('pointerdown', e => { if (e.target.closest('.x')) return; startLyDrag(e, e.target.closest('.lyExp') ? 'tr' : !!e.target.closest('.lyGrip')); });
+function resetLyBox() { S.lyBox = null; LYL.lift = 0; $('#lyrics').style.setProperty('--lylift', '0px'); applyLyBox(); applyUI(); save(); toast('The lyrics are back in their place, at their normal size.'); }
+$('#lyrics').addEventListener('dblclick', e => { if (e.target.closest('.x, .lyExp')) return; resetLyBox(); });
 $$('#textSrc [data-ts]').forEach(b => b.addEventListener('click', () => { S.textSrc = b.dataset.ts; POSTER.key = ''; applyUI(); save(); }));
 document.addEventListener('click', e => {                    // the × on overlays
   const x = e.target.closest('[data-hide]');
@@ -6663,6 +6701,7 @@ $('#stStrip').addEventListener('click', e => {
   if (x) {
     const k = x.dataset.ssx;
     if (k === 're') { restartTimer(); return; }
+    if (k === 'bigclock' || k === 'bigtm') { toggleBig(k === 'bigclock' ? 'clock' : 'tm'); return; }
     if (k === 'clock' || k === 'wx') {
       S.strip[k] = false; applyOverlays(); tickStudy(); save();
       toast(k === 'clock' ? 'Time hidden. ⋯ in the strip brings it back.' : 'Weather hidden. ⋯ in the strip brings it back.', () => { S.strip[k] = true; applyOverlays(); tickStudy(); save(); });
@@ -6720,15 +6759,15 @@ $('#stStrip').addEventListener('pointerdown', e => {
   const up = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); el.classList.remove('dragging'); if (moved) save(); };
   addEventListener('pointermove', move); addEventListener('pointerup', up);
 });
-$('.ssGrip').addEventListener('dblclick', () => { S.stripPos = null; placeStrip(); save(); toast('The strip is back at the top.'); });
+$('#stStrip').addEventListener('dblclick', e => { if (e.target.closest('button')) return; S.stripPos = null; placeStrip(); save(); toast('The strip is back at the top.'); });
 addEventListener('resize', placeStrip);
-$('#ssTm').addEventListener('dblclick', e => {
-  if (e.target.closest('button')) return;
-  const r = $('#ssTmT').getBoundingClientRect();
-  BT.from = [r.left + r.width / 2 - (R.cvX || 0), r.top + r.height / 2 - (R.cvY || 0), 22];
-  S.bigTimer = !S.bigTimer; S.bigTimerPref = S.bigTimer; applyOverlays(); save();
-  toast(S.bigTimer ? 'The timer is big again. Double-click it in the strip to make it small.' : 'The timer is small, in the strip. Double-click it to make it big.');
-});
+function toggleBig(which) {                                                    // ⤢ in the strip: the timer or the time, big
+  const el = which === 'clock' ? $('#ssClockT') : $('#ssTmT'), r = el.getBoundingClientRect();
+  const from = [r.left + r.width / 2 - (R.cvX || 0), r.top + r.height / 2 - (R.cvY || 0), 22];
+  if (which === 'clock') { S.bigClock = !S.bigClock; BC.from = from; toast(S.bigClock ? 'The time is big. ⤡ in the strip makes it small.' : 'The time is back in the strip.'); }
+  else { S.bigTimer = !S.bigTimer; S.bigTimerPref = S.bigTimer; BT.from = from; toast(S.bigTimer ? 'The timer is big. ⤡ in the strip makes it small.' : 'The timer is small, in the strip.'); }
+  applyOverlays(); applyUI(); save();
+}
 
 // No pointer interaction with the visuals: moving the mouse or tapping only shows the controls.
 document.addEventListener('pointermove', e => {
@@ -6740,13 +6779,7 @@ canvas.addEventListener('pointerdown', e => {
   if (overDisc(e.clientX, e.clientY) && !document.body.classList.contains('idle')) { toggleSpin(); return; }   // a click on the cover spins it
   if (S.cursor && R.running) { PTR.down = true; PTR.t = -9; ptrMove(e); visualClick(e.clientX - (R.cvX || 0), e.clientY - (R.cvY || 0)); }
   if (!R.running) return;
-  const ly = $('#lyrics');
-  if (!ly.hidden && ['behind', 'react', 'smart'].includes(S.lyStyle) && LY.lines) {
-    const r = S.lyStyle === 'smart' ? null : $('#lyCur').getBoundingClientRect();
-    const hit = r ? e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom
-      : Math.abs(e.clientY - (S.lyBox ? S.lyBox.y * H : H / 2)) < clamp(W * 0.085, 38, 128) * (S.lyBox ? S.lyBox.s : 1) * 0.7;
-    if (hit) { startLyDrag(e, false); return; }
-  }
+  if (lyricsHit(e)) { startLyDrag(e, false); return; }
   closePops();
   if (document.body.classList.contains('mp-more')) { document.body.classList.remove('mp-more'); return; }   // media player: a click on the screen puts "More" away
   // A click hides the controls and everything on top (moving the mouse brings them back). With cursor interaction on, the
@@ -6754,8 +6787,17 @@ canvas.addEventListener('pointerdown', e => {
   if (e.pointerType !== 'mouse') { if (document.body.classList.contains('idle')) wake(); else { R.still = { x: e.clientX, y: e.clientY }; goIdle(); } }
   else if (!S.cursor && !document.body.classList.contains('idle')) { R.still = { x: e.clientX, y: e.clientY }; goIdle(); }
 });
+function lyricsHit(e) {                                                          // lyrics drawn behind the visual
+  const ly = $('#lyrics');
+  if (ly.hidden || !['behind', 'react', 'smart'].includes(S.lyStyle) || !LY.lines) return false;
+  const r = S.lyStyle === 'smart' ? null : $('#lyCur').getBoundingClientRect();
+  return r ? e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom
+    : Math.abs(e.clientY - (S.lyBox ? S.lyBox.y * H : H / 2)) < clamp(W * 0.085, 38, 128) * (S.lyBox ? S.lyBox.s : 1) * 0.7;
+}
 canvas.addEventListener('dblclick', e => {                                       // a double click: the visual full screen, controls away
   if (!R.running || e.pointerType === 'touch') return;
+  if (lyricsHit(e)) { resetLyBox(); return; }                                    // on the lyrics: put them back instead
+  if (overDisc(e.clientX, e.clientY)) return;                                    // on the cover: that's spinning it
   if (document.fullscreenElement) { document.exitFullscreen().catch(() => {}); wake(); }
   else { document.documentElement.requestFullscreen?.().catch(() => {}); R.still = { x: e.clientX, y: e.clientY }; goIdle(); }
 });
@@ -6916,7 +6958,8 @@ spHandleRedirect().then(spStart);
 setInterval(() => { if (S.weather || (S.study.on && S.study.weatherW) || (!$('#stStrip').hidden && S.strip.wx)) { wxRefresh(false); wxApply(false); renderWeather(); } }, 60e3);
 
 // test hook (read-only snapshot of the analysis)
-if (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) || /[?&]debug\b/.test(location.search)) window.__pulsewave = { toggleSpin, overDisc, brandBeat, applyOverlays, A, S, R, AUTO, WX, LY, ST, BT, EQ, TEMPO, MINI, PL, C3, parseVideoTitle, restartTimer, endTimers, lyricsMode, MODES, GENRES, setNowPlaying, readTags, paletteFromImage, wxApply, renderWeather, toggleWeather, toggleStudy, cycleColours, listFor, setMode, setGenre, setPalette, setSpeed, setSens, backToSplash, toggleAdapt, resetAll, autoFeatures };
+/* pwa */ if ('serviceWorker' in navigator && location.protocol === 'https:' && !/^[\d.]+$|^\[|^localhost$/.test(location.hostname)) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {})); /* /pwa */
+if (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) || /[?&]debug\b/.test(location.search)) window.__pulsewave = { applyUI, toggleBig, resetLyBox, toggleSpin, overDisc, brandBeat, applyOverlays, A, S, R, AUTO, WX, LY, ST, BT, EQ, TEMPO, MINI, PL, C3, parseVideoTitle, restartTimer, endTimers, lyricsMode, MODES, GENRES, setNowPlaying, readTags, paletteFromImage, wxApply, renderWeather, toggleWeather, toggleStudy, cycleColours, listFor, setMode, setGenre, setPalette, setSpeed, setSens, backToSplash, toggleAdapt, resetAll, autoFeatures };
 }
 </script>
 </body>

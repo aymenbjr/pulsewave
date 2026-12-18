@@ -28,7 +28,7 @@ POLICY = [
     "frame-src https://www.youtube-nocookie.com https://w.soundcloud.com",
     "font-src 'self' data:",
     "manifest-src 'self'",
-    "worker-src 'none'",
+    "worker-src 'self'",                                      # the service worker (sw.js), for installing and offline
     "object-src 'none'",
     "base-uri 'none'",
     "form-action 'none'",

@@ -3,7 +3,8 @@
 
 Double-click this file (or run: py pulsewave-link.py). Your browser opens a page on this PC:
 press "Share my PC's sound", pick "Entire screen" and switch on "Share system audio".
-Then, in Pulsewave TV on the television, choose "My PC over Wi-Fi" and type the address this window shows.
+Then, in Pulsewave TV on the television, choose "My PC over Wi-Fi" and type the address and the code this window shows.
+The TV remembers them, so next time it's one press.
 
 Only the levels of the sound (what the visuals need) travel to the TV, not the music itself.
 Keep this window open while you use it. Python 3.7 or newer, nothing else to install.
@@ -11,15 +12,43 @@ Keep this window open while you use it. Python 3.7 or newer, nothing else to ins
 import base64
 import hashlib
 import http.server
+import ipaddress
 import json
+import os
+import re
+import secrets
 import socket
 import struct
 import sys
 import threading
+import time
 import webbrowser
 
 PORT = 8790
 GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
+MAX_TVS, MAX_SENDERS, MAX_FRAME = 4, 2, 4096      # a frame is 2049 bytes; anything bigger is not from the page
+CODE_FILE = os.path.join(os.path.expanduser("~"), ".pulsewave-link-code")
+
+
+def pairing_code():
+    """A 4-digit code the TV must give before it gets anything. Kept between runs, so the TV only types it once."""
+    try:
+        with open(CODE_FILE, encoding="ascii") as f:
+            code = f.read().strip()
+        if re.fullmatch(r"\d{4}", code):
+            return code
+    except OSError:
+        pass
+    code = "%04d" % secrets.randbelow(10000)
+    try:
+        with open(CODE_FILE, "w", encoding="ascii") as f:
+            f.write(code)
+    except OSError:
+        pass
+    return code
+
+
+CODE = pairing_code()
 
 SENDER_PAGE = r"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -31,6 +60,7 @@ SENDER_PAGE = r"""<!DOCTYPE html>
   h1 { font-weight: 600; letter-spacing: .02em; margin: 0 0 6px; }
   p { color: #b9b4cc; line-height: 1.5; }
   .addr { font-size: 44px; font-weight: 700; letter-spacing: .03em; margin: 8px 0; color: #fff; user-select: all; }
+  .code { font-size: 28px; letter-spacing: .18em; color: #fff; }
   button { font: inherit; font-size: 18px; padding: 14px 26px; border-radius: 999px; border: 0; cursor: pointer; color: #fff; background: linear-gradient(135deg, #8a5cff, #ff5ca8); }
   button.off { background: rgba(255,255,255,.12); }
   canvas { width: 100%; height: 90px; display: block; margin: 18px 0 6px; }
@@ -39,6 +69,7 @@ SENDER_PAGE = r"""<!DOCTYPE html>
   <h1>Pulsewave link</h1>
   <p>In Pulsewave TV, choose <b>My PC over Wi-Fi</b> and type:</p>
   <div class="addr" id="addr">__ADDR__</div>
+  <p>with the code <b class="code">__CODE__</b></p>
   <p><button id="go">Share my PC’s sound</button></p>
   <canvas id="cv" width="1120" height="180"></canvas>
   <p class="st" id="st">Not sharing yet.</p>
@@ -112,6 +143,18 @@ class Hub:
         self.lock = threading.Lock()
         self.tvs = set()
         self.senders = set()
+        self.fails = {}                                  # ip -> times of wrong codes, to stop guessing
+
+    def too_many_fails(self, ip):
+        now = time.time()
+        with self.lock:
+            recent = [t for t in self.fails.get(ip, []) if now - t < 60]
+            self.fails[ip] = recent
+            return len(recent) >= 5
+
+    def failed(self, ip):
+        with self.lock:
+            self.fails.setdefault(ip, []).append(time.time())
 
     def counts(self):
         msg = json.dumps({"tvs": len(self.tvs)}).encode()
@@ -190,7 +233,7 @@ def ws_read(f):
         n = struct.unpack(">H", read_exact(f, 2))[0]
     elif n == 127:
         n = struct.unpack(">Q", read_exact(f, 8))[0]
-    if n > 1 << 20:
+    if n > 1 << 16:                                     # nothing this small app needs is bigger
         raise EOFError
     mask = read_exact(f, 4) if b2 & 0x80 else b"\0\0\0\0"
     data = read_exact(f, n)
@@ -211,30 +254,66 @@ def lan_address():
         s.close()
 
 
+SCRIPT_HASH = base64.b64encode(hashlib.sha256(re.search(r"<script>(.*?)</script>", SENDER_PAGE, re.S).group(1).encode("utf-8")).digest()).decode()
+
+
+def is_local_network(ip):
+    try:
+        a = ipaddress.ip_address(ip)
+    except ValueError:
+        return False
+    return a.is_private or a.is_loopback or a.is_link_local
+
+
 class Handler(http.server.BaseHTTPRequestHandler):
+    server_version = "Pulsewave-link"
+    sys_version = ""
+    timeout = 20                                         # a connection that never finishes its request is dropped
+
     def log_message(self, *a):
         pass
 
     def do_GET(self):
+        if not is_local_network(self.client_address[0]):  # only this PC and devices on the home network
+            self.send_error(403)
+            return
         path, _, query = self.path.partition("?")
+        params = dict(kv.split("=", 1) for kv in query.split("&") if "=" in kv)
         if path == "/ws" and self.headers.get("Upgrade", "").lower() == "websocket":
-            return self.websocket("send" if "role=send" in query else "tv")
+            return self.websocket("send" if params.get("role") == "send" else "tv", params.get("code", ""))
+        port = self.server.server_port
+        if (self.headers.get("Host") or "").lower() not in ("127.0.0.1:%d" % port, "localhost:%d" % port):
+            self.send_error(421, "Open this page on the PC: http://127.0.0.1:%d/" % port)   # also stops DNS-rebinding tricks
+            return
         if path != "/":
             self.send_error(404)
             return
-        addr = lan_address() + ("" if self.server.server_port == 8790 else ":%d" % self.server.server_port)
-        body = SENDER_PAGE.replace("__ADDR__", addr).encode("utf-8")
+        addr = lan_address() + ("" if port == 8790 else ":%d" % port)
+        body = SENDER_PAGE.replace("__ADDR__", addr).replace("__CODE__", CODE).encode("utf-8")
         self.send_response(200)
         self.send_header("Content-Type", "text/html; charset=utf-8")
         self.send_header("Cache-Control", "no-store")
         self.send_header("Content-Length", str(len(body)))
+        self.send_header("Content-Security-Policy", "default-src 'none'; script-src 'sha256-%s'; style-src 'unsafe-inline'; "
+                         "connect-src ws://127.0.0.1:%d ws://localhost:%d; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" % (SCRIPT_HASH, port, port))
+        self.send_header("X-Frame-Options", "DENY")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("Permissions-Policy", "display-capture=(self), camera=(), microphone=(), geolocation=()")
         self.end_headers()
         self.wfile.write(body)
 
-    def websocket(self, role):
-        if role == "send" and self.client_address[0] not in ("127.0.0.1", "::1", "::ffff:127.0.0.1"):
-            self.send_error(403, "Share the sound from the page on this PC")
-            return
+    def refuse(self, why):
+        """Answer the WebSocket, say why, and hang up: the TV can't read an HTTP error, but it can read this."""
+        self.connection.sendall(ws_frame(json.dumps({"err": why}).encode(), 1) + ws_frame(b"", 8))
+
+    def websocket(self, role, code):
+        ip, port = self.client_address[0], self.server.server_port
+        if role == "send":
+            origin = self.headers.get("Origin", "")
+            if ip not in ("127.0.0.1", "::1", "::ffff:127.0.0.1") or origin not in ("http://127.0.0.1:%d" % port, "http://localhost:%d" % port):
+                self.send_error(403, "Share the sound from the page on this PC")   # no other website can feed the TV
+                return
         key = self.headers.get("Sec-WebSocket-Key", "")
         accept = base64.b64encode(hashlib.sha1((key + GUID).encode()).digest()).decode()
         self.send_response(101, "Switching Protocols")
@@ -245,8 +324,18 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.wfile.flush()
         self.connection.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
         self.close_connection = True
-        peer = Peer(self.connection)
+        if role == "tv":
+            if HUB.too_many_fails(ip):
+                return self.refuse("wait")
+            if not secrets.compare_digest(code.encode(), CODE.encode()):
+                HUB.failed(ip)
+                print("  A device at %s gave a wrong code" % ip)
+                return self.refuse("code")
         group = HUB.senders if role == "send" else HUB.tvs
+        if len(group) >= (MAX_SENDERS if role == "send" else MAX_TVS):
+            return self.refuse("full")
+        self.connection.settimeout(None)                 # from here on it's a long-lived stream
+        peer = Peer(self.connection)
         with HUB.lock:
             group.add(peer)
         if role == "tv":
@@ -259,7 +348,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     break
                 if op == 9:                              # ping
                     self.connection.sendall(ws_frame(data, 10))
-                elif op == 2 and role == "send":
+                elif op == 2 and role == "send" and len(data) <= MAX_FRAME:
                     for t in list(HUB.tvs):
                         t.post(data)
         except (EOFError, OSError, ValueError):
@@ -302,8 +391,10 @@ def main():
     print("  1. In the browser page that opened, press \"Share my PC's sound\".")
     print("  2. On the TV, in Pulsewave choose \"My PC over Wi-Fi\" and type:")
     print()
-    print("         " + tv_addr)
+    print("         address  " + tv_addr)
+    print("         code     " + CODE)
     print()
+    print("  The TV remembers both. Only devices on your home network with the code can connect.")
     print("  If Windows asks whether Python may use the network, allow it on private networks.")
     print("  Keep this window open. Press Ctrl+C to stop.")
     print()
