@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-kLVvly97JBZ/IdHuUM83Tu+2SpbklrvQkpUtUZU8CfI='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: data: https://ice1.somafm.com https://ice2.somafm.com https://ice4.somafm.com https://ice6.somafm.com; connect-src https://somafm.com https://lrclib.net https://api.open-meteo.com https://geocoding-api.open-meteo.com https://nominatim.openstreetmap.org ws:; font-src 'self' data:; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-XCJpRlo27fdYq591RC1334hQb8qEM2cRbJ6DpIpgWz8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: data: https://ice1.somafm.com https://ice2.somafm.com https://ice4.somafm.com https://ice6.somafm.com; connect-src https://somafm.com https://lrclib.net https://api.open-meteo.com https://geocoding-api.open-meteo.com https://nominatim.openstreetmap.org ws:; font-src 'self' data:; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -22,6 +22,7 @@
   canvas#c, canvas#bgc { position: fixed; top: 0; right: 0; bottom: 0; left: 0; display: block; }
   canvas#bgc { z-index: 0; }
   canvas#c { z-index: 1; touch-action: none; }
+  canvas#ovc { position: fixed; z-index: 1; pointer-events: none; }   /* the big time, timer and stopwatch, over the visual */
   body.idle, body.idle * { cursor: none !important; }
 
   button, .btn { font: inherit; color: var(--fg); background: rgba(255,255,255,.06); border: 1px solid var(--line);
@@ -651,7 +652,7 @@
 </head>
 <body>
 <canvas id="bgc" aria-hidden="true"></canvas>
-<canvas id="c"></canvas>
+<canvas id="c"></canvas><canvas id="ovc"></canvas>
 
 <div id="legend" class="ovl fade">
   <button class="pin" data-pin="legend" aria-label="Pin the band legend"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.2 2.6l6.2 6.2-1.9 1.1-2.2-.4-3.4 3.4.4 4.4-1.6 1.6-3.6-3.6L4.4 20l-1.1-.1-.1-1.1 4.7-4.7-3.6-3.6 1.6-1.6 4.4.4 3.4-3.4-.4-2.2z"/></svg></button>
@@ -1076,7 +1077,11 @@ var _a;
     W = Math.round(w);
     H = Math.round(h);
     MIN = Math.min(W, H);
-    for (const c of [canvas, bgc]) Object.assign(c.style, { left: x + "px", top: y + "px", right: "auto", bottom: "auto" });
+    for (const c of [canvas, bgc, ovc]) Object.assign(c.style, { left: x + "px", top: y + "px", right: "auto", bottom: "auto" });
+    ovc.width = Math.round(W * DPR);
+    ovc.height = Math.round(H * DPR);
+    ovc.style.width = W + "px";
+    ovc.style.height = H + "px";
     canvas.width = Math.round(W * DPR);
     canvas.height = Math.round(H * DPR);
     canvas.style.width = W + "px";
@@ -6298,9 +6303,9 @@ var _a;
       ctx.restore();
     }
     SUND.next -= dt;
-    if (SUND.next <= 0 && k.night < 0.6) {
-      SUND.next = 2.5 + Math.random() * 4.5;
-      const n = 3 + (Math.random() * 7 | 0), dir = Math.random() < 0.7 ? 1 : -1, y0 = H * (0.22 + Math.random() * 0.22), s = MIN * (6e-3 + Math.random() * 8e-3);
+    if (SUND.next <= 0 && k.night < 0.6 && SUND.birds.length < 2) {
+      SUND.next = 10 + Math.random() * 14;
+      const n = 2 + (Math.random() * 4 | 0), dir = Math.random() < 0.7 ? 1 : -1, y0 = H * (0.22 + Math.random() * 0.22), s = MIN * (6e-3 + Math.random() * 8e-3);
       const flock = [];
       for (let k2 = 0; k2 < n; k2++) flock.push({ dx: -k2 * s * (3.2 + Math.random()), dy: k2 * s * (0.9 + Math.random() * 0.6), ph: Math.random() * TAU, sz: s * (0.75 + Math.random() * 0.5) });
       SUND.birds.push({ x: dir > 0 ? -W * 0.05 : W * 1.05, y: y0, dir, v: W * (0.035 + Math.random() * 0.03), rise: -H * (4e-3 + Math.random() * 0.01), flock });
@@ -6641,13 +6646,14 @@ var _a;
     ctx.lineWidth = 1.1;
     ctx.lineCap = "round";
     for (const arc of ENG.arcs) {
-      const u = arc.k / 10;
-      let off = Math.sin(ENG.t * 0.7 + arc.k * 0.8) * R0 * 25e-4 * (1 + so[1] * 2);
-      for (const f of ENG.rings) off += Math.exp(-((u - f) ** 2) * 45) * R0 * 0.02 * Math.max(0, 1 - f * 0.7);
-      const rr = R0 * (0.5 + arc.k * 0.046) + off;
+      const u = arc.k / 10, b = u < 0.34 ? 0 : u < 0.67 ? 1 : 2, rr = R0 * (0.5 + arc.k * 0.046) + so[b] * R0 * 0.012 + A.beat * R0 * 4e-3 * (1 - u);
       for (const [a0, a1] of arc.segs) {
         ctx.beginPath();
-        ctx.arc(cx, cy + R0 * 0.18, rr, a0, a1);
+        for (let a = a0; a <= a1 + 1e-3; a += 0.035) {
+          const pp = (Math.min(a, a1) - Math.PI) / Math.PI, r2 = rr + specAt(0.05 + pp * 0.9) * R0 * (6e-3 + u * 0.012) * (0.6 + so[b]) + Math.sin(a * 9 + ENG.t * 1.6 + arc.k) * R0 * 2e-3;
+          const x = cx + Math.cos(Math.min(a, a1)) * r2, y = cy + R0 * 0.18 + Math.sin(Math.min(a, a1)) * r2;
+          a === a0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+        }
         ctx.stroke();
       }
     }
@@ -6698,7 +6704,7 @@ var _a;
     ctx.restore();
   }, drawLineart2 = function(dt) {
     const pal = P2(), so = A.soft, sp = clamp(SPD, 0, 2.5);
-    LINE.t += dt * (0.15 + 0.3 * sp);
+    LINE.t += dt * (0.25 + 0.45 * sp);
     const t = LINE.t, bg = pal.bgRgb, lineC = pal.band[1], moonC = pal.band[2];
     const key = W + "x" + H + pal.bg;
     if (LINE.bgKey !== key) {
@@ -6771,18 +6777,18 @@ var _a;
       const edgeL = (f) => f < 0.45 ? [sx + (lk[0] - sx) * f / 0.45, sy + (lk[1] - sy) * f / 0.45] : [lk[0] + (lx - lk[0]) * (f - 0.45) / 0.55, lk[1] + (ly - lk[1]) * (f - 0.45) / 0.55];
       const edgeR = (f) => f < 0.4 ? [sx + (rk[0] - sx) * f / 0.4, sy + (rk[1] - sy) * f / 0.4] : [rk[0] + (rx - rk[0]) * (f - 0.4) / 0.6, rk[1] + (ry - rk[1]) * (f - 0.4) / 0.6];
       const spine = (f) => [sx + (fx - sx) * f + Math.sin(f * Math.PI) * W * 0.012, sy + (fy - sy) * f];
-      const n = 11 + pi % 3 * 2, wob = H * (4e-3 + so[1] * 6e-3);
+      const n = 11 + pi % 3 * 2, wob = H * (6e-3 + so[1] * 0.02 + A.beat * 6e-3), sway = 1 + 0.3 * Math.sin(t * 1.1 + pi) + so[0] * 0.6;
       ctx.save();
       ctx.clip(poly);
       for (const [ea, eb] of [[edgeL, spine], [spine, edgeR]]) {
         for (let k2 = 1; k2 <= n; k2++) {
           const m = k2 / (n + 1);
-          ctx.strokeStyle = rgba(lineC, 0.55 + 0.4 * (0.5 + 0.5 * Math.sin(t * 2 - k2 * 0.5 + pi)) * (0.4 + so[2] * 0.6));
-          ctx.lineWidth = 1;
+          ctx.strokeStyle = rgba(light(lineC, so[2] * 0.25), 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(t * 3 - k2 * 0.6 + pi)) * (0.35 + so[2] * 0.9));
+          ctx.lineWidth = 1 + so[0] * 0.5;
           ctx.beginPath();
           for (let q = 0; q <= 40; q++) {
-            const f = q / 40, a = ea(f), b = eb(f), w = Math.sin(f * Math.PI * 2.2 + k2 * 0.7 + t + pi) * wob * f;
-            const bow = Math.sin(f * Math.PI) * W * 0.022 * (ea === edgeL ? -1 : 1) * (0.5 + m), x = a[0] + (b[0] - a[0]) * m + w + bow, y = a[1] + (b[1] - a[1]) * m + w * 0.5 + Math.abs(bow) * 0.25;
+            const f = q / 40, a = ea(f), b = eb(f), w = Math.sin(f * Math.PI * 2.2 + k2 * 0.7 + t * 2.2 + pi) * wob * f;
+            const bow = Math.sin(f * Math.PI) * W * 0.022 * (ea === edgeL ? -1 : 1) * (0.5 + m) * sway, x = a[0] + (b[0] - a[0]) * m + w + bow, y = a[1] + (b[1] - a[1]) * m + w * 0.5 + Math.abs(bow) * 0.25;
             q ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
           }
           ctx.stroke();
@@ -7577,7 +7583,7 @@ var _a;
       LUMG.clearRect(0, 0, 12, 6);
       const sx = Math.max(0, b.x), sy = Math.max(0, b.y), sw = Math.min(W - sx, b.w), sh = Math.min(H - sy, b.h);
       if (sw < 4 || sh < 4) return null;
-      LUMG.drawImage(bgc, (sx + (R.cvX || 0)) * (bgc.width / innerWidth), (sy + (R.cvY || 0)) * (bgc.height / innerHeight), sw * (bgc.width / innerWidth), sh * (bgc.height / innerHeight), 0, 0, 12, 6);
+      LUMG.drawImage(bgc, sx * (bgc.width / W), sy * (bgc.height / H), sw * (bgc.width / W), sh * (bgc.height / H), 0, 0, 12, 6);
       LUMG.drawImage(canvas, sx * DPR, sy * DPR, sw * DPR, sh * DPR, 0, 0, 12, 6);
       const d = LUMG.getImageData(0, 0, 12, 6).data;
       let t = 0;
@@ -7587,6 +7593,9 @@ var _a;
       return null;
     }
   }, drawBigTimer2 = function(dt) {
+    octx.setTransform(1, 0, 0, 1, 0, 0);
+    octx.clearRect(0, 0, ovc.width, ovc.height);
+    octx.setTransform(DPR, 0, 0, DPR, 0, 0);
     const live = ST.tmRun || ST.tmLeft > 0 && ST.tmLeft < S.study.timerMin * 60 - 0.5;
     if (S.bigTimer && !live && !timerJustDone()) S.bigTimer = false;
     if (S.bigSw && !(ST.swRun || swSecs() > 0)) S.bigSw = false;
@@ -7622,12 +7631,8 @@ var _a;
       else ty = cursor + big * 0.1 + size0 * 0.75;
       if (!pos) cursor = ty + size0 * 0.62;
       first = false;
-      if (b.box && style !== "behind" && style !== "mp" && frameNo % 10 === 0) {
-        const l = areaLum2(b.box);
-        if (l != null) R.bigInk[key] = l > 0.6 ? "dark" : l < 0.45 ? "light" : R.bigInk[key] || (style === "dark" ? "dark" : "light");
-      }
       const tx = pos ? pos.x * W : W / 2, f = b.from || [W / 2, 30, 22];
-      const ink = style === "behind" || style === "mp" ? style : (R.bigInk[key] || (style === "dark" ? "dark" : "light")) === "dark" ? "dark" : "front";
+      const ink = style === "behind" || style === "mp" ? style : "front";
       b.box = bigItem2(key, e, f[0] + (tx - f[0]) * e, f[1] + (ty - f[1]) * e, f[2] + (size0 - f[2]) * e, ink);
     }
     for (const key in BIG) {
@@ -7663,58 +7668,57 @@ var _a;
     ctx.font = mp ? `400 ${size}px ${MPF}` : `200 ${size}px ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`;
     const tw = ctx.measureText(txt).width;
     if (mp) {
+      ctx.restore();
+      return mpReadout2(octx, key, txt, label, bar, cx, cy, size, e, tw, MPF);
+    }
+    return frontInk2(key, txt, label, bar, cx, cy, size, e, tw, pal, style, self);
+  }, mpReadout2 = function(ctx2, key, txt, label, bar, cx, cy, size, e, tw, MPF) {
+    ctx2.save();
+    ctx2.textAlign = "center";
+    ctx2.textBaseline = "middle";
+    ctx2.font = `400 ${size}px ${MPF}`;
+    {
       const pw = Math.max(tw, size * 2.3) + size * 0.5, ph = size * 1.62, px = cx - pw / 2, py = cy - size * 0.86;
-      ctx.globalAlpha = e;
-      const pg = ctx.createLinearGradient(0, py, 0, py + ph);
+      ctx2.globalAlpha = e;
+      const pg = ctx2.createLinearGradient(0, py, 0, py + ph);
       pg.addColorStop(0, "rgba(26,40,70,.82)");
       pg.addColorStop(0.5, "rgba(6,14,32,.86)");
       pg.addColorStop(1, "rgba(10,22,48,.86)");
-      ctx.fillStyle = pg;
-      ctx.beginPath();
-      ctx.roundRect ? ctx.roundRect(px, py, pw, ph, 8) : ctx.rect(px, py, pw, ph);
-      ctx.fill();
-      ctx.strokeStyle = "rgba(120,170,255,.45)";
-      ctx.lineWidth = 1;
-      ctx.stroke();
-      ctx.fillStyle = "rgba(255,255,255,.08)";
-      ctx.fillRect(px + 2, py + 2, pw - 4, ph * 0.42);
-      ctx.shadowColor = "rgba(80,160,255,.75)";
-      ctx.shadowBlur = size * 0.12;
-      ctx.fillStyle = "#dcefff";
-      ctx.fillText(txt, cx, cy);
-      ctx.shadowBlur = 0;
-      ctx.font = `700 ${Math.max(11, size * 0.12)}px ${MPF}`;
-      ctx.fillStyle = "rgba(170,205,255,.85)";
-      ctx.fillText(key === "clock" ? label : label, cx, cy - size * 0.62);
+      ctx2.fillStyle = pg;
+      ctx2.beginPath();
+      ctx2.roundRect ? ctx2.roundRect(px, py, pw, ph, 8) : ctx2.rect(px, py, pw, ph);
+      ctx2.fill();
+      ctx2.strokeStyle = "rgba(120,170,255,.45)";
+      ctx2.lineWidth = 1;
+      ctx2.stroke();
+      ctx2.fillStyle = "rgba(255,255,255,.08)";
+      ctx2.fillRect(px + 2, py + 2, pw - 4, ph * 0.42);
+      ctx2.shadowColor = "rgba(80,160,255,.75)";
+      ctx2.shadowBlur = size * 0.12;
+      ctx2.fillStyle = "#dcefff";
+      ctx2.fillText(txt, cx, cy);
+      ctx2.shadowBlur = 0;
+      ctx2.font = `700 ${Math.max(11, size * 0.12)}px ${MPF}`;
+      ctx2.fillStyle = "rgba(170,205,255,.85)";
+      ctx2.fillText(key === "clock" ? label : label, cx, cy - size * 0.62);
       if (bar != null) {
-        const bw = size * 2.3, by = cy + size * 0.6, bg2 = ctx.createLinearGradient(0, by, 0, by + 4);
-        ctx.fillStyle = "rgba(0,0,0,.6)";
-        ctx.fillRect(cx - bw / 2, by, bw, 4);
+        const bw = size * 2.3, by = cy + size * 0.6, bg2 = ctx2.createLinearGradient(0, by, 0, by + 4);
+        ctx2.fillStyle = "rgba(0,0,0,.6)";
+        ctx2.fillRect(cx - bw / 2, by, bw, 4);
         bg2.addColorStop(0, "#9fd4ff");
         bg2.addColorStop(1, "#2f7bff");
-        ctx.fillStyle = bg2;
-        ctx.fillRect(cx - bw / 2, by, bw * bar, 4);
+        ctx2.fillStyle = bg2;
+        ctx2.fillRect(cx - bw / 2, by, bw * bar, 4);
       }
-      ctx.restore();
+      ctx2.restore();
       return { x: px, y: py, w: pw, h: ph };
     }
-    if (dark) {
-      ctx.globalCompositeOperation = "source-over";
-      ctx.globalAlpha = e * 0.85;
-      ctx.shadowColor = "rgba(255,255,255,.35)";
-      ctx.shadowBlur = size * 0.08;
-      ctx.fillStyle = "rgba(14,10,30,.9)";
-      ctx.fillText(txt, cx, cy);
-      ctx.shadowBlur = 0;
-    } else if (style === "front") {
-      ctx.globalCompositeOperation = "source-over";
-      ctx.globalAlpha = e * 0.82;
-      ctx.shadowColor = "rgba(0,0,0,.45)";
-      ctx.shadowBlur = size * 0.12;
-      ctx.fillStyle = "rgba(255,255,255,.95)";
-      ctx.fillText(txt, cx, cy);
-      ctx.shadowBlur = 0;
-    } else {
+  }, frontInk2 = function(key, txt, label, bar, cx, cy, size, e, tw, pal, style, self) {
+    if (style === "behind") {
+      ctx.save();
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.font = `200 ${size}px ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`;
       ctx.globalAlpha = e * 0.78;
       ctx.globalCompositeOperation = self ? "soft-light" : "destination-over";
       ctx.shadowColor = rgba(pal.band[1], 0.7);
@@ -7725,37 +7729,106 @@ var _a;
       ctx.shadowBlur = 0;
       ctx.fillStyle = "rgba(255,255,255,.16)";
       ctx.fillText(txt, cx, cy);
+      ctx.globalCompositeOperation = "source-over";
+      bigExtras2(ctx, key, label, bar, cx, cy, size, e, false, pal);
+      ctx.restore();
+      const w2 = Math.max(tw, size * 2.3) + size * 0.3;
+      return { x: cx - w2 / 2, y: cy - size * 0.82, w: w2, h: size * 1.55 };
     }
-    ctx.globalCompositeOperation = "source-over";
-    ctx.shadowBlur = 0;
-    const lc = dark ? "rgba(14,10,30," : "rgba(255,255,255,";
-    if (key === "clock") {
-      ctx.globalAlpha = e * 0.75;
-      ctx.font = `500 ${Math.max(12, size * 0.13)}px ${SANS}`;
-      ctx.fillStyle = lc + ".8)";
-      if (!dark) {
-        ctx.shadowColor = "rgba(0,0,0,.4)";
-        ctx.shadowBlur = 8;
+    const w = Math.max(tw, size * 2.3) + size * 0.3, box = { x: cx - w / 2, y: cy - size * 0.95, w, h: size * 1.75 };
+    const mask = inkMask2(key, box);
+    bigPaint2(octx, key, txt, label, bar, cx, cy, size, e, false, pal);
+    if (mask) {
+      const tc = INKT.c, tw2 = Math.max(1, Math.ceil(box.w * DPR)), th2 = Math.max(1, Math.ceil(box.h * DPR));
+      if (tc.width !== tw2 || tc.height !== th2) {
+        tc.width = tw2;
+        tc.height = th2;
       }
-      ctx.fillText(label, cx, cy - size * 0.6);
+      const tg = INKT.g;
+      tg.setTransform(1, 0, 0, 1, 0, 0);
+      tg.clearRect(0, 0, tw2, th2);
+      tg.setTransform(DPR, 0, 0, DPR, -box.x * DPR, -box.y * DPR);
+      bigPaint2(tg, key, txt, label, bar, cx, cy, size, e, true, pal);
+      tg.setTransform(1, 0, 0, 1, 0, 0);
+      tg.globalCompositeOperation = "destination-in";
+      tg.imageSmoothingEnabled = true;
+      tg.drawImage(mask, 0, 0, tw2, th2);
+      tg.globalCompositeOperation = "source-over";
+      octx.save();
+      octx.globalCompositeOperation = "source-over";
+      octx.drawImage(tc, box.x, box.y, box.w, box.h);
+      octx.restore();
+    }
+    return { x: cx - w / 2, y: cy - size * 0.82, w, h: size * 1.55 };
+  }, inkMask2 = function(key, box) {
+    const m = INKM[key] || (INKM[key] = { c: document.createElement("canvas"), at: -99, any: false });
+    if (frameNo - m.at >= 6 || m.key !== Math.round(box.x) + "," + Math.round(box.y)) {
+      m.at = frameNo;
+      m.key = Math.round(box.x) + "," + Math.round(box.y);
+      const sw = 96, sh = Math.max(8, Math.round(96 * box.h / Math.max(1, box.w)));
+      m.c.width = sw;
+      m.c.height = sh;
+      const g = m.c.getContext("2d", { willReadFrequently: true });
+      try {
+        const kb = bgc.width / W;
+        if (curMode().bg !== "self") g.drawImage(bgc, box.x * kb, box.y * kb, box.w * kb, box.h * kb, 0, 0, sw, sh);
+        g.drawImage(canvas, box.x * DPR, box.y * DPR, box.w * DPR, box.h * DPR, 0, 0, sw, sh);
+        const d = g.getImageData(0, 0, sw, sh), a = d.data;
+        let any = false;
+        for (let i = 0; i < a.length; i += 4) {
+          const l = (0.2126 * a[i] + 0.7152 * a[i + 1] + 0.0722 * a[i + 2]) / 255, k = clamp((l - 0.47) / 0.15, 0, 1);
+          a[i] = a[i + 1] = a[i + 2] = 0;
+          a[i + 3] = Math.round(k * 255);
+          if (k > 0.02) any = true;
+        }
+        g.putImageData(d, 0, 0);
+        m.any = any;
+      } catch (e) {
+        m.any = false;
+      }
+    }
+    return m.any ? m.c : null;
+  }, bigPaint2 = function(c, key, txt, label, bar, cx, cy, size, e, dark, pal) {
+    c.save();
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    c.globalCompositeOperation = "source-over";
+    c.font = `200 ${size}px ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`;
+    c.globalAlpha = e * (dark ? 0.92 : 0.84);
+    c.shadowColor = dark ? "rgba(255,255,255,.3)" : "rgba(0,0,0,.45)";
+    c.shadowBlur = size * (dark ? 0.06 : 0.12);
+    c.fillStyle = dark ? "rgba(14,10,30,.95)" : "rgba(255,255,255,.96)";
+    c.fillText(txt, cx, cy);
+    c.shadowBlur = 0;
+    bigExtras2(c, key, label, bar, cx, cy, size, e, dark, pal);
+    c.restore();
+  }, bigExtras2 = function(c, key, label, bar, cx, cy, size, e, dark, pal) {
+    const lc = dark ? "rgba(14,10,30," : "rgba(255,255,255,";
+    c.shadowBlur = 0;
+    if (key === "clock") {
+      c.globalAlpha = e * 0.8;
+      c.font = `500 ${Math.max(12, size * 0.13)}px ${SANS}`;
+      c.fillStyle = lc + ".85)";
+      if (!dark) {
+        c.shadowColor = "rgba(0,0,0,.4)";
+        c.shadowBlur = 8;
+      }
+      c.fillText(label, cx, cy - size * 0.6);
+      c.shadowBlur = 0;
     } else {
-      ctx.globalAlpha = e;
-      ctx.font = `600 ${Math.max(11, size * 0.11)}px ${SANS}`;
-      ctx.fillStyle = lc + ".55)";
-      ctx.fillText(label, cx, cy - size * 0.62);
+      c.globalAlpha = e;
+      c.font = `600 ${Math.max(11, size * 0.11)}px ${SANS}`;
+      c.fillStyle = lc + (dark ? ".7)" : ".6)");
+      c.fillText(label, cx, cy - size * 0.62);
     }
     if (bar != null) {
       const bw = size * 2.3, by = cy + size * 0.6;
-      ctx.shadowBlur = 0;
-      ctx.globalAlpha = e;
-      ctx.fillStyle = lc + ".12)";
-      ctx.fillRect(cx - bw / 2, by, bw, 2);
-      ctx.fillStyle = dark ? "rgba(14,10,30,.6)" : rgba(light(pal.band[1], 0.3), 0.9);
-      ctx.fillRect(cx - bw / 2, by, bw * bar, 2);
+      c.globalAlpha = e;
+      c.fillStyle = lc + ".14)";
+      c.fillRect(cx - bw / 2, by, bw, 2);
+      c.fillStyle = dark ? "rgba(14,10,30,.7)" : rgba(light(pal.band[1], 0.3), 0.9);
+      c.fillRect(cx - bw / 2, by, bw * bar, 2);
     }
-    ctx.restore();
-    const w = Math.max(tw, size * 2.3) + size * 0.3;
-    return { x: cx - w / 2, y: cy - size * 0.82, w, h: size * 1.55 };
   }, tickTimers2 = function() {
     if (ST.tmRun) {
       ST.tmLeft = (ST.tmEnd - performance.now()) / 1e3;
@@ -9083,7 +9156,7 @@ var _a;
       $("#tipOff").hidden = false;
     }, 3e4);
   };
-  var bandMix = bandMix2, makePal = makePal2, prepPalette = prepPalette2, blendPal = blendPal2, save = save2, getCustomPal = getCustomPal2, ownPal = ownPal2, ownColours = ownColours2, autoColourPal = autoColourPal2, targetPal = targetPal2, P = P2, resize = resize2, ensureCtx = ensureCtx2, teardown = teardown2, setAudioSession = setAudioSession2, startFile = startFile2, demoCover = demoCover2, startDemo = startDemo2, sampleArr = sampleArr2, bandRaw = bandRaw2, analyse = analyse2, bpmShown = bpmShown2, estimateTempo = estimateTempo2, fireHit = fireHit2, onBeat = onBeat2, pluck = pluck2, stepField = stepField2, stepC3 = stepC32, resetView = resetView2, pfxCanvas = pfxCanvas2, pfxMove = pfxMove2, cursorTrail = cursorTrail2, visualClick = visualClick2, ptrMove = ptrMove2, ripple = ripple2, drawCursorFx = drawCursorFx2, cursorLean = cursorLean2, burst = burst2, drawParticles = drawParticles2, smoothPath = smoothPath2, glowStroke = glowStroke2, background = background2, loadBgImage = loadBgImage2, drawBg = drawBg2, skyStars = skyStars2, skyLayer = skyLayer2, nightSky = nightSky2, layerDisp = layerDisp2, drawWaves = drawWaves2, drawOrbit = drawOrbit2, drawSilk = drawSilk2, drawPulse = drawPulse2, drawMirror = drawMirror2, fillRR = fillRR2, drawBars = drawBars2, coverDisc = coverDisc2, songCaption = songCaption2, drawHalo = drawHalo2, buildSphere = buildSphere2, drawSphere = drawSphere2, drawRidges = drawRidges2, makeGrain = makeGrain2, drawDaydream = drawDaydream2, disc = disc2, rrect = rrect2, vignette = vignette2, filmGrain = filmGrain2, skyGrad = skyGrad2, drawStars = drawStars2, newHit = newHit2, drawVinyl = drawVinyl2, handText = handText2, drawCassette = drawCassette2, bokeh = bokeh2, drawRain = drawRain2, drawFireflies = drawFireflies2, initMur = initMur2, stepMur = stepMur2, drawMurmur = drawMurmur2, marbDrop = marbDrop2, pointInPoly = pointInPoly2, marbTidy = marbTidy2, drawMarble = drawMarble2, flower = flower2, drawBloom = drawBloom2, drawLava = drawLava2, fireCol = fireCol2, drawCampfire = drawCampfire2, posterLayout = posterLayout2, halftone = halftone2, drawPoster = drawPoster2, drawAurora = drawAurora2, msPt = msPt2, drawContours = drawContours2, drawFlyover = drawFlyover2, monStep = monStep2, monScreen = monScreen2, monTrace = monTrace2, monReadouts = monReadouts2, drawMonitor = drawMonitor2, drawMonitorOne = drawMonitorOne2, noteLevels = noteLevels2, synthPanel = synthPanel2, drawSynth = drawSynth2, drawPiano = drawPiano2, skyNow = skyNow2, tickSky = tickSky2, skyState = skyState2, drawMoon = drawMoon2, drawMeteors = drawMeteors2, drawTide = drawTide2, drawBreathe = drawBreathe2, drawPlasma = drawPlasma2, drawSpectrum = drawSpectrum2, drawVortex = drawVortex2, eqParts = eqParts2, eqDot = eqDot2, eqAxes = eqAxes2, drawEquations = drawEquations2, drawScope = drawScope2, drawFlames = drawFlames2, drawSwirl = drawSwirl2, drawKaleido = drawKaleido2, drawStarburst = drawStarburst2, drawPianoLights = drawPianoLights2, lpLayout = lpLayout2, drawLyricPoster = drawLyricPoster2, pine = pine2, ridged = ridged2, fbm = fbm3, spruce = spruce2, rng = rng2, facetPeak = facetPeak2, northTerrain = northTerrain2, drawNorth = drawNorth2, vnoise2 = vnoise22, fbm2 = fbm22, natureBird = natureBird2, drawBlueHour = drawBlueHour2, sundownTree = sundownTree2, drawSundown = drawSundown2, drawDusk = drawDusk2, engraveStatic = engraveStatic2, drawEngrave = drawEngrave2, drawLineart = drawLineart2, drawTerrain = drawTerrain2, wxIconBody = wxIconBody2, rgb2hsl = rgb2hsl2, hsl2rgb = hsl2rgb2, paletteFromImage = paletteFromImage2, id3Text = id3Text2, tagsId3 = tagsId32, tagsFlac = tagsFlac2, tagsMp4 = tagsMp42, setNowPlaying = setNowPlaying2, mediaSession = mediaSession2, applyOverlays = applyOverlays2, filePlayer = filePlayer2, updatePlayerUI = updatePlayerUI2, setVolume = setVolume2, toggleMute = toggleMute2, toggleLyrics = toggleLyrics2, setLyStyle = setLyStyle2, lyricsMode = lyricsMode2, lyricNow = lyricNow2, artText = artText2, tickLyricMotion = tickLyricMotion2, drawSmartLyrics = drawSmartLyrics2, liftLyrics = liftLyrics2, applyLyBox = applyLyBox2, startLyDrag = startLyDrag2, parseLrc = parseLrc2, tickLyrics = tickLyrics2, spStatus = spStatus2, spFail = spFail2, spWhereProblem = spWhereProblem2, spExplain = spExplain2, goFocus = goFocus2, spStart = spStart2, useSpotifyPlayer = useSpotifyPlayer2, spDisconnect = spDisconnect2, openSpotify = openSpotify2, renderSpotify = renderSpotify2, wxCond = wxCond2, wxPhase = wxPhase2, wxApply = wxApply2, renderWeather = renderWeather2, toggleWeather = toggleWeather2, restartTimer = restartTimer2, endTimers = endTimers2, clockText = clockText2, areaLum = areaLum2, drawBigTimer = drawBigTimer2, bigItem = bigItem2, tickTimers = tickTimers2, tickStudy = tickStudy2, timerDone = timerDone2, chime = chime2, setTimerMin = setTimerMin2, toggleStudy = toggleStudy2, hideStudyCards = hideStudyCards2, autoNewSong = autoNewSong2, autoStep = autoStep2, autoFeatures = autoFeatures2, autoClassify = autoClassify2, scoreVisual = scoreVisual2, autoDecide = autoDecide2, autoOnDrop = autoOnDrop2, autoLabel = autoLabel2, syncAutoUI = syncAutoUI2, drawFault = drawFault2, frame = frame2, setMsg = setMsg2, setSrcLabel = setSrcLabel2, showHud = showHud2, hideHud = hideHud2, snapDrag = snapDrag2, endSnap = endSnap2, idleByTap = idleByTap2, goIdle = goIdle2, wake = wake2, openSource = openSource2, closeSource = closeSource2, backToSplash = backToSplash2, rowArrows = rowArrows2, renderChips = renderChips2, toggleFav = toggleFav2, centreChip = centreChip2, takeControl = takeControl2, toast = toast2, toggleAdapt = toggleAdapt2, resetAll = resetAll2, setGenre = setGenre2, setMode = setMode2, stepMode = stepMode2, setPalette = setPalette2, setSens = setSens2, setSpeed = setSpeed2, toggleKey = toggleKey2, applyColors = applyColors2, applyUI = applyUI2, renderRec = renderRec2, playLink = playLink2, parseVideoTitle = parseVideoTitle2, ytHandshake = ytHandshake2, miniCmd = miniCmd2, miniPlay = miniPlay2, miniClose = miniClose2, renderMp = renderMp2, renderStations = renderStations2, startRadio = startRadio2, playStation = playStation2, startLink = startLink2, tvPanel = tvPanel2, tvStarted = tvStarted2, tvKeepAwake = tvKeepAwake2, tvScroller = tvScroller2, tvCandidates = tvCandidates2, tvFocus = tvFocus2, tvMove = tvMove2, tvFocusFirst = tvFocusFirst2, tvBack = tvBack2, showPop = showPop2, closePops = closePops2, togglePanel = togglePanel2, toggleShow = toggleShow2, cycleColours = cycleColours2, fullscreen = fullscreen2, togglePlay = togglePlay2, setBg = setBg2, cycleBg = cycleBg2, npOpen = npOpen2, npClose = npClose2, placeNp = placeNp2, resetLyBox = resetLyBox2, overDisc = overDisc2, toggleSpin = toggleSpin2, discHint = discHint2, brandBeat = brandBeat2, placeStrip = placeStrip2, stripRect = stripRect2, toggleBig = toggleBig2, minimiseBig = minimiseBig2, lyricsHit = lyricsHit2, showTip = showTip2, closeTip = closeTip2, headphoneHint = headphoneHint2;
+  var bandMix = bandMix2, makePal = makePal2, prepPalette = prepPalette2, blendPal = blendPal2, save = save2, getCustomPal = getCustomPal2, ownPal = ownPal2, ownColours = ownColours2, autoColourPal = autoColourPal2, targetPal = targetPal2, P = P2, resize = resize2, ensureCtx = ensureCtx2, teardown = teardown2, setAudioSession = setAudioSession2, startFile = startFile2, demoCover = demoCover2, startDemo = startDemo2, sampleArr = sampleArr2, bandRaw = bandRaw2, analyse = analyse2, bpmShown = bpmShown2, estimateTempo = estimateTempo2, fireHit = fireHit2, onBeat = onBeat2, pluck = pluck2, stepField = stepField2, stepC3 = stepC32, resetView = resetView2, pfxCanvas = pfxCanvas2, pfxMove = pfxMove2, cursorTrail = cursorTrail2, visualClick = visualClick2, ptrMove = ptrMove2, ripple = ripple2, drawCursorFx = drawCursorFx2, cursorLean = cursorLean2, burst = burst2, drawParticles = drawParticles2, smoothPath = smoothPath2, glowStroke = glowStroke2, background = background2, loadBgImage = loadBgImage2, drawBg = drawBg2, skyStars = skyStars2, skyLayer = skyLayer2, nightSky = nightSky2, layerDisp = layerDisp2, drawWaves = drawWaves2, drawOrbit = drawOrbit2, drawSilk = drawSilk2, drawPulse = drawPulse2, drawMirror = drawMirror2, fillRR = fillRR2, drawBars = drawBars2, coverDisc = coverDisc2, songCaption = songCaption2, drawHalo = drawHalo2, buildSphere = buildSphere2, drawSphere = drawSphere2, drawRidges = drawRidges2, makeGrain = makeGrain2, drawDaydream = drawDaydream2, disc = disc2, rrect = rrect2, vignette = vignette2, filmGrain = filmGrain2, skyGrad = skyGrad2, drawStars = drawStars2, newHit = newHit2, drawVinyl = drawVinyl2, handText = handText2, drawCassette = drawCassette2, bokeh = bokeh2, drawRain = drawRain2, drawFireflies = drawFireflies2, initMur = initMur2, stepMur = stepMur2, drawMurmur = drawMurmur2, marbDrop = marbDrop2, pointInPoly = pointInPoly2, marbTidy = marbTidy2, drawMarble = drawMarble2, flower = flower2, drawBloom = drawBloom2, drawLava = drawLava2, fireCol = fireCol2, drawCampfire = drawCampfire2, posterLayout = posterLayout2, halftone = halftone2, drawPoster = drawPoster2, drawAurora = drawAurora2, msPt = msPt2, drawContours = drawContours2, drawFlyover = drawFlyover2, monStep = monStep2, monScreen = monScreen2, monTrace = monTrace2, monReadouts = monReadouts2, drawMonitor = drawMonitor2, drawMonitorOne = drawMonitorOne2, noteLevels = noteLevels2, synthPanel = synthPanel2, drawSynth = drawSynth2, drawPiano = drawPiano2, skyNow = skyNow2, tickSky = tickSky2, skyState = skyState2, drawMoon = drawMoon2, drawMeteors = drawMeteors2, drawTide = drawTide2, drawBreathe = drawBreathe2, drawPlasma = drawPlasma2, drawSpectrum = drawSpectrum2, drawVortex = drawVortex2, eqParts = eqParts2, eqDot = eqDot2, eqAxes = eqAxes2, drawEquations = drawEquations2, drawScope = drawScope2, drawFlames = drawFlames2, drawSwirl = drawSwirl2, drawKaleido = drawKaleido2, drawStarburst = drawStarburst2, drawPianoLights = drawPianoLights2, lpLayout = lpLayout2, drawLyricPoster = drawLyricPoster2, pine = pine2, ridged = ridged2, fbm = fbm3, spruce = spruce2, rng = rng2, facetPeak = facetPeak2, northTerrain = northTerrain2, drawNorth = drawNorth2, vnoise2 = vnoise22, fbm2 = fbm22, natureBird = natureBird2, drawBlueHour = drawBlueHour2, sundownTree = sundownTree2, drawSundown = drawSundown2, drawDusk = drawDusk2, engraveStatic = engraveStatic2, drawEngrave = drawEngrave2, drawLineart = drawLineart2, drawTerrain = drawTerrain2, wxIconBody = wxIconBody2, rgb2hsl = rgb2hsl2, hsl2rgb = hsl2rgb2, paletteFromImage = paletteFromImage2, id3Text = id3Text2, tagsId3 = tagsId32, tagsFlac = tagsFlac2, tagsMp4 = tagsMp42, setNowPlaying = setNowPlaying2, mediaSession = mediaSession2, applyOverlays = applyOverlays2, filePlayer = filePlayer2, updatePlayerUI = updatePlayerUI2, setVolume = setVolume2, toggleMute = toggleMute2, toggleLyrics = toggleLyrics2, setLyStyle = setLyStyle2, lyricsMode = lyricsMode2, lyricNow = lyricNow2, artText = artText2, tickLyricMotion = tickLyricMotion2, drawSmartLyrics = drawSmartLyrics2, liftLyrics = liftLyrics2, applyLyBox = applyLyBox2, startLyDrag = startLyDrag2, parseLrc = parseLrc2, tickLyrics = tickLyrics2, spStatus = spStatus2, spFail = spFail2, spWhereProblem = spWhereProblem2, spExplain = spExplain2, goFocus = goFocus2, spStart = spStart2, useSpotifyPlayer = useSpotifyPlayer2, spDisconnect = spDisconnect2, openSpotify = openSpotify2, renderSpotify = renderSpotify2, wxCond = wxCond2, wxPhase = wxPhase2, wxApply = wxApply2, renderWeather = renderWeather2, toggleWeather = toggleWeather2, restartTimer = restartTimer2, endTimers = endTimers2, clockText = clockText2, areaLum = areaLum2, drawBigTimer = drawBigTimer2, bigItem = bigItem2, mpReadout = mpReadout2, frontInk = frontInk2, inkMask = inkMask2, bigPaint = bigPaint2, bigExtras = bigExtras2, tickTimers = tickTimers2, tickStudy = tickStudy2, timerDone = timerDone2, chime = chime2, setTimerMin = setTimerMin2, toggleStudy = toggleStudy2, hideStudyCards = hideStudyCards2, autoNewSong = autoNewSong2, autoStep = autoStep2, autoFeatures = autoFeatures2, autoClassify = autoClassify2, scoreVisual = scoreVisual2, autoDecide = autoDecide2, autoOnDrop = autoOnDrop2, autoLabel = autoLabel2, syncAutoUI = syncAutoUI2, drawFault = drawFault2, frame = frame2, setMsg = setMsg2, setSrcLabel = setSrcLabel2, showHud = showHud2, hideHud = hideHud2, snapDrag = snapDrag2, endSnap = endSnap2, idleByTap = idleByTap2, goIdle = goIdle2, wake = wake2, openSource = openSource2, closeSource = closeSource2, backToSplash = backToSplash2, rowArrows = rowArrows2, renderChips = renderChips2, toggleFav = toggleFav2, centreChip = centreChip2, takeControl = takeControl2, toast = toast2, toggleAdapt = toggleAdapt2, resetAll = resetAll2, setGenre = setGenre2, setMode = setMode2, stepMode = stepMode2, setPalette = setPalette2, setSens = setSens2, setSpeed = setSpeed2, toggleKey = toggleKey2, applyColors = applyColors2, applyUI = applyUI2, renderRec = renderRec2, playLink = playLink2, parseVideoTitle = parseVideoTitle2, ytHandshake = ytHandshake2, miniCmd = miniCmd2, miniPlay = miniPlay2, miniClose = miniClose2, renderMp = renderMp2, renderStations = renderStations2, startRadio = startRadio2, playStation = playStation2, startLink = startLink2, tvPanel = tvPanel2, tvStarted = tvStarted2, tvKeepAwake = tvKeepAwake2, tvScroller = tvScroller2, tvCandidates = tvCandidates2, tvFocus = tvFocus2, tvMove = tvMove2, tvFocusFirst = tvFocusFirst2, tvBack = tvBack2, showPop = showPop2, closePops = closePops2, togglePanel = togglePanel2, toggleShow = toggleShow2, cycleColours = cycleColours2, fullscreen = fullscreen2, togglePlay = togglePlay2, setBg = setBg2, cycleBg = cycleBg2, npOpen = npOpen2, npClose = npClose2, placeNp = placeNp2, resetLyBox = resetLyBox2, overDisc = overDisc2, toggleSpin = toggleSpin2, discHint = discHint2, brandBeat = brandBeat2, placeStrip = placeStrip2, stripRect = stripRect2, toggleBig = toggleBig2, minimiseBig = minimiseBig2, lyricsHit = lyricsHit2, showTip = showTip2, closeTip = closeTip2, headphoneHint = headphoneHint2;
   const $ = (s) => document.querySelector(s);
   const $$ = (s) => [...document.querySelectorAll(s)];
   const IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1;
@@ -9100,6 +9173,7 @@ var _a;
   const canvas = $("#c");
   const ctx = canvas.getContext("2d");
   const bgc = $("#bgc"), bctx = bgc.getContext("2d", { alpha: false });
+  const ovc = $("#ovc"), octx = ovc.getContext("2d");
   const BG = { key: "", t: 0, style: "" };
   let W = 0, H = 0, MIN = 0, DPR = 1;
   const TAU = Math.PI * 2;
@@ -9660,7 +9734,7 @@ var _a;
   };
   const h2 = (ix, iy, s) => hash(ix * 12.9898 + iy * 78.233 + s * 37.719);
   const BLUE = { t: 0 };
-  const SUND = { t: 0, birds: [], next: 1, strokes: null, tree: null, treeKey: "" };
+  const SUND = { t: 0, birds: [], next: 4, strokes: null, tree: null, treeKey: "" };
   const ENG = { key: "", cv: null, t: 0, rings: [], kick: -1 };
   const LINE = { t: 0, bgKey: "", bg: null };
   const LINE_PEAKS = [
@@ -10285,6 +10359,9 @@ var _a;
   LUMC.width = 12;
   LUMC.height = 6;
   const LUMG = LUMC.getContext("2d", { willReadFrequently: true });
+  const INKT = { c: document.createElement("canvas") };
+  INKT.g = INKT.c.getContext("2d");
+  const INKM = {};
   const fmtClock = (sec, tenths) => {
     sec = Math.max(0, sec);
     const h = Math.floor(sec / 3600), m = Math.floor(sec / 60) % 60, s = Math.floor(sec % 60);

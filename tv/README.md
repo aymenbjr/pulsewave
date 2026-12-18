@@ -21,7 +21,7 @@ It's free and takes about 15 minutes the first time. You need the TV and a PC on
 3. Open **Developer Mode** again and switch **Key Server** on. Leave it open: it shows the TV's **IP address** and a **passphrase** (6 letters and numbers).
 4. **On the PC,** install **webOS Dev Manager** (free): download the installer from [its releases page](https://github.com/webosbrew/dev-manager-desktop/releases) (on Windows, the `.msi` or `.exe` file).
 5. In webOS Dev Manager, **add your TV**: type the TV's IP address and the passphrase from step 3.
-6. Open the **Apps** tab, click **Install**, and pick `tv/dist/com.pulsewave.tv_1.3.0_all.ipk` from this repository. On GitHub, open that file and click the download button.
+6. Open the **Apps** tab, click **Install**, and pick `tv/dist/com.pulsewave.tv_1.4.0_all.ipk` from this repository. On GitHub, open that file and click the download button.
 7. On the TV, **Pulsewave** is now in your apps list (press the Home button and scroll to the end). You can move it forward in the list.
 
 **Developer Mode has a time limit.** The Developer Mode app shows the time left: press **Extend** there now and then. Newer versions start at about 1,000 hours; some older guides mention 50. If it runs out, the TV removes the app, and you install it again from step 6.
@@ -31,7 +31,7 @@ With the webOS command-line tools instead (`npm install -g @webos-tools/cli`):
 ```
 ares-setup-device                      # add the TV: its IP address, port 9922, user prisoner
 ares-novacom --device tv --getkey      # type the passphrase the Developer Mode app shows
-ares-install --device tv tv/dist/com.pulsewave.tv_1.3.0_all.ipk
+ares-install --device tv tv/dist/com.pulsewave.tv_1.4.0_all.ipk
 ```
 
 ## Your PC over Wi-Fi

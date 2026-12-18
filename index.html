@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-AggBFxnGLmTmhtxr3hSc7vq7xutEgXp9Q+KBAcdQ2kY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: data:; connect-src 'self' https://api.spotify.com https://accounts.spotify.com https://lrclib.net https://api.open-meteo.com https://geocoding-api.open-meteo.com https://nominatim.openstreetmap.org https://soundcloud.com https://www.youtube.com; frame-src https://www.youtube-nocookie.com https://w.soundcloud.com; font-src 'self' data:; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-k6+zQpIh8ll+0wPDJGxBPgPpU+VDpDCOong6NM1rA/Y='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: data:; connect-src 'self' https://api.spotify.com https://accounts.spotify.com https://lrclib.net https://api.open-meteo.com https://geocoding-api.open-meteo.com https://nominatim.openstreetmap.org https://soundcloud.com https://www.youtube.com; frame-src https://www.youtube-nocookie.com https://w.soundcloud.com; font-src 'self' data:; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -24,6 +24,7 @@
   canvas#c, canvas#bgc { position: fixed; inset: 0; display: block; }
   canvas#bgc { z-index: 0; }
   canvas#c { z-index: 1; touch-action: none; }
+  canvas#ovc { position: fixed; z-index: 1; pointer-events: none; }   /* the big time, timer and stopwatch, over the visual */
   body.idle, body.idle * { cursor: none !important; }
 
   button, .btn { font: inherit; color: var(--fg); background: rgba(255,255,255,.06); border: 1px solid var(--line);
@@ -627,7 +628,7 @@
 </head>
 <body>
 <canvas id="bgc" aria-hidden="true"></canvas>
-<canvas id="c"></canvas>
+<canvas id="c"></canvas><canvas id="ovc"></canvas>
 
 <div id="legend" class="ovl fade">
   <button class="pin" data-pin="legend" aria-label="Pin the band legend"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.2 2.6l6.2 6.2-1.9 1.1-2.2-.4-3.4 3.4.4 4.4-1.6 1.6-3.6-3.6L4.4 20l-1.1-.1-.1-1.1 4.7-4.7-3.6-3.6 1.6-1.6 4.4.4 3.4-3.4-.4-2.2z"/></svg></button>
@@ -963,6 +964,7 @@ if (TOUCH) document.body.classList.add('touch');
 const canvas = $('#c');
 const ctx = canvas.getContext('2d');
 const bgc = $('#bgc'), bctx = bgc.getContext('2d', { alpha: false });
+const ovc = $('#ovc'), octx = ovc.getContext('2d');
 const BG = { key: '', t: 0, style: '' };
 let W = 0, H = 0, MIN = 0, DPR = 1;
 
@@ -1117,7 +1119,8 @@ function resize() {
   if (scr) { const r = scr.getBoundingClientRect(); if (r.width > 50 && r.height > 50) { x = r.left; y = r.top; w = r.width; h = r.height; } }
   R.cvX = x; R.cvY = y;
   W = Math.round(w); H = Math.round(h); MIN = Math.min(W, H);
-  for (const c of [canvas, bgc]) Object.assign(c.style, { left: x + 'px', top: y + 'px', right: 'auto', bottom: 'auto' });
+  for (const c of [canvas, bgc, ovc]) Object.assign(c.style, { left: x + 'px', top: y + 'px', right: 'auto', bottom: 'auto' });
+  ovc.width = Math.round(W * DPR); ovc.height = Math.round(H * DPR); ovc.style.width = W + 'px'; ovc.style.height = H + 'px';
   canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR);
   canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
@@ -4913,7 +4916,7 @@ function drawBlueHour(dt) {
 }
 
 // ---- Golden hour: a painted orange sunset, brushy clouds, a glowing sun, birds crossing often, a tall pine
-const SUND = { t: 0, birds: [], next: 1, strokes: null, tree: null, treeKey: '' };
+const SUND = { t: 0, birds: [], next: 4, strokes: null, tree: null, treeKey: '' };
 function sundownTree(h) {                                                         // the pine, painted once per size
   const key = Math.round(h) + 'x' + DPR;
   if (SUND.treeKey === key) return SUND.tree;
@@ -4984,9 +4987,9 @@ function drawSundown(dt) {
   if (k.moonA > 0.01) { ctx.save(); ctx.globalAlpha = k.moonA; drawMoon(sunX, H * (0.42 - 0.2 * k.moonH), MIN * 0.045, k.phase, [244, 226, 196], 0.25, [30, 26, 60]); ctx.restore(); }
   // birds: a new flock every few seconds, in a loose diagonal line, flapping faster with the mids
   SUND.next -= dt;
-  if (SUND.next <= 0 && k.night < 0.6) {
-    SUND.next = 2.5 + Math.random() * 4.5;
-    const n = 3 + (Math.random() * 7 | 0), dir = Math.random() < 0.7 ? 1 : -1, y0 = H * (0.22 + Math.random() * 0.22), s = MIN * (0.006 + Math.random() * 0.008);
+  if (SUND.next <= 0 && k.night < 0.6 && SUND.birds.length < 2) {
+    SUND.next = 10 + Math.random() * 14;
+    const n = 2 + (Math.random() * 4 | 0), dir = Math.random() < 0.7 ? 1 : -1, y0 = H * (0.22 + Math.random() * 0.22), s = MIN * (0.006 + Math.random() * 0.008);
     const flock = [];
     for (let k = 0; k < n; k++) flock.push({ dx: -k * s * (3.2 + Math.random()), dy: k * s * (0.9 + Math.random() * 0.6), ph: Math.random() * TAU, sz: s * (0.75 + Math.random() * 0.5) });
     SUND.birds.push({ x: dir > 0 ? -W * 0.05 : W * 1.05, y: y0, dir, v: W * (0.035 + Math.random() * 0.03), rise: -H * (0.004 + Math.random() * 0.01), flock });
@@ -5140,12 +5143,18 @@ function drawEngrave(dt) {
   if (A.kickN !== ENG.kick) { if (ENG.kick >= 0) ENG.rings.push(0); ENG.kick = A.kickN; if (ENG.rings.length > 4) ENG.rings.shift(); }
   for (let i = ENG.rings.length - 1; i >= 0; i--) { ENG.rings[i] += dt * 0.8 * (0.6 + 0.4 * sp); if (ENG.rings[i] > 1.3) ENG.rings.splice(i, 1); }
   ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, R0, 0, TAU); ctx.clip();
-  ctx.strokeStyle = ink; ctx.lineWidth = 1.1; ctx.lineCap = 'round';             // the sky's rays: each kick sends a swell out through them
+  ctx.strokeStyle = ink; ctx.lineWidth = 1.1; ctx.lineCap = 'round';             // the sky's rays ripple with the music: inner ones with the lows, outer ones with the highs
   for (const arc of ENG.arcs) {
-    const u = arc.k / 10; let off = Math.sin(ENG.t * 0.7 + arc.k * 0.8) * R0 * 0.0025 * (1 + so[1] * 2);
-    for (const f of ENG.rings) off += Math.exp(-((u - f) ** 2) * 45) * R0 * 0.02 * Math.max(0, 1 - f * 0.7);
-    const rr = R0 * (0.5 + arc.k * 0.046) + off;
-    for (const [a0, a1] of arc.segs) { ctx.beginPath(); ctx.arc(cx, cy + R0 * 0.18, rr, a0, a1); ctx.stroke(); }
+    const u = arc.k / 10, b = u < 0.34 ? 0 : u < 0.67 ? 1 : 2, rr = R0 * (0.5 + arc.k * 0.046) + so[b] * R0 * 0.012 + A.beat * R0 * 0.004 * (1 - u);
+    for (const [a0, a1] of arc.segs) {
+      ctx.beginPath();
+      for (let a = a0; a <= a1 + 0.001; a += 0.035) {
+        const pp = (Math.min(a, a1) - Math.PI) / Math.PI, r2 = rr + specAt(0.05 + pp * 0.9) * R0 * (0.006 + u * 0.012) * (0.6 + so[b]) + Math.sin(a * 9 + ENG.t * 1.6 + arc.k) * R0 * 0.002;
+        const x = cx + Math.cos(Math.min(a, a1)) * r2, y = cy + R0 * 0.18 + Math.sin(Math.min(a, a1)) * r2;
+        a === a0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
   }
   ctx.restore();
   ctx.drawImage(front, 0, 0, W, H);
@@ -5186,7 +5195,7 @@ const LINE_PEAKS = [                                                            
 ];
 function drawLineart(dt) {
   const pal = P(), so = A.soft, sp = clamp(SPD, 0, 2.5);
-  LINE.t += dt * (0.15 + 0.3 * sp);
+  LINE.t += dt * (0.25 + 0.45 * sp);
   const t = LINE.t, bg = pal.bgRgb, lineC = pal.band[1], moonC = pal.band[2];
   const key = W + 'x' + H + pal.bg;
   if (LINE.bgKey !== key) {                                                       // a softly mottled ground, made once
@@ -5218,16 +5227,16 @@ function drawLineart(dt) {
     const edgeL = f => f < 0.45 ? [sx + (lk[0] - sx) * f / 0.45, sy + (lk[1] - sy) * f / 0.45] : [lk[0] + (lx - lk[0]) * (f - 0.45) / 0.55, lk[1] + (ly - lk[1]) * (f - 0.45) / 0.55];
     const edgeR = f => f < 0.4 ? [sx + (rk[0] - sx) * f / 0.4, sy + (rk[1] - sy) * f / 0.4] : [rk[0] + (rx - rk[0]) * (f - 0.4) / 0.6, rk[1] + (ry - rk[1]) * (f - 0.4) / 0.6];
     const spine = f => [sx + (fx - sx) * f + Math.sin(f * Math.PI) * W * 0.012, sy + (fy - sy) * f];
-    const n = 11 + (pi % 3) * 2, wob = H * (0.004 + so[1] * 0.006);
+    const n = 11 + (pi % 3) * 2, wob = H * (0.006 + so[1] * 0.02 + A.beat * 0.006), sway = 1 + 0.3 * Math.sin(t * 1.1 + pi) + so[0] * 0.6;
     ctx.save(); ctx.clip(poly);
     for (const [ea, eb] of [[edgeL, spine], [spine, edgeR]]) {                     // lines flowing from the summit down each face
       for (let k = 1; k <= n; k++) {
         const m = k / (n + 1);
-        ctx.strokeStyle = rgba(lineC, 0.55 + 0.4 * (0.5 + 0.5 * Math.sin(t * 2 - k * 0.5 + pi)) * (0.4 + so[2] * 0.6)); ctx.lineWidth = 1;
+        ctx.strokeStyle = rgba(light(lineC, so[2] * 0.25), 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(t * 3 - k * 0.6 + pi)) * (0.35 + so[2] * 0.9)); ctx.lineWidth = 1 + so[0] * 0.5;
         ctx.beginPath();
         for (let q = 0; q <= 40; q++) {
-          const f = q / 40, a = ea(f), b = eb(f), w = Math.sin(f * Math.PI * 2.2 + k * 0.7 + t + pi) * wob * f;
-          const bow = Math.sin(f * Math.PI) * W * 0.022 * (ea === edgeL ? -1 : 1) * (0.5 + m), x = a[0] + (b[0] - a[0]) * m + w + bow, y = a[1] + (b[1] - a[1]) * m + w * 0.5 + Math.abs(bow) * 0.25;
+          const f = q / 40, a = ea(f), b = eb(f), w = Math.sin(f * Math.PI * 2.2 + k * 0.7 + t * 2.2 + pi) * wob * f;
+          const bow = Math.sin(f * Math.PI) * W * 0.022 * (ea === edgeL ? -1 : 1) * (0.5 + m) * sway, x = a[0] + (b[0] - a[0]) * m + w + bow, y = a[1] + (b[1] - a[1]) * m + w * 0.5 + Math.abs(bow) * 0.25;
           q ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
         }
         ctx.stroke();
@@ -6238,7 +6247,7 @@ function areaLum(b) {                                                           
     LUMG.clearRect(0, 0, 12, 6);
     const sx = Math.max(0, b.x), sy = Math.max(0, b.y), sw = Math.min(W - sx, b.w), sh = Math.min(H - sy, b.h);
     if (sw < 4 || sh < 4) return null;
-    LUMG.drawImage(bgc, (sx + (R.cvX || 0)) * (bgc.width / innerWidth), (sy + (R.cvY || 0)) * (bgc.height / innerHeight), sw * (bgc.width / innerWidth), sh * (bgc.height / innerHeight), 0, 0, 12, 6);
+    LUMG.drawImage(bgc, sx * (bgc.width / W), sy * (bgc.height / H), sw * (bgc.width / W), sh * (bgc.height / H), 0, 0, 12, 6);
     LUMG.drawImage(canvas, sx * DPR, sy * DPR, sw * DPR, sh * DPR, 0, 0, 12, 6);
     const d = LUMG.getImageData(0, 0, 12, 6).data; let t = 0;
     for (let i = 0; i < d.length; i += 4) t += (0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]) / 255;
@@ -6246,6 +6255,7 @@ function areaLum(b) {                                                           
   } catch (e) { return null; }
 }
 function drawBigTimer(dt) {
+  octx.setTransform(1, 0, 0, 1, 0, 0); octx.clearRect(0, 0, ovc.width, ovc.height); octx.setTransform(DPR, 0, 0, DPR, 0, 0);
   const live = ST.tmRun || (ST.tmLeft > 0 && ST.tmLeft < S.study.timerMin * 60 - 0.5);
   if (S.bigTimer && !live && !timerJustDone()) S.bigTimer = false;
   if (S.bigSw && !(ST.swRun || swSecs() > 0)) S.bigSw = false;
@@ -6271,12 +6281,9 @@ function drawBigTimer(dt) {
     else ty = cursor + big * 0.1 + size0 * 0.75;
     if (!pos) cursor = ty + size0 * 0.62;
     first = false;
-    if (b.box && style !== 'behind' && style !== 'mp' && frameNo % 10 === 0) {                      // dark ink on a light scene, white on a dark one (with some hysteresis)
-      const l = areaLum(b.box);
-      if (l != null) R.bigInk[key] = l > 0.6 ? 'dark' : l < 0.45 ? 'light' : (R.bigInk[key] || (style === 'dark' ? 'dark' : 'light'));
-    }
+
     const tx = pos ? pos.x * W : W / 2, f = b.from || [W / 2, 30, 22];
-    const ink = style === 'behind' || style === 'mp' ? style : (R.bigInk[key] || (style === 'dark' ? 'dark' : 'light')) === 'dark' ? 'dark' : 'front';
+    const ink = style === 'behind' || style === 'mp' ? style : 'front';           // in front, the ink follows the scene pixel by pixel
     b.box = bigItem(key, e, f[0] + (tx - f[0]) * e, f[1] + (ty - f[1]) * e, f[2] + (size0 - f[2]) * e, ink);
   }
   for (const key in BIG) {                                                       // the hover / drag handles follow what's drawn
@@ -6299,7 +6306,12 @@ function bigItem(key, e, cx, cy, size, style) {
   const mp = style === 'mp', MPF = 'Tahoma, Verdana, "Segoe UI", sans-serif';
   ctx.font = mp ? `400 ${size}px ${MPF}` : `200 ${size}px ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`;
   const tw = ctx.measureText(txt).width;
-  if (mp) {                                                                      // the player's own readout: a glassy panel, pale blue digits in an old Windows face
+  if (mp) { ctx.restore(); return mpReadout(octx, key, txt, label, bar, cx, cy, size, e, tw, MPF); }
+  return frontInk(key, txt, label, bar, cx, cy, size, e, tw, pal, style, self);
+}
+function mpReadout(ctx, key, txt, label, bar, cx, cy, size, e, tw, MPF) {
+  ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = `400 ${size}px ${MPF}`;
+  {                                                                              // the player's own readout: a glassy panel, pale blue digits in an old Windows face
     const pw = Math.max(tw, size * 2.3) + size * 0.5, ph = size * 1.62, px = cx - pw / 2, py = cy - size * 0.86;
     ctx.globalAlpha = e;
     const pg = ctx.createLinearGradient(0, py, 0, py + ph); pg.addColorStop(0, 'rgba(26,40,70,.82)'); pg.addColorStop(0.5, 'rgba(6,14,32,.86)'); pg.addColorStop(1, 'rgba(10,22,48,.86)');
@@ -6317,29 +6329,77 @@ function bigItem(key, e, cx, cy, size, style) {
     ctx.restore();
     return { x: px, y: py, w: pw, h: ph };
   }
-  if (dark) {                                                                    // dark digits on a bright scene (Breathe's orb)
-    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = e * 0.85;
-    ctx.shadowColor = 'rgba(255,255,255,.35)'; ctx.shadowBlur = size * 0.08; ctx.fillStyle = 'rgba(14,10,30,.9)'; ctx.fillText(txt, cx, cy); ctx.shadowBlur = 0;
-  } else if (style === 'front') {                                                // in front: soft, with a gentle shadow so it reads on anything
-    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = e * 0.82;
-    ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = size * 0.12; ctx.fillStyle = 'rgba(255,255,255,.95)'; ctx.fillText(txt, cx, cy); ctx.shadowBlur = 0;
-  } else {                                                                       // behind the visual (blended into scenes), and always readable
+}
+function frontInk(key, txt, label, bar, cx, cy, size, e, tw, pal, style, self) {
+  if (style === 'behind') {                                                      // behind the visual (blended into scenes), and always readable
+    ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = `200 ${size}px ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`;
     ctx.globalAlpha = e * 0.78; ctx.globalCompositeOperation = self ? 'soft-light' : 'destination-over';
     ctx.shadowColor = rgba(pal.band[1], 0.7); ctx.shadowBlur = size * 0.2; ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.fillText(txt, cx, cy);
     ctx.globalCompositeOperation = 'lighter'; ctx.shadowBlur = 0; ctx.fillStyle = 'rgba(255,255,255,.16)'; ctx.fillText(txt, cx, cy);
+    ctx.globalCompositeOperation = 'source-over';
+    bigExtras(ctx, key, label, bar, cx, cy, size, e, false, pal);
+    ctx.restore();
+    const w = Math.max(tw, size * 2.3) + size * 0.3;
+    return { x: cx - w / 2, y: cy - size * 0.82, w, h: size * 1.55 };
   }
-  ctx.globalCompositeOperation = 'source-over'; ctx.shadowBlur = 0;
-  const lc = dark ? 'rgba(14,10,30,' : 'rgba(255,255,255,';
-  if (key === 'clock') { ctx.globalAlpha = e * 0.75; ctx.font = `500 ${Math.max(12, size * 0.13)}px ${SANS}`; ctx.fillStyle = lc + '.8)'; if (!dark) { ctx.shadowColor = 'rgba(0,0,0,.4)'; ctx.shadowBlur = 8; } ctx.fillText(label, cx, cy - size * 0.6); }
-  else { ctx.globalAlpha = e; ctx.font = `600 ${Math.max(11, size * 0.11)}px ${SANS}`; ctx.fillStyle = lc + '.55)'; ctx.fillText(label, cx, cy - size * 0.62); }
-  if (bar != null) {
-    const bw = size * 2.3, by = cy + size * 0.6; ctx.shadowBlur = 0; ctx.globalAlpha = e;
-    ctx.fillStyle = lc + '.12)'; ctx.fillRect(cx - bw / 2, by, bw, 2);
-    ctx.fillStyle = dark ? 'rgba(14,10,30,.6)' : rgba(light(pal.band[1], 0.3), 0.9); ctx.fillRect(cx - bw / 2, by, bw * bar, 2);
+  // in front (on its own layer over the visual): drawn in white, then again in dark ink only where the scene behind is light
+  const w = Math.max(tw, size * 2.3) + size * 0.3, box = { x: cx - w / 2, y: cy - size * 0.95, w, h: size * 1.75 };
+  const mask = inkMask(key, box);
+  bigPaint(octx, key, txt, label, bar, cx, cy, size, e, false, pal);
+  if (mask) {
+    const tc = INKT.c, tw2 = Math.max(1, Math.ceil(box.w * DPR)), th2 = Math.max(1, Math.ceil(box.h * DPR));
+    if (tc.width !== tw2 || tc.height !== th2) { tc.width = tw2; tc.height = th2; }
+    const tg = INKT.g; tg.setTransform(1, 0, 0, 1, 0, 0); tg.clearRect(0, 0, tw2, th2);
+    tg.setTransform(DPR, 0, 0, DPR, -box.x * DPR, -box.y * DPR);
+    bigPaint(tg, key, txt, label, bar, cx, cy, size, e, true, pal);
+    tg.setTransform(1, 0, 0, 1, 0, 0); tg.globalCompositeOperation = 'destination-in'; tg.imageSmoothingEnabled = true;
+    tg.drawImage(mask, 0, 0, tw2, th2); tg.globalCompositeOperation = 'source-over';
+    octx.save(); octx.globalCompositeOperation = 'source-over'; octx.drawImage(tc, box.x, box.y, box.w, box.h); octx.restore();
   }
-  ctx.restore();
-  const w = Math.max(tw, size * 2.3) + size * 0.3;
   return { x: cx - w / 2, y: cy - size * 0.82, w, h: size * 1.55 };
+}
+const INKT = { c: document.createElement('canvas') }; INKT.g = INKT.c.getContext('2d');
+const INKM = {};
+function inkMask(key, box) {                                                     // where the scene behind a box is light (alpha), sampled every few frames
+  const m = INKM[key] || (INKM[key] = { c: document.createElement('canvas'), at: -99, any: false });
+  if (frameNo - m.at >= 6 || m.key !== Math.round(box.x) + ',' + Math.round(box.y)) {
+    m.at = frameNo; m.key = Math.round(box.x) + ',' + Math.round(box.y);
+    const sw = 96, sh = Math.max(8, Math.round(96 * box.h / Math.max(1, box.w)));
+    m.c.width = sw; m.c.height = sh;
+    const g = m.c.getContext('2d', { willReadFrequently: true });
+    try {
+      const kb = bgc.width / W;                                                  // the background and the visual, as you see them (the digits live on their own layer)
+      if (curMode().bg !== 'self') g.drawImage(bgc, box.x * kb, box.y * kb, box.w * kb, box.h * kb, 0, 0, sw, sh);
+      g.drawImage(canvas, box.x * DPR, box.y * DPR, box.w * DPR, box.h * DPR, 0, 0, sw, sh);
+      const d = g.getImageData(0, 0, sw, sh), a = d.data; let any = false;
+      for (let i = 0; i < a.length; i += 4) {
+        const l = (0.2126 * a[i] + 0.7152 * a[i + 1] + 0.0722 * a[i + 2]) / 255, k = clamp((l - 0.47) / 0.15, 0, 1);
+        a[i] = a[i + 1] = a[i + 2] = 0; a[i + 3] = Math.round(k * 255); if (k > 0.02) any = true;
+      }
+      g.putImageData(d, 0, 0); m.any = any;
+    } catch (e) { m.any = false; }
+  }
+  return m.any ? m.c : null;
+}
+function bigPaint(c, key, txt, label, bar, cx, cy, size, e, dark, pal) {          // the digits, label and bar in white (or dark) ink
+  c.save(); c.textAlign = 'center'; c.textBaseline = 'middle'; c.globalCompositeOperation = 'source-over';
+  c.font = `200 ${size}px ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`;
+  c.globalAlpha = e * (dark ? 0.92 : 0.84);
+  c.shadowColor = dark ? 'rgba(255,255,255,.3)' : 'rgba(0,0,0,.45)'; c.shadowBlur = size * (dark ? 0.06 : 0.12);
+  c.fillStyle = dark ? 'rgba(14,10,30,.95)' : 'rgba(255,255,255,.96)'; c.fillText(txt, cx, cy); c.shadowBlur = 0;
+  bigExtras(c, key, label, bar, cx, cy, size, e, dark, pal);
+  c.restore();
+}
+function bigExtras(c, key, label, bar, cx, cy, size, e, dark, pal) {
+  const lc = dark ? 'rgba(14,10,30,' : 'rgba(255,255,255,';
+  c.shadowBlur = 0;
+  if (key === 'clock') { c.globalAlpha = e * 0.8; c.font = `500 ${Math.max(12, size * 0.13)}px ${SANS}`; c.fillStyle = lc + '.85)'; if (!dark) { c.shadowColor = 'rgba(0,0,0,.4)'; c.shadowBlur = 8; } c.fillText(label, cx, cy - size * 0.6); c.shadowBlur = 0; }
+  else { c.globalAlpha = e; c.font = `600 ${Math.max(11, size * 0.11)}px ${SANS}`; c.fillStyle = lc + (dark ? '.7)' : '.6)'); c.fillText(label, cx, cy - size * 0.62); }
+  if (bar != null) {
+    const bw = size * 2.3, by = cy + size * 0.6; c.globalAlpha = e;
+    c.fillStyle = lc + '.14)'; c.fillRect(cx - bw / 2, by, bw, 2);
+    c.fillStyle = dark ? 'rgba(14,10,30,.7)' : rgba(light(pal.band[1], 0.3), 0.9); c.fillRect(cx - bw / 2, by, bw * bar, 2);
+  }
 }
 const fmtClock = (sec, tenths) => {
   sec = Math.max(0, sec);
