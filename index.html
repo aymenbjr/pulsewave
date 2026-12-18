@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-rx7r+lHCwGsEaZSXfB4Atis3Rg55dZ6F/xDW0b8i5zg='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: data:; connect-src 'self' https://api.spotify.com https://accounts.spotify.com https://lrclib.net https://api.open-meteo.com https://geocoding-api.open-meteo.com https://nominatim.openstreetmap.org https://soundcloud.com https://www.youtube.com; frame-src https://www.youtube-nocookie.com https://w.soundcloud.com; font-src 'self' data:; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-LlILB21h8WWxTwOHL75rKAmcQYUk0kqwU2NUJSGORQk='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: data:; connect-src 'self' https://api.spotify.com https://accounts.spotify.com https://lrclib.net https://api.open-meteo.com https://geocoding-api.open-meteo.com https://nominatim.openstreetmap.org https://soundcloud.com https://www.youtube.com; frame-src https://www.youtube-nocookie.com https://w.soundcloud.com; font-src 'self' data:; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -265,8 +265,8 @@
     transition: opacity .35s, transform .2s, background .2s; }
   .visArrow svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
   #visPrev { left: calc(14px + env(safe-area-inset-left)); } #visNext { right: calc(14px + env(safe-area-inset-right)); }
-  body.running.hud-on:not(.idle) .visArrow { opacity: .75; pointer-events: auto; }
-  body.running.hud-on:not(.idle) .visArrow:hover { opacity: 1; background: rgba(40,28,70,.6); transform: scale(1.06); }
+  body.running.hud-on:not(.idle) .visArrow, body.running.arrows-on .visArrow { opacity: .75; pointer-events: auto; }
+  body.running.hud-on:not(.idle) .visArrow:hover, body.running.arrows-on .visArrow:hover { opacity: 1; background: rgba(40,28,70,.6); transform: scale(1.06); }
   body.skin-mp .visArrow, body:not(.running) .visArrow { display: none; }
   @media (max-width: 600px) { .visArrow { width: 38px; height: 38px; margin-top: -19px; } }
   /* ---------- overlays: now playing, weather, lyrics (each one hidable) */
@@ -6904,6 +6904,7 @@ function frame(nowMs) {
   ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
 
   tickLyrics();
+  if (frameNo % 6 === 0 && R.arrowUntil && performance.now() > R.arrowUntil && !document.querySelector('.visArrow:hover')) { R.arrowUntil = 0; document.body.classList.remove('arrows-on'); }
   if (frameNo % 6 === 0) { tickStudy(); updatePlayerUI(); if (S.lyBox) liftLyrics(); const nowB = performance.now(); const dimB = nowB - R.lastMove > 7000 || (!!R.brandDimAt && nowB > R.brandDimAt && document.body.classList.contains('idle')); $('#brand').classList.toggle('dim', dimB); $('#avQuote').classList.toggle('dim', dimB);
     if (frameNo % 30 === 0 && R.running) { const lt = lightBehind($('#brand .bwWrap')); $('#brand').classList.toggle('onLight', lt); $('#avQuote').classList.toggle('onLight', lt || (!$('#avQuote').hidden && lightBehind($('#avQuote')))); } }
   if (++frameNo % 3 === 0) {
@@ -7454,7 +7455,17 @@ for (const [id, d] of [['#hmPrev', -1], ['#hmNext', 1]]) $(id).addEventListener(
 $('#trailOpts').innerHTML = TRAILS.map(([id, n]) => `<button data-trail="${id}">${n}</button>`).join('');
 $('#trailOpts').addEventListener('click', e => { const b = e.target.closest('[data-trail]'); if (!b) return; S.trail = b.dataset.trail; PFX.list.length = 0; if (PFX.c) PFX.c.clearRect(0, 0, PFX.w, PFX.h); applyUI(); save(); toast('Pointer trail: ' + TRAILS.find(t => t[0] === S.trail)[1] + (S.cursor ? '' : '. Turn on Cursor interaction to see it.')); });
 ROW_UPD.push(rowArrows('#genres'), rowArrows('#modes'));
-for (const [id, d] of [['#visPrev', -1], ['#visNext', 1]]) $(id).addEventListener('click', e => { e.stopPropagation(); stepMode(d); wake(); });
+// The side arrows only change the visual: the controls never come up because of them (they go away if they were showing),
+// and the arrows stay on their own for a few seconds so you can keep clicking through.
+function arrowsAlone(x, y) {
+  R.arrowUntil = performance.now() + 3000; document.body.classList.add('arrows-on');
+  if (document.body.classList.contains('hud-on') || !document.body.classList.contains('idle')) idleByTap({ clientX: x, clientY: y });
+  else R.still = { x, y };
+}
+for (const [id, d] of [['#visPrev', -1], ['#visNext', 1]]) {
+  $(id).addEventListener('pointerdown', e => e.stopPropagation());
+  $(id).addEventListener('click', e => { e.stopPropagation(); stepMode(d); arrowsAlone(e.clientX, e.clientY); });
+}
 $('#skyOpts').addEventListener('click', e => {
   const b = e.target.closest('[data-sky]'); if (!b) return;
   S.sky = b.dataset.sky; applyUI(); save();
@@ -7782,6 +7793,7 @@ function minimiseBig(which) {                                                  /
 // No pointer interaction with the visuals: moving the mouse or tapping only shows the controls.
 document.addEventListener('pointermove', e => {
   if (e.pointerType !== 'mouse') return;
+  if (document.body.classList.contains('arrows-on') && e.target.closest && e.target.closest('.visArrow')) { R.arrowUntil = performance.now() + 3000; return; }   // on the arrows: they stay, nothing else comes up
   if (R.still) { if (Math.hypot(e.clientX - R.still.x, e.clientY - R.still.y) < 14) return; R.still = null; }   // after a click on the visual, a small jiggle doesn't wake it
   wake();
 });
@@ -7955,7 +7967,7 @@ addEventListener('keydown', e => {
   else if (k === 's' && R.running) openSource();
   else if (k === ' ' && !(e.target instanceof HTMLButtonElement)) { togglePlay(); e.preventDefault(); }
   else return;
-  if (k !== 'h') wake();
+  if (k !== 'h' && !['arrowleft', 'arrowright', 'arrowup', 'arrowdown'].includes(k)) wake();   // arrows change the visual or colours, nothing pops up
 });
 
 addEventListener('dragover', e => e.preventDefault());
