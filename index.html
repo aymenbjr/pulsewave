@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-7L+ZhdZayqSIZPWculCTihjeFa+v/Yho61m/c550PcA='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: data:; connect-src 'self' https://api.spotify.com https://accounts.spotify.com https://lrclib.net https://api.open-meteo.com https://geocoding-api.open-meteo.com https://nominatim.openstreetmap.org https://soundcloud.com https://www.youtube.com; frame-src https://www.youtube-nocookie.com https://w.soundcloud.com; font-src 'self' data:; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-nJBAL6wFl/haLlFsDaxuvg6gy0QYfQP6WxLk9kJGGQ8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: data:; connect-src 'self' https://api.spotify.com https://accounts.spotify.com https://lrclib.net https://api.open-meteo.com https://geocoding-api.open-meteo.com https://nominatim.openstreetmap.org https://soundcloud.com https://www.youtube.com; frame-src https://www.youtube-nocookie.com https://w.soundcloud.com; font-src 'self' data:; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -127,10 +127,12 @@
   #favBtn.on { color: #ffd166; }
   #skyBtn { flex: none; width: 34px; height: 30px; font-size: 16px; line-height: 1; border: 0; background: transparent; color: var(--dim); }
   #skyBtn[hidden] { display: none; }
-  .chips .fv { color: #ffd166; font-size: .85em; margin-left: 3px; display: inline-block; cursor: pointer; transition: max-width .25s ease, opacity .2s, margin .25s, transform .15s; }
-  .chips .fv:not(.on) { max-width: 0; opacity: 0; margin-left: 0; overflow: hidden; vertical-align: bottom; color: rgba(255,255,255,.75); }
-  .chips button[data-mode]:hover .fv:not(.on), .chips button[data-mode]:focus-visible .fv:not(.on) { max-width: 1.2em; opacity: 1; margin-left: 4px; }
-  .chips .fv:hover { transform: scale(1.25); color: #ffd166; }
+  .chips button[data-mode] { position: relative; transition: transform .2s ease, background .2s; }
+  .chips button[data-mode]:hover { background: rgba(255,255,255,.08); }
+  .chips .fv { color: #ffd166; font-size: .85em; margin-left: 3px; display: inline-block; cursor: pointer; transition: opacity .2s, transform .15s; }
+  .chips .fv:not(.on) { position: absolute; right: -2px; top: 50%; margin: 0; transform: translateY(-50%); opacity: 0; color: rgba(255,255,255,.8); pointer-events: none; }
+  .chips button[data-mode]:hover .fv:not(.on), .chips button[data-mode]:focus-visible .fv:not(.on) { opacity: 1; pointer-events: auto; }
+  .chips .fv:hover { transform: scale(1.25); color: #ffd166; } .chips .fv:not(.on):hover { transform: translateY(-50%) scale(1.25); }
   @media (hover: none) { .chips .fv:not(.on) { display: none; } }
   .chips .empty { color: var(--dim); font-size: 12.5px; padding: 6px 10px; white-space: nowrap; }
   .chips button.on, .toggle.on { background: rgba(185,166,255,.26); border-color: rgba(185,166,255,.55); }
@@ -205,7 +207,7 @@
   .recItem .ico { width: auto; }
   .recRow { display: flex; gap: 6px; } .recRow input { flex: 1; min-width: 0; font: inherit; font-size: 16px; color: var(--fg); background: rgba(255,255,255,.08); border: 1px solid var(--line); border-radius: 8px; padding: 6px 9px; }
   #recBody a { color: var(--acc); }
-  #mini { position: fixed; z-index: 3; right: calc(12px + env(safe-area-inset-right)); bottom: calc(12px + env(safe-area-inset-bottom)); width: min(360px, calc(100vw - 24px));
+  #mini { position: fixed; z-index: 6; right: calc(12px + env(safe-area-inset-right)); bottom: calc(12px + env(safe-area-inset-bottom)); width: min(360px, calc(100vw - 24px));
     background: rgba(8,5,16,.88); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; backdrop-filter: blur(10px); transition: opacity .6s; }
   #mini[hidden] { display: none; }
   body.idle #mini:not(:hover) { opacity: .35; }
@@ -7132,9 +7134,8 @@ const REC_YT = [['rFZHOHl-L8A', 'lofi hip hop radio', 'Lofi Girl'], ['5yx6BWlEVc
   ['jXAEIWcGXwE', 'classical music radio', 'Lofi Girl'], ['4xDzrJKXOOY', 'synthwave radio', 'Lofi Girl'],
   ['qGohtGC5Rtk', 'Study With Me (Pomodoro)', 'Lofi Girl'], ['S_MOd40zlYU', 'dark ambient radio', 'Lofi Girl'], ['q_4KI-ChIIs', 'fireplace ambience', 'Lofi Girl']];
 // Long Avicii mixes and sets (the logo turns into the Avicii mark while one plays)
-const REC_AVICII = [['h2Tzd7MiOj8', 'Avicii Tribute Concert: In Loving Memory of Tim Bergling', 'Avicii'], ['IGaRF6dwRkQ', 'Avicii · Tomorrowland 2011', 'Tomorrowland'],
-  ['Mrn2MvM3PpI', 'Avicii · The Final Show, Ushuaïa Ibiza 2016', 'Avicii Community'], ['ew07xLyMbgM', 'Avicii · BBC Radio 1 Essential Mix 2010', 'Driving Music'],
-  ['i2XUoWiSzQM', 'Avicii · Greatest Hits Mix', 'Livvux']];
+const REC_AVICII = [['F7rVQmraxh0', 'Avicii Tribute Mix · Avicii Forever', 'Bein Music'], ['MwloQamck14', 'The Nights (lo-fi remix) · Avicii, 1 hour', 'Lunaria Sounds']];
+// mixes only (no filmed live shows), and only ones YouTube lets other sites play: most Avicii uploads are blocked outside YouTube
 const REC_SP = [['37i9dQZF1DWWQRwui0ExPn', 'lofi beats'], ['37i9dQZF1DX8Uebhn9wzrS', 'chill lofi study beats'], ['37i9dQZF1DWZeKCadgRdKQ', 'Deep Focus'],
   ['37i9dQZF1DWXLeA8Omikj7', 'Brain Food'], ['37i9dQZF1DX3PFzdbtx1Us', 'Music for Concentration'], ['37i9dQZF1DX4sWSpwq3LiO', 'Peaceful Piano'], ['37i9dQZF1DWV7EzJMK2FUI', 'Jazz in the Background']];
 const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -7190,6 +7191,9 @@ addEventListener('message', e => {
   if (MINI.kind === 'yt' && /(^|\.)youtube(-nocookie)?\.com$/.test(host)) {
     const info = d.info || {};
     if (d.event === 'onReady') MINI.ready = true;
+    if (d.event === 'onError' && [100, 101, 150, 153].includes(+d.info)) {
+      const vid = MINI.id; toast('YouTube doesn’t let this video play inside other sites.', () => window.open('https://www.youtube.com/watch?v=' + vid, '_blank', 'noopener'), 'Open on YouTube');
+    }
     if (typeof info.currentTime === 'number') { MINI.pos = info.currentTime; MINI.posAt = performance.now(); }
     if (typeof info.duration === 'number') MINI.dur = info.duration;
     if (typeof info.playerState === 'number') MINI.playing = info.playerState === 1 || info.playerState === 3;
@@ -7242,7 +7246,8 @@ function ytHandshake(el) {                                                      
   let n = 0;
   const t = setInterval(() => {
     if (!MINI.on || MINI.ready || !el.isConnected || ++n > 40) { clearInterval(t); return; }
-    try { el.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 1, channel: 'widget' }), '*'); } catch (_) {}
+    try { el.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 1, channel: 'widget' }), '*');
+      el.contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'addEventListener', args: ['onError'], id: 1, channel: 'widget' }), '*'); } catch (_) {}
   }, 250);
 }
 function miniCmd(func, arg) {
@@ -7261,7 +7266,7 @@ const MINI_PLAYER = {
   seek(f) { if (!(MINI.dur > 0)) return; const t = f * MINI.dur; MINI.kind === 'yt' ? miniCmd('seekTo', t) : miniCmd('seekTo', t * 1000); MINI.pos = t; MINI.posAt = performance.now(); },
 };
 function miniPlay(it) {
-  MINI.on = true; MINI.kind = it.kind; MINI.playing = true; MINI.pos = null; MINI.dur = 0; MINI.vid = ''; MINI.ready = false;
+  MINI.on = true; MINI.kind = it.kind; MINI.id = it.id || ''; MINI.playing = true; MINI.pos = null; MINI.dur = 0; MINI.vid = ''; MINI.ready = false;
   const box = $('#miniFrame'), el = document.createElement('iframe');
   if (it.kind === 'yt') el.addEventListener('load', () => ytHandshake(el));
   el.allow = 'autoplay; encrypted-media; picture-in-picture'; el.title = it.title;
@@ -7269,7 +7274,7 @@ function miniPlay(it) {
     ? `https://www.youtube-nocookie.com/embed/${it.id}?autoplay=1&playsinline=1&rel=0&enablejsapi=1&origin=${encodeURIComponent(location.origin)}`
     : `https://w.soundcloud.com/player/?url=${encodeURIComponent(it.url)}&auto_play=true&visual=false&show_comments=false&color=%23b9a6ff`;
   box.replaceChildren(el);
-  $('#mini').classList.toggle('sc', it.kind === 'sc'); $('#mini').hidden = false;
+  $('#mini').classList.toggle('sc', it.kind === 'sc'); $('#mini').hidden = false; miniSmall(true);   // starts small: only the title and buttons
   $('#miniTitle').textContent = it.title + (it.artist ? ' · ' + it.artist : '');
   R.player = MINI_PLAYER;
   setNowPlaying({ title: it.title, artist: it.artist, album: '', cover: it.kind === 'yt' ? `https://i.ytimg.com/vi/${it.id}/hqdefault.jpg` : null, source: it.kind });
@@ -7298,7 +7303,8 @@ function miniClose() {
   updatePlayerUI();
 }
 $('#miniClose').addEventListener('click', miniClose);
-$('#miniSize').addEventListener('click', () => $('#mini').classList.toggle('small'));
+function miniSmall(on) { $('#mini').classList.toggle('small', on); const b = $('#miniSize'); b.textContent = on ? '▢' : '▁'; b.title = on ? 'Show the video' : 'Hide the video'; }
+$('#miniSize').addEventListener('click', () => miniSmall(!$('#mini').classList.contains('small')));
 $('#miniFollow').addEventListener('click', () => startSource(IOS ? 'mic' : 'self'));
 
 /* ----------------------------------------------------------- media player look */

@@ -144,8 +144,8 @@ The controls have previous, play/pause, next and a volume slider. `Space` plays 
 
 **Recommended** (in the controls, and **Focus music** in study mode) lists music to study to:
 
-- **YouTube live streams**, always there: lofi hip hop radio, jazzy lofi, classical, synthwave, a Study With Me Pomodoro stream, dark ambient and fireplace ambience. They play in a small player in the corner, which you can shrink to sound only or close.
-- **Avicii mixes** (YouTube): the official Avicii Tribute Concert, Tomorrowland 2011, The Final Show at Ushuaïa Ibiza 2016, his 2010 BBC Radio 1 Essential Mix and a Greatest Hits mix. They keep your current visual (no switch to Tide), and the logo turns into the Avicii mark with the tribute line while one plays.
+- **YouTube live streams**, always there: lofi hip hop radio, jazzy lofi, classical, synthwave, a Study With Me Pomodoro stream, dark ambient and fireplace ambience. They play in a small player in the corner. It starts small (just the title and buttons, the sound plays) and sits above the controls; **▢** shows the video, **▁** hides it again, **×** closes it.
+- **Avicii mixes** (YouTube), mixes only, no filmed live shows: an Avicii Forever tribute mix and an hour of The Nights as a lo-fi remix. Most Avicii uploads (including the official channel's) are blocked from playing inside other sites, so only mixes that YouTube lets Pulsewave play are listed. If any video can't play here, Pulsewave says so and offers **Open on YouTube**. They keep your current visual (no switch to Tide), and the logo turns into the Avicii mark with the tribute line while one plays.
 - **Spotify playlists**, once Spotify is connected: lofi beats, chill lofi study beats, Deep Focus, Brain Food, Music for Concentration, Peaceful Piano and Jazz in the Background. They start on your active Spotify device (Premium), or open in Spotify.
 - **Your link:** paste any YouTube or **SoundCloud** link (track or playlist). SoundCloud no longer lets new apps sign in to accounts, so this is how SoundCloud links in.
 
@@ -211,7 +211,7 @@ Pick what you're listening to on the start screen, or in the top row of the cont
 
 The genre also tells the BPM estimate roughly what tempo to expect. Palette and visual are remembered separately for each genre.
 
-**Favourites:** hover any visual's name and a **☆** slides in next to it: click it to add that visual (click the ★ again to remove it). The **☆** at the end of the visuals row (or `X`) stars the visual on screen. Starred visuals show a ★ and are collected in **★ Favourites**, and Auto prefers them.
+**Favourites:** hover any visual's name and a **☆** appears at its edge (the row never moves, so every visual stays easy to click): click it to add that visual (click the ★ again to remove it). The **☆** at the end of the visuals row (or `X`) stars the visual on screen. Starred visuals show a ★ and are collected in **★ Favourites**, and Auto prefers them.
 
 ## Visuals
 

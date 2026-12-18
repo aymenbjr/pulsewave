@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-oU6olVkd1VsFIAjrgxxVQzjiNqPRo0uMkApNfr8wSXg='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: data: https://ice1.somafm.com https://ice2.somafm.com https://ice4.somafm.com https://ice6.somafm.com; connect-src https://somafm.com https://lrclib.net https://api.open-meteo.com https://geocoding-api.open-meteo.com https://nominatim.openstreetmap.org ws:; font-src 'self' data:; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HGr6aah4+gD16rYZ21Mp/r70U8WdPDfwhuPIjGDETSk='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: data: https://ice1.somafm.com https://ice2.somafm.com https://ice4.somafm.com https://ice6.somafm.com; connect-src https://somafm.com https://lrclib.net https://api.open-meteo.com https://geocoding-api.open-meteo.com https://nominatim.openstreetmap.org ws:; font-src 'self' data:; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -125,10 +125,12 @@
   #favBtn.on { color: #ffd166; }
   #skyBtn { flex: none; width: 34px; height: 30px; font-size: 16px; line-height: 1; border: 0; background: transparent; color: var(--dim); }
   #skyBtn[hidden] { display: none; }
-  .chips .fv { color: #ffd166; font-size: .85em; margin-left: 3px; display: inline-block; cursor: pointer; transition: max-width .25s ease, opacity .2s, margin .25s, transform .15s; }
-  .chips .fv:not(.on) { max-width: 0; opacity: 0; margin-left: 0; overflow: hidden; vertical-align: bottom; color: rgba(255,255,255,.75); }
-  .chips button[data-mode]:hover .fv:not(.on), .chips button[data-mode]:focus-visible .fv:not(.on) { max-width: 1.2em; opacity: 1; margin-left: 4px; }
-  .chips .fv:hover { transform: scale(1.25); color: #ffd166; }
+  .chips button[data-mode] { position: relative; transition: transform .2s ease, background .2s; }
+  .chips button[data-mode]:hover { background: rgba(255,255,255,.08); }
+  .chips .fv { color: #ffd166; font-size: .85em; margin-left: 3px; display: inline-block; cursor: pointer; transition: opacity .2s, transform .15s; }
+  .chips .fv:not(.on) { position: absolute; right: -2px; top: 50%; margin: 0; transform: translateY(-50%); opacity: 0; color: rgba(255,255,255,.8); pointer-events: none; }
+  .chips button[data-mode]:hover .fv:not(.on), .chips button[data-mode]:focus-visible .fv:not(.on) { opacity: 1; pointer-events: auto; }
+  .chips .fv:hover { transform: scale(1.25); color: #ffd166; } .chips .fv:not(.on):hover { transform: translateY(-50%) scale(1.25); }
   @media (hover: none) { .chips .fv:not(.on) { display: none; } }
   .chips .empty { color: var(--dim); font-size: 12.5px; padding: 6px 10px; white-space: nowrap; }
   .chips button.on, .toggle.on { background: rgba(185,166,255,.26); border-color: rgba(185,166,255,.55); }
@@ -203,7 +205,7 @@
   .recItem .ico { width: auto; }
   .recRow { display: flex; gap: 6px; } .recRow input { flex: 1; min-width: 0; font: inherit; font-size: 16px; color: var(--fg); background: rgba(255,255,255,.08); border: 1px solid var(--line); border-radius: 8px; padding: 6px 9px; }
   #recBody a { color: var(--acc); }
-  #mini { position: fixed; z-index: 3; right: calc(12px + env(safe-area-inset-right)); bottom: calc(12px + env(safe-area-inset-bottom)); width: min(360px, calc(100vw - 24px));
+  #mini { position: fixed; z-index: 6; right: calc(12px + env(safe-area-inset-right)); bottom: calc(12px + env(safe-area-inset-bottom)); width: min(360px, calc(100vw - 24px));
     background: rgba(8,5,16,.88); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; backdrop-filter: blur(10px); transition: opacity .6s; }
   #mini[hidden] { display: none; }
   body.idle #mini:not(:hover) { opacity: .35; }
@@ -8905,6 +8907,7 @@ var _a;
       }
       try {
         el.contentWindow.postMessage(JSON.stringify({ event: "listening", id: 1, channel: "widget" }), "*");
+        el.contentWindow.postMessage(JSON.stringify({ event: "command", func: "addEventListener", args: ["onError"], id: 1, channel: "widget" }), "*");
       } catch (_) {
       }
     }, 250);
@@ -8916,6 +8919,7 @@ var _a;
   }, miniPlay2 = function(it) {
     MINI.on = true;
     MINI.kind = it.kind;
+    MINI.id = it.id || "";
     MINI.playing = true;
     MINI.pos = null;
     MINI.dur = 0;
@@ -8929,6 +8933,7 @@ var _a;
     box.replaceChildren(el);
     $("#mini").classList.toggle("sc", it.kind === "sc");
     $("#mini").hidden = false;
+    miniSmall2(true);
     $("#miniTitle").textContent = it.title + (it.artist ? " \xB7 " + it.artist : "");
     R.player = MINI_PLAYER;
     setNowPlaying2({ title: it.title, artist: it.artist, album: "", cover: it.kind === "yt" ? `https://i.ytimg.com/vi/${it.id}/hqdefault.jpg` : null, source: it.kind });
@@ -8963,6 +8968,11 @@ var _a;
       if (R.srcKind === "tab" || R.srcKind === "mic") useSpotifyPlayer2();
     }
     updatePlayerUI2();
+  }, miniSmall2 = function(on) {
+    $("#mini").classList.toggle("small", on);
+    const b = $("#miniSize");
+    b.textContent = on ? "\u25A2" : "\u2581";
+    b.title = on ? "Show the video" : "Hide the video";
   }, renderMp2 = function() {
     const vis = listFor("retro"), vk = vis.map((m) => m.id).join() + S.mode;
     if ($("#mpVis").dataset.k !== vk) {
@@ -9409,7 +9419,7 @@ var _a;
       $("#tipOff").hidden = false;
     }, 3e4);
   };
-  var bandMix = bandMix2, makePal = makePal2, prepPalette = prepPalette2, blendPal = blendPal2, save = save2, getCustomPal = getCustomPal2, ownPal = ownPal2, ownColours = ownColours2, autoColourPal = autoColourPal2, targetPal = targetPal2, P = P2, resize = resize2, ensureCtx = ensureCtx2, teardown = teardown2, setAudioSession = setAudioSession2, startCalm = startCalm2, startFile = startFile2, demoCover = demoCover2, startDemo = startDemo2, sampleArr = sampleArr2, bandRaw = bandRaw2, analyse = analyse2, bpmShown = bpmShown2, estimateTempo = estimateTempo2, fireHit = fireHit2, onBeat = onBeat2, pluck = pluck2, stepField = stepField2, stepC3 = stepC32, resetView = resetView2, pfxCanvas = pfxCanvas2, pfxMove = pfxMove2, cursorTrail = cursorTrail2, visualClick = visualClick2, ptrMove = ptrMove2, ripple = ripple2, drawCursorFx = drawCursorFx2, cursorLean = cursorLean2, burst = burst2, drawParticles = drawParticles2, smoothPath = smoothPath2, glowStroke = glowStroke2, background = background2, loadBgImage = loadBgImage2, drawBg = drawBg2, skyStars = skyStars2, skyLayer = skyLayer2, nightSky = nightSky2, layerDisp = layerDisp2, drawWaves = drawWaves2, drawOrbit = drawOrbit2, drawSilk = drawSilk2, drawPulse = drawPulse2, drawMirror = drawMirror2, fillRR = fillRR2, drawBars = drawBars2, coverDisc = coverDisc2, songCaption = songCaption2, drawHalo = drawHalo2, buildSphere = buildSphere2, drawSphere = drawSphere2, drawRidges = drawRidges2, makeGrain = makeGrain2, drawDaydream = drawDaydream2, disc = disc2, rrect = rrect2, vignette = vignette2, filmGrain = filmGrain2, skyGrad = skyGrad2, drawStars = drawStars2, newHit = newHit2, drawVinyl = drawVinyl2, handText = handText2, drawCassette = drawCassette2, bokeh = bokeh2, drawRain = drawRain2, drawFireflies = drawFireflies2, initMur = initMur2, stepMur = stepMur2, drawMurmur = drawMurmur2, marbDrop = marbDrop2, pointInPoly = pointInPoly2, marbTidy = marbTidy2, drawMarble = drawMarble2, flower = flower2, drawBloom = drawBloom2, drawLava = drawLava2, fireCol = fireCol2, drawCampfire = drawCampfire2, posterLayout = posterLayout2, halftone = halftone2, drawPoster = drawPoster2, drawAurora = drawAurora2, msPt = msPt2, drawContours = drawContours2, drawFlyover = drawFlyover2, monStep = monStep2, monScreen = monScreen2, monTrace = monTrace2, monReadouts = monReadouts2, drawMonitor = drawMonitor2, drawMonitorOne = drawMonitorOne2, noteLevels = noteLevels2, synthPanel = synthPanel2, drawSynth = drawSynth2, drawPiano = drawPiano2, skyNow = skyNow2, tickSky = tickSky2, skyState = skyState2, drawMoon = drawMoon2, drawMeteors = drawMeteors2, drawTide = drawTide2, drawBreathe = drawBreathe2, drawPlasma = drawPlasma2, drawSpectrum = drawSpectrum2, drawVortex = drawVortex2, eqParts = eqParts2, eqDot = eqDot2, eqAxes = eqAxes2, drawEquations = drawEquations2, drawScope = drawScope2, drawFlames = drawFlames2, drawSwirl = drawSwirl2, drawKaleido = drawKaleido2, drawStarburst = drawStarburst2, drawPianoLights = drawPianoLights2, lpLayout = lpLayout2, drawLyricPoster = drawLyricPoster2, pine = pine2, ridged = ridged2, fbm = fbm3, spruce = spruce2, rng = rng2, facetPeak = facetPeak2, northTerrain = northTerrain2, drawNorth = drawNorth2, vnoise2 = vnoise22, fbm2 = fbm22, natureBird = natureBird2, drawBlueHour = drawBlueHour2, sundownTree = sundownTree2, drawSundown = drawSundown2, drawDusk = drawDusk2, engraveStatic = engraveStatic2, drawEngrave = drawEngrave2, drawLineart = drawLineart2, drawTerrain = drawTerrain2, wxIconBody = wxIconBody2, rgb2hsl = rgb2hsl2, hsl2rgb = hsl2rgb2, paletteFromImage = paletteFromImage2, id3Text = id3Text2, tagsId3 = tagsId32, tagsFlac = tagsFlac2, tagsMp4 = tagsMp42, setNowPlaying = setNowPlaying2, mediaSession = mediaSession2, applyOverlays = applyOverlays2, filePlayer = filePlayer2, aviCheck = aviCheck2, updatePlayerUI = updatePlayerUI2, setVolume = setVolume2, toggleMute = toggleMute2, toggleLyrics = toggleLyrics2, setLyStyle = setLyStyle2, lyricsMode = lyricsMode2, lyricNow = lyricNow2, artText = artText2, tickLyricMotion = tickLyricMotion2, drawSmartLyrics = drawSmartLyrics2, liftLyrics = liftLyrics2, applyLyBox = applyLyBox2, startLyDrag = startLyDrag2, parseLrc = parseLrc2, tickLyrics = tickLyrics2, spStatus = spStatus2, spFail = spFail2, spWhereProblem = spWhereProblem2, spExplain = spExplain2, goFocus = goFocus2, spStart = spStart2, useSpotifyPlayer = useSpotifyPlayer2, spDisconnect = spDisconnect2, openSpotify = openSpotify2, renderSpotify = renderSpotify2, wxCond = wxCond2, wxPhase = wxPhase2, wxApply = wxApply2, renderWeather = renderWeather2, toggleWeather = toggleWeather2, restartTimer = restartTimer2, endTimers = endTimers2, clockText = clockText2, applyNight = applyNight2, timerFont = timerFont2, segWidth = segWidth2, drawSeg = drawSeg2, areaLum = areaLum2, drawBigTimer = drawBigTimer2, bigItem = bigItem2, mpReadout = mpReadout2, frontInk = frontInk2, inkMask = inkMask2, lightBehind = lightBehind2, bigPaint = bigPaint2, bigExtras = bigExtras2, tickTimers = tickTimers2, tickStudy = tickStudy2, timerDone = timerDone2, chime = chime2, setTimerMin = setTimerMin2, toggleStudy = toggleStudy2, hideStudyCards = hideStudyCards2, autoNewSong = autoNewSong2, autoStep = autoStep2, autoFeatures = autoFeatures2, autoClassify = autoClassify2, scoreVisual = scoreVisual2, autoDecide = autoDecide2, autoOnDrop = autoOnDrop2, autoLabel = autoLabel2, syncAutoUI = syncAutoUI2, drawFault = drawFault2, frame = frame2, setMsg = setMsg2, setSrcLabel = setSrcLabel2, showHud = showHud2, hideHud = hideHud2, snapDrag = snapDrag2, endSnap = endSnap2, idleByTap = idleByTap2, goIdle = goIdle2, wake = wake2, openSource = openSource2, closeSource = closeSource2, backToSplash = backToSplash2, rowArrows = rowArrows2, renderChips = renderChips2, toggleFav = toggleFav2, centreChip = centreChip2, takeControl = takeControl2, toast = toast2, toggleAdapt = toggleAdapt2, resetAll = resetAll2, setGenre = setGenre2, setMode = setMode2, stepMode = stepMode2, setPalette = setPalette2, setSens = setSens2, setSpeed = setSpeed2, toggleKey = toggleKey2, applyColors = applyColors2, applyUI = applyUI2, renderRec = renderRec2, playLink = playLink2, parseVideoTitle = parseVideoTitle2, ytHandshake = ytHandshake2, miniCmd = miniCmd2, miniPlay = miniPlay2, miniClose = miniClose2, renderMp = renderMp2, renderStations = renderStations2, startRadio = startRadio2, playStation = playStation2, startLink = startLink2, tvPanel = tvPanel2, tvStarted = tvStarted2, tvKeepAwake = tvKeepAwake2, tvScroller = tvScroller2, tvCandidates = tvCandidates2, tvFocus = tvFocus2, tvMove = tvMove2, tvFocusFirst = tvFocusFirst2, tvBack = tvBack2, showPop = showPop2, closePops = closePops2, togglePanel = togglePanel2, toggleShow = toggleShow2, cycleColours = cycleColours2, fullscreen = fullscreen2, togglePlay = togglePlay2, setBg = setBg2, cycleBg = cycleBg2, npOpen = npOpen2, npClose = npClose2, placeNp = placeNp2, resetLyBox = resetLyBox2, overDisc = overDisc2, toggleSpin = toggleSpin2, discHint = discHint2, brandBeat = brandBeat2, placeStrip = placeStrip2, stripRect = stripRect2, toggleBig = toggleBig2, minimiseBig = minimiseBig2, lyricsHit = lyricsHit2, showTip = showTip2, closeTip = closeTip2, headphoneHint = headphoneHint2;
+  var bandMix = bandMix2, makePal = makePal2, prepPalette = prepPalette2, blendPal = blendPal2, save = save2, getCustomPal = getCustomPal2, ownPal = ownPal2, ownColours = ownColours2, autoColourPal = autoColourPal2, targetPal = targetPal2, P = P2, resize = resize2, ensureCtx = ensureCtx2, teardown = teardown2, setAudioSession = setAudioSession2, startCalm = startCalm2, startFile = startFile2, demoCover = demoCover2, startDemo = startDemo2, sampleArr = sampleArr2, bandRaw = bandRaw2, analyse = analyse2, bpmShown = bpmShown2, estimateTempo = estimateTempo2, fireHit = fireHit2, onBeat = onBeat2, pluck = pluck2, stepField = stepField2, stepC3 = stepC32, resetView = resetView2, pfxCanvas = pfxCanvas2, pfxMove = pfxMove2, cursorTrail = cursorTrail2, visualClick = visualClick2, ptrMove = ptrMove2, ripple = ripple2, drawCursorFx = drawCursorFx2, cursorLean = cursorLean2, burst = burst2, drawParticles = drawParticles2, smoothPath = smoothPath2, glowStroke = glowStroke2, background = background2, loadBgImage = loadBgImage2, drawBg = drawBg2, skyStars = skyStars2, skyLayer = skyLayer2, nightSky = nightSky2, layerDisp = layerDisp2, drawWaves = drawWaves2, drawOrbit = drawOrbit2, drawSilk = drawSilk2, drawPulse = drawPulse2, drawMirror = drawMirror2, fillRR = fillRR2, drawBars = drawBars2, coverDisc = coverDisc2, songCaption = songCaption2, drawHalo = drawHalo2, buildSphere = buildSphere2, drawSphere = drawSphere2, drawRidges = drawRidges2, makeGrain = makeGrain2, drawDaydream = drawDaydream2, disc = disc2, rrect = rrect2, vignette = vignette2, filmGrain = filmGrain2, skyGrad = skyGrad2, drawStars = drawStars2, newHit = newHit2, drawVinyl = drawVinyl2, handText = handText2, drawCassette = drawCassette2, bokeh = bokeh2, drawRain = drawRain2, drawFireflies = drawFireflies2, initMur = initMur2, stepMur = stepMur2, drawMurmur = drawMurmur2, marbDrop = marbDrop2, pointInPoly = pointInPoly2, marbTidy = marbTidy2, drawMarble = drawMarble2, flower = flower2, drawBloom = drawBloom2, drawLava = drawLava2, fireCol = fireCol2, drawCampfire = drawCampfire2, posterLayout = posterLayout2, halftone = halftone2, drawPoster = drawPoster2, drawAurora = drawAurora2, msPt = msPt2, drawContours = drawContours2, drawFlyover = drawFlyover2, monStep = monStep2, monScreen = monScreen2, monTrace = monTrace2, monReadouts = monReadouts2, drawMonitor = drawMonitor2, drawMonitorOne = drawMonitorOne2, noteLevels = noteLevels2, synthPanel = synthPanel2, drawSynth = drawSynth2, drawPiano = drawPiano2, skyNow = skyNow2, tickSky = tickSky2, skyState = skyState2, drawMoon = drawMoon2, drawMeteors = drawMeteors2, drawTide = drawTide2, drawBreathe = drawBreathe2, drawPlasma = drawPlasma2, drawSpectrum = drawSpectrum2, drawVortex = drawVortex2, eqParts = eqParts2, eqDot = eqDot2, eqAxes = eqAxes2, drawEquations = drawEquations2, drawScope = drawScope2, drawFlames = drawFlames2, drawSwirl = drawSwirl2, drawKaleido = drawKaleido2, drawStarburst = drawStarburst2, drawPianoLights = drawPianoLights2, lpLayout = lpLayout2, drawLyricPoster = drawLyricPoster2, pine = pine2, ridged = ridged2, fbm = fbm3, spruce = spruce2, rng = rng2, facetPeak = facetPeak2, northTerrain = northTerrain2, drawNorth = drawNorth2, vnoise2 = vnoise22, fbm2 = fbm22, natureBird = natureBird2, drawBlueHour = drawBlueHour2, sundownTree = sundownTree2, drawSundown = drawSundown2, drawDusk = drawDusk2, engraveStatic = engraveStatic2, drawEngrave = drawEngrave2, drawLineart = drawLineart2, drawTerrain = drawTerrain2, wxIconBody = wxIconBody2, rgb2hsl = rgb2hsl2, hsl2rgb = hsl2rgb2, paletteFromImage = paletteFromImage2, id3Text = id3Text2, tagsId3 = tagsId32, tagsFlac = tagsFlac2, tagsMp4 = tagsMp42, setNowPlaying = setNowPlaying2, mediaSession = mediaSession2, applyOverlays = applyOverlays2, filePlayer = filePlayer2, aviCheck = aviCheck2, updatePlayerUI = updatePlayerUI2, setVolume = setVolume2, toggleMute = toggleMute2, toggleLyrics = toggleLyrics2, setLyStyle = setLyStyle2, lyricsMode = lyricsMode2, lyricNow = lyricNow2, artText = artText2, tickLyricMotion = tickLyricMotion2, drawSmartLyrics = drawSmartLyrics2, liftLyrics = liftLyrics2, applyLyBox = applyLyBox2, startLyDrag = startLyDrag2, parseLrc = parseLrc2, tickLyrics = tickLyrics2, spStatus = spStatus2, spFail = spFail2, spWhereProblem = spWhereProblem2, spExplain = spExplain2, goFocus = goFocus2, spStart = spStart2, useSpotifyPlayer = useSpotifyPlayer2, spDisconnect = spDisconnect2, openSpotify = openSpotify2, renderSpotify = renderSpotify2, wxCond = wxCond2, wxPhase = wxPhase2, wxApply = wxApply2, renderWeather = renderWeather2, toggleWeather = toggleWeather2, restartTimer = restartTimer2, endTimers = endTimers2, clockText = clockText2, applyNight = applyNight2, timerFont = timerFont2, segWidth = segWidth2, drawSeg = drawSeg2, areaLum = areaLum2, drawBigTimer = drawBigTimer2, bigItem = bigItem2, mpReadout = mpReadout2, frontInk = frontInk2, inkMask = inkMask2, lightBehind = lightBehind2, bigPaint = bigPaint2, bigExtras = bigExtras2, tickTimers = tickTimers2, tickStudy = tickStudy2, timerDone = timerDone2, chime = chime2, setTimerMin = setTimerMin2, toggleStudy = toggleStudy2, hideStudyCards = hideStudyCards2, autoNewSong = autoNewSong2, autoStep = autoStep2, autoFeatures = autoFeatures2, autoClassify = autoClassify2, scoreVisual = scoreVisual2, autoDecide = autoDecide2, autoOnDrop = autoOnDrop2, autoLabel = autoLabel2, syncAutoUI = syncAutoUI2, drawFault = drawFault2, frame = frame2, setMsg = setMsg2, setSrcLabel = setSrcLabel2, showHud = showHud2, hideHud = hideHud2, snapDrag = snapDrag2, endSnap = endSnap2, idleByTap = idleByTap2, goIdle = goIdle2, wake = wake2, openSource = openSource2, closeSource = closeSource2, backToSplash = backToSplash2, rowArrows = rowArrows2, renderChips = renderChips2, toggleFav = toggleFav2, centreChip = centreChip2, takeControl = takeControl2, toast = toast2, toggleAdapt = toggleAdapt2, resetAll = resetAll2, setGenre = setGenre2, setMode = setMode2, stepMode = stepMode2, setPalette = setPalette2, setSens = setSens2, setSpeed = setSpeed2, toggleKey = toggleKey2, applyColors = applyColors2, applyUI = applyUI2, renderRec = renderRec2, playLink = playLink2, parseVideoTitle = parseVideoTitle2, ytHandshake = ytHandshake2, miniCmd = miniCmd2, miniPlay = miniPlay2, miniClose = miniClose2, miniSmall = miniSmall2, renderMp = renderMp2, renderStations = renderStations2, startRadio = startRadio2, playStation = playStation2, startLink = startLink2, tvPanel = tvPanel2, tvStarted = tvStarted2, tvKeepAwake = tvKeepAwake2, tvScroller = tvScroller2, tvCandidates = tvCandidates2, tvFocus = tvFocus2, tvMove = tvMove2, tvFocusFirst = tvFocusFirst2, tvBack = tvBack2, showPop = showPop2, closePops = closePops2, togglePanel = togglePanel2, toggleShow = toggleShow2, cycleColours = cycleColours2, fullscreen = fullscreen2, togglePlay = togglePlay2, setBg = setBg2, cycleBg = cycleBg2, npOpen = npOpen2, npClose = npClose2, placeNp = placeNp2, resetLyBox = resetLyBox2, overDisc = overDisc2, toggleSpin = toggleSpin2, discHint = discHint2, brandBeat = brandBeat2, placeStrip = placeStrip2, stripRect = stripRect2, toggleBig = toggleBig2, minimiseBig = minimiseBig2, lyricsHit = lyricsHit2, showTip = showTip2, closeTip = closeTip2, headphoneHint = headphoneHint2;
   const $ = (s) => document.querySelector(s);
   const $$ = (s) => [...document.querySelectorAll(s)];
   const IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1;
@@ -10723,13 +10733,7 @@ var _a;
     ["S_MOd40zlYU", "dark ambient radio", "Lofi Girl"],
     ["q_4KI-ChIIs", "fireplace ambience", "Lofi Girl"]
   ];
-  const REC_AVICII = [
-    ["h2Tzd7MiOj8", "Avicii Tribute Concert: In Loving Memory of Tim Bergling", "Avicii"],
-    ["IGaRF6dwRkQ", "Avicii \xB7 Tomorrowland 2011", "Tomorrowland"],
-    ["Mrn2MvM3PpI", "Avicii \xB7 The Final Show, Ushua\xEFa Ibiza 2016", "Avicii Community"],
-    ["ew07xLyMbgM", "Avicii \xB7 BBC Radio 1 Essential Mix 2010", "Driving Music"],
-    ["i2XUoWiSzQM", "Avicii \xB7 Greatest Hits Mix", "Livvux"]
-  ];
+  const REC_AVICII = [["F7rVQmraxh0", "Avicii Tribute Mix \xB7 Avicii Forever", "Bein Music"], ["MwloQamck14", "The Nights (lo-fi remix) \xB7 Avicii, 1 hour", "Lunaria Sounds"]];
   const REC_SP = [
     ["37i9dQZF1DWWQRwui0ExPn", "lofi beats"],
     ["37i9dQZF1DX8Uebhn9wzrS", "chill lofi study beats"],
@@ -10766,6 +10770,10 @@ var _a;
     if (MINI.kind === "yt" && /(^|\.)youtube(-nocookie)?\.com$/.test(host)) {
       const info = d.info || {};
       if (d.event === "onReady") MINI.ready = true;
+      if (d.event === "onError" && [100, 101, 150, 153].includes(+d.info)) {
+        const vid = MINI.id;
+        toast2("YouTube doesn\u2019t let this video play inside other sites.", () => window.open("https://www.youtube.com/watch?v=" + vid, "_blank", "noopener"), "Open on YouTube");
+      }
       if (typeof info.currentTime === "number") {
         MINI.pos = info.currentTime;
         MINI.posAt = performance.now();
@@ -10855,7 +10863,7 @@ var _a;
     }
   };
   $("#miniClose").addEventListener("click", miniClose2);
-  $("#miniSize").addEventListener("click", () => $("#mini").classList.toggle("small"));
+  $("#miniSize").addEventListener("click", () => miniSmall2(!$("#mini").classList.contains("small")));
   $("#miniFollow").addEventListener("click", () => startSource(IOS ? "mic" : "self"));
   $("#mpVis").addEventListener("click", (e) => {
     const li = e.target.closest("[data-mpv]");
