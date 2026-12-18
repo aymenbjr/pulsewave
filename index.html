@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-k6+zQpIh8ll+0wPDJGxBPgPpU+VDpDCOong6NM1rA/Y='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: data:; connect-src 'self' https://api.spotify.com https://accounts.spotify.com https://lrclib.net https://api.open-meteo.com https://geocoding-api.open-meteo.com https://nominatim.openstreetmap.org https://soundcloud.com https://www.youtube.com; frame-src https://www.youtube-nocookie.com https://w.soundcloud.com; font-src 'self' data:; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-bC5Dt5pO1XAYOE+KHAJ4g8mMX3sJOaGvSQQckg1gOHE='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: data:; connect-src 'self' https://api.spotify.com https://accounts.spotify.com https://lrclib.net https://api.open-meteo.com https://geocoding-api.open-meteo.com https://nominatim.openstreetmap.org https://soundcloud.com https://www.youtube.com; frame-src https://www.youtube-nocookie.com https://w.soundcloud.com; font-src 'self' data:; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -58,7 +58,7 @@
   #splash .sub { margin: 0 0 28px; color: var(--dim); font-size: 16px; }
   .sources { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; max-width: 560px; margin: 0 auto; }
   .sources > button, .sources > .btn { border-radius: 14px; padding: 16px; text-align: left; background: var(--glass);
-    backdrop-filter: blur(8px); white-space: normal; min-width: 0; }
+    backdrop-filter: blur(8px); white-space: normal; min-width: 0; align-self: start; }
   .sources b { display: block; font-size: 15px; margin-bottom: 2px; }
   .sources small { color: var(--dim); }
   .sources .demo { cursor: default; }
@@ -93,6 +93,7 @@
     display: flex; flex-direction: column; align-items: center; gap: 8px; transition: opacity .4s, transform .4s;
     width: max-content; max-width: calc(100vw - 20px); }
   #hud.hidden { opacity: 0; transform: translate(-50%, 12px); pointer-events: none; }
+  body.night-bright canvas#c { filter: invert(1) hue-rotate(180deg) brightness(.78) contrast(1.15) saturate(1.15); }   /* light scenes, dark: night mode */
   /* minimised: a small pill at the bottom right with the current category and visual */
   #hudMin svg, #hmOpen svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; display: block; margin: auto; }
   #hudMini { display: flex; align-items: center; gap: 4px; padding: 5px 6px; background: var(--glass); border: 1px solid var(--line); border-radius: 999px; backdrop-filter: blur(10px);
@@ -214,6 +215,9 @@
   #tip button { padding: 5px 12px; font-size: 12.5px; }
   #tip .link { padding: 0; color: var(--dim); }
   #backBtn { margin: 0 auto 14px; display: block; }
+  #spClose { position: fixed; top: calc(14px + env(safe-area-inset-top)); right: calc(14px + env(safe-area-inset-right)); width: 38px; height: 38px; padding: 0; border-radius: 50%; font-size: 20px; line-height: 1; z-index: 2; }
+  body.running #spClose { display: none; }
+  .sources .srcMain { border-color: rgba(185,166,255,.55); background: linear-gradient(135deg, rgba(185,166,255,.16), rgba(120,200,255,.08)); }
   #backBtn[hidden] { display: none; }
   #panel h3 { margin: 0; font-size: 12px; font-weight: 650; color: var(--dim); }
   #panel h3:not(:first-child) { margin-top: 4px; }
@@ -298,6 +302,13 @@
     border: 1px solid rgba(255,255,255,.28); background: rgba(12,10,24,.6); backdrop-filter: blur(8px); color: #fff; font-size: 12px; font-weight: 600; line-height: 1;
     font-family: inherit; letter-spacing: .02em; white-space: nowrap; cursor: pointer; opacity: 0; pointer-events: none; transition: opacity .25s ease; }
   #discBtn.on { opacity: 1; pointer-events: auto; }
+  #updBar { position: fixed; z-index: 40; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; align-items: center; gap: 10px;
+    padding: 8px 10px 8px 16px; border-radius: 999px; background: rgba(14,10,30,.88); border: 1px solid rgba(185,166,255,.45); backdrop-filter: blur(10px); box-shadow: 0 10px 30px rgba(0,0,0,.45); white-space: nowrap; }
+  #updBar[hidden] { display: none; }
+  #discX { position: fixed; z-index: 3; left: 0; top: 0; width: 26px; height: 26px; margin: -13px 0 0 -13px; padding: 0; border-radius: 50%; font-size: 15px; line-height: 1;
+    border: 1px solid rgba(255,255,255,.3); background: rgba(12,10,24,.7); color: #fff; cursor: pointer; opacity: 0; pointer-events: none; transition: opacity .25s ease; }
+  #discX.on { opacity: 1; pointer-events: auto; }
+  body.idle #discX { opacity: 0 !important; pointer-events: none !important; }
   body.idle #discBtn { opacity: 0 !important; pointer-events: none !important; }
   body.over-disc canvas#c { cursor: pointer; }
   /* the logo, top right: clear while you use the app, a faint mark after 7 s without movement; click → setup page */
@@ -317,6 +328,25 @@
   #brand.beat .gl { animation: glRipple .7s cubic-bezier(.3,.6,.35,1) calc(.72s + var(--d) * 60ms) both; }
   @keyframes glRipple { 0% { transform: translateX(0); } 32% { transform: translateX(calc((6px + var(--d) * 2.6px))); } 64% { transform: translateX(calc((6px + var(--d) * 2.6px) * -.22)); } 100% { transform: translateX(0); } }
   @media (prefers-reduced-motion: reduce) { #brand.beat .brandMark rect, #brand.beat .gl { animation: none; } }
+  /* Avicii tribute: when an Avicii song plays, the Λ and V of the name slide together into one monogram, light up, and a line from
+     "The Nights" shows under the logo */
+  #brand .avA, #brand .avV { transition: transform 1.1s cubic-bezier(.2,.8,.2,1); }
+  #brand .gl { transition: opacity 1.1s ease, fill 1.1s ease; }
+  #brand.avicii .avA { transform: translateX(31px); } #brand.avicii .avV { transform: translateX(-32px); }
+  #brand.avicii .gl:not(.avg) { opacity: .45; }
+  #brand.avicii .avg { fill: #fff; filter: drop-shadow(0 0 6px rgba(255,214,150,.75)); }
+  #avQuote { position: fixed; z-index: 3; top: calc(58px + env(safe-area-inset-top)); left: calc(22px + env(safe-area-inset-left));
+    display: flex; flex-direction: column; gap: 2px; padding: 4px 26px 4px 0; color: #f4f1ff; pointer-events: auto;
+    opacity: 0; transform: translateY(-4px); transition: opacity 1.4s ease, transform 1.4s ease; filter: drop-shadow(0 1px 6px rgba(0,0,0,.6)); }
+  #avQuote.on { opacity: .9; transform: none; }
+  #avQuote.dim:not(:hover) { opacity: .3; }
+  #avQuote .avq { font: italic 300 13px/1.3 var(--font, system-ui), sans-serif; letter-spacing: .06em; }
+  #avQuote .avBy { font: 500 9.5px/1.2 system-ui, sans-serif; letter-spacing: .28em; text-transform: uppercase; opacity: .6; }
+  #avQuote .avX { position: absolute; right: 0; top: 2px; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%;
+    background: rgba(255,255,255,.1); color: #fff; font-size: 13px; line-height: 20px; opacity: 0; transition: opacity .2s; cursor: pointer; }
+  #avQuote:hover .avX, #avQuote .avX:focus-visible { opacity: 1; }
+  body:not(.running) #avQuote, body.skin-mp #avQuote { display: none; }
+  @media (max-width: 600px) { #avQuote { top: calc(44px + env(safe-area-inset-top)); } #avQuote .avq { font-size: 11.5px; } }
   body:not(.running) #brand, body.skin-mp #brand { display: none; }
   #legend { top: calc(62px + env(safe-area-inset-top)) !important; }
   @media (max-width: 600px) { #brand .brandMark { height: 22px; } #brand .brandWord { height: 11px; } #legend { top: calc(52px + env(safe-area-inset-top)) !important; } }
@@ -638,12 +668,14 @@
   <div class="lg" data-b="2"><i class="dot"></i><span>Highs</span><b><u></u></b></div>
 </div>
 
-<button id="discBtn" type="button" tabindex="-1"></button>
+<div id="updBar" role="status" hidden><span>A new version of Pulsewave is ready.</span><button id="updGo" class="primary" type="button">Refresh</button><button id="updLater" type="button">Later</button></div>
+<button id="discBtn" type="button" tabindex="-1"></button><button id="discX" type="button" tabindex="-1" title="Take the song off this visual" aria-label="Take the song off this visual">×</button>
 <div id="guideX" class="guide"></div><div id="guideY" class="guide"></div><div id="guideO" class="guide"></div>
 <div class="bigBox" data-big="clock" hidden><button class="bigMin" type="button" title="Back to the strip" aria-label="Put the time back in the strip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 10h-5V5M14 10l6-6M5 14h5v5M10 14l-6 6"/></svg></button></div>
 <div class="bigBox" data-big="tm" hidden><button class="bigMin" type="button" title="Back to the strip" aria-label="Put the timer back in the strip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 10h-5V5M14 10l6-6M5 14h5v5M10 14l-6 6"/></svg></button></div>
 <div class="bigBox" data-big="sw" hidden><button class="bigMin" type="button" title="Back to the strip" aria-label="Put the stopwatch back in the strip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 10h-5V5M14 10l6-6M5 14h5v5M10 14l-6 6"/></svg></button></div>
-<button id="brand" type="button" title="Pulsewave: back to the setup page" aria-label="Pulsewave: open the setup page"><svg class="brandMark" viewBox="0 0 261 110" aria-hidden="true"><defs><linearGradient id="pwgB" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#d946ef"/><stop offset=".35" stop-color="#a855f7"/><stop offset=".6" stop-color="#6366f1"/><stop offset=".8" stop-color="#3b82f6"/><stop offset="1" stop-color="#22d3ee"/></linearGradient></defs><g fill="url(#pwgB)"><rect x="4" y="48.5" width="13" height="13.0" rx="6.5" style="animation-delay:0.00s"/><rect x="24" y="42.0" width="13" height="26.0" rx="6.5" style="animation-delay:0.04s"/><rect x="44" y="32.0" width="13" height="46.0" rx="6.5" style="animation-delay:0.08s"/><rect x="64" y="26.0" width="13" height="58.0" rx="6.5" style="animation-delay:0.12s"/><rect x="84" y="32.0" width="13" height="46.0" rx="6.5" style="animation-delay:0.16s"/><rect x="104" y="19.0" width="13" height="72.0" rx="6.5" style="animation-delay:0.20s"/><rect x="124" y="5.0" width="13" height="100.0" rx="6.5" style="animation-delay:0.24s"/><rect x="144" y="18.0" width="13" height="74.0" rx="6.5" style="animation-delay:0.28s"/><rect x="164" y="31.0" width="13" height="48.0" rx="6.5" style="animation-delay:0.32s"/><rect x="184" y="27.0" width="13" height="56.0" rx="6.5" style="animation-delay:0.36s"/><rect x="204" y="35.0" width="13" height="40.0" rx="6.5" style="animation-delay:0.40s"/><rect x="224" y="42.0" width="13" height="26.0" rx="6.5" style="animation-delay:0.44s"/><rect x="244" y="48.5" width="13" height="13.0" rx="6.5" style="animation-delay:0.48s"/></g></svg><span class="bwWrap"><svg class="brandWord" viewBox="-2 -2 1005 67" aria-hidden="true"><g fill="currentColor"><g transform="translate(0 0)"><path class="gl" style="--d:0" d="M0 0H63A12 12 0 0 1 75 12V26A12 12 0 0 1 63 38H11V63H0V29H61A3 3 0 0 0 64 26V12A3 3 0 0 0 61 9H0Z"/></g><g transform="translate(115 0)"><path class="gl" style="--d:1" d="M0 0H12V49A5 5 0 0 0 17 54H65A5 5 0 0 0 70 49V0H82V50A13 13 0 0 1 69 63H13A13 13 0 0 1 0 50Z"/></g><g transform="translate(238 0)"><path class="gl" style="--d:2" d="M0 0H12V54H66V63H0Z"/></g><g transform="translate(341 0)"><path class="gl" style="--d:3" d="M12 0H76V9H15A3 3 0 0 0 12 12V23A3 3 0 0 0 15 26H67A12 12 0 0 1 79 38V51A12 12 0 0 1 67 63H1V54H64A3 3 0 0 0 67 51V39A4 4 0 0 0 63 35H12A12 12 0 0 1 0 23V12A12 12 0 0 1 12 0Z"/></g><g transform="translate(462 0)"><path class="gl" style="--d:4" d="M0 0H70V9H12V26H64V35H12V54H70V63H0Z"/></g><g transform="translate(575 0)"><path class="gl" style="--d:5" d="M0 0H12L32.5 47L56 0H68L91.5 47L111.5 0H123L97 63H86L62 14L38 63H26Z"/></g><g transform="translate(718 0)"><path class="gl" style="--d:6" d="M0 63L39 0H51L90 63H77L45 12L14 63Z"/></g><g transform="translate(820 0)"><path class="gl" style="--d:7" d="M0 0H13L44 51L74 0H86L50 63H38Z"/></g><g transform="translate(935 0)"><path class="gl" style="--d:8" d="M0 0H66V9H12V26H60V35H12V54H66V63H0Z"/></g></g></svg></span></button>
+<button id="brand" type="button" title="Pulsewave: back to the setup page" aria-label="Pulsewave: open the setup page"><svg class="brandMark" viewBox="0 0 261 110" aria-hidden="true"><defs><linearGradient id="pwgB" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#d946ef"/><stop offset=".35" stop-color="#a855f7"/><stop offset=".6" stop-color="#6366f1"/><stop offset=".8" stop-color="#3b82f6"/><stop offset="1" stop-color="#22d3ee"/></linearGradient></defs><g fill="url(#pwgB)"><rect x="4" y="48.5" width="13" height="13.0" rx="6.5" style="animation-delay:0.00s"/><rect x="24" y="42.0" width="13" height="26.0" rx="6.5" style="animation-delay:0.04s"/><rect x="44" y="32.0" width="13" height="46.0" rx="6.5" style="animation-delay:0.08s"/><rect x="64" y="26.0" width="13" height="58.0" rx="6.5" style="animation-delay:0.12s"/><rect x="84" y="32.0" width="13" height="46.0" rx="6.5" style="animation-delay:0.16s"/><rect x="104" y="19.0" width="13" height="72.0" rx="6.5" style="animation-delay:0.20s"/><rect x="124" y="5.0" width="13" height="100.0" rx="6.5" style="animation-delay:0.24s"/><rect x="144" y="18.0" width="13" height="74.0" rx="6.5" style="animation-delay:0.28s"/><rect x="164" y="31.0" width="13" height="48.0" rx="6.5" style="animation-delay:0.32s"/><rect x="184" y="27.0" width="13" height="56.0" rx="6.5" style="animation-delay:0.36s"/><rect x="204" y="35.0" width="13" height="40.0" rx="6.5" style="animation-delay:0.40s"/><rect x="224" y="42.0" width="13" height="26.0" rx="6.5" style="animation-delay:0.44s"/><rect x="244" y="48.5" width="13" height="13.0" rx="6.5" style="animation-delay:0.48s"/></g></svg><span class="bwWrap"><svg class="brandWord" viewBox="-2 -2 1005 67" aria-hidden="true"><g fill="currentColor"><g transform="translate(0 0)"><path class="gl" style="--d:0" d="M0 0H63A12 12 0 0 1 75 12V26A12 12 0 0 1 63 38H11V63H0V29H61A3 3 0 0 0 64 26V12A3 3 0 0 0 61 9H0Z"/></g><g transform="translate(115 0)"><path class="gl" style="--d:1" d="M0 0H12V49A5 5 0 0 0 17 54H65A5 5 0 0 0 70 49V0H82V50A13 13 0 0 1 69 63H13A13 13 0 0 1 0 50Z"/></g><g transform="translate(238 0)"><path class="gl" style="--d:2" d="M0 0H12V54H66V63H0Z"/></g><g transform="translate(341 0)"><path class="gl" style="--d:3" d="M12 0H76V9H15A3 3 0 0 0 12 12V23A3 3 0 0 0 15 26H67A12 12 0 0 1 79 38V51A12 12 0 0 1 67 63H1V54H64A3 3 0 0 0 67 51V39A4 4 0 0 0 63 35H12A12 12 0 0 1 0 23V12A12 12 0 0 1 12 0Z"/></g><g transform="translate(462 0)"><path class="gl" style="--d:4" d="M0 0H70V9H12V26H64V35H12V54H70V63H0Z"/></g><g transform="translate(575 0)"><path class="gl" style="--d:5" d="M0 0H12L32.5 47L56 0H68L91.5 47L111.5 0H123L97 63H86L62 14L38 63H26Z"/></g><g transform="translate(718 0)"><g class="avA"><path class="gl avg" style="--d:6" d="M0 63L39 0H51L90 63H77L45 12L14 63Z"/></g></g><g transform="translate(820 0)"><g class="avV"><path class="gl avg" style="--d:7" d="M0 0H13L44 51L74 0H86L50 63H38Z"/></g></g><g transform="translate(935 0)"><path class="gl" style="--d:8" d="M0 0H66V9H12V26H60V35H12V54H66V63H0Z"/></g></g></svg></span></button>
+<div id="avQuote" hidden><span class="avq">Live a life you will remember</span><span class="avBy">Avicii · The Nights</span><button type="button" class="avX" title="Hide the tribute for this song" aria-label="Hide the tribute for this song">×</button></div>
 <div id="ovr">
   <div id="askNp" class="ovl fade" hidden>
     <button class="askOpen" type="button" title="Tell Pulsewave which song is playing">✎ Other song</button>
@@ -763,14 +795,17 @@
 <div id="splash">
   <div>
     <button id="backBtn" type="button" hidden>← Back to the visuals</button>
+    <button id="spClose" type="button" title="Close: just the visuals, like a calm wallpaper (no music needed)" aria-label="Close the setup page and just show the visuals">×</button>
     <h1 aria-label="Pulsewave"><svg class="logoMark" viewBox="0 0 346 110" aria-hidden="true"><defs><linearGradient id="pwgS" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#d946ef"/><stop offset=".35" stop-color="#a855f7"/><stop offset=".6" stop-color="#6366f1"/><stop offset=".8" stop-color="#3b82f6"/><stop offset="1" stop-color="#22d3ee"/></linearGradient><filter id="pwgSf" x="-20%" y="-40%" width="140%" height="180%"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><g fill="url(#pwgS)" filter="url(#pwgSf)"><rect x="4" y="48.5" width="13" height="13.0" rx="6.5"/><rect x="30" y="42.0" width="13" height="26.0" rx="6.5"/><rect x="56" y="32.0" width="13" height="46.0" rx="6.5"/><rect x="82" y="26.0" width="13" height="58.0" rx="6.5"/><rect x="108" y="32.0" width="13" height="46.0" rx="6.5"/><rect x="134" y="19.0" width="13" height="72.0" rx="6.5"/><rect x="160" y="5.0" width="13" height="100.0" rx="6.5"/><rect x="186" y="18.0" width="13" height="74.0" rx="6.5"/><rect x="212" y="31.0" width="13" height="48.0" rx="6.5"/><rect x="238" y="27.0" width="13" height="56.0" rx="6.5"/><rect x="264" y="35.0" width="13" height="40.0" rx="6.5"/><rect x="290" y="42.0" width="13" height="26.0" rx="6.5"/><rect x="316" y="48.5" width="13" height="13.0" rx="6.5"/></g></svg><svg class="wordMark" viewBox="-2 -2 1005 67" aria-hidden="true"><g fill="currentColor"><path transform="translate(0 0)" d="M0 0H63A12 12 0 0 1 75 12V26A12 12 0 0 1 63 38H11V63H0V29H61A3 3 0 0 0 64 26V12A3 3 0 0 0 61 9H0Z"/><path transform="translate(115 0)" d="M0 0H12V49A5 5 0 0 0 17 54H65A5 5 0 0 0 70 49V0H82V50A13 13 0 0 1 69 63H13A13 13 0 0 1 0 50Z"/><path transform="translate(238 0)" d="M0 0H12V54H66V63H0Z"/><path transform="translate(341 0)" d="M12 0H76V9H15A3 3 0 0 0 12 12V23A3 3 0 0 0 15 26H67A12 12 0 0 1 79 38V51A12 12 0 0 1 67 63H1V54H64A3 3 0 0 0 67 51V39A4 4 0 0 0 63 35H12A12 12 0 0 1 0 23V12A12 12 0 0 1 12 0Z"/><path transform="translate(462 0)" d="M0 0H70V9H12V26H64V35H12V54H70V63H0Z"/><path transform="translate(575 0)" d="M0 0H12L32.5 47L56 0H68L91.5 47L111.5 0H123L97 63H86L62 14L38 63H26Z"/><path transform="translate(718 0)" d="M0 63L39 0H51L90 63H77L45 12L14 63Z"/><path transform="translate(820 0)" d="M0 0H13L44 51L74 0H86L50 63H38Z"/><path transform="translate(935 0)" d="M0 0H66V9H12V26H60V35H12V54H66V63H0Z"/></g></svg></h1>
     <p class="sub">Visuals that move with whatever you're playing.</p>
     <div class="genre-pick"><p>What are you listening to?</p><div id="splashGenres" role="tablist" aria-label="Genre"></div></div>
     <div class="sources">
       <button data-src="mic" class="iphone-only"><b>Listen with the iPhone mic</b><small>Play your music on a speaker, Bluetooth speaker, TV or another phone and keep the iPhone near it</small></button>
-      <button data-src="tab" class="desktop-only"><b>Capture tab / system audio</b><small>Spotify Web, YouTube, SoundCloud, Mixcloud…</small></button>
+      <button data-src="screen" class="desktop-only srcMain"><b>Share my screen's sound</b><small>One click: opens on Entire screen with system audio on. Catches the Spotify app, YouTube, games, anything</small></button>
+      <button data-src="tab" class="desktop-only"><b>Capture a tab</b><small>Just one browser tab: Spotify Web, YouTube, SoundCloud, Mixcloud…</small></button>
       <button data-src="mic" class="desktop-only"><b>Microphone / line-in</b><small>Speakers in the room, or a loopback device (also catches an iPhone AirPlaying to this computer)</small></button>
       <label class="btn"><b>Open audio file</b><small class="desktop-only">MP3, FLAC, M4A… pick several for a playlist, or drop them anywhere</small><small class="iphone-only">From the Files app: downloaded tracks, DJ mixes, voice memos</small><input id="file" type="file" accept="audio/*" multiple hidden></label>
+      <button data-src="calm" class="srcCalm"><b>Just the visuals</b><small>No music needed: a calm, slowly moving wallpaper</small></button>
       <div class="btn demo"><b>Play a demo</b><small>Built-in tracks, no setup. The mix changes style every 40 s, so it's a good way to try Auto.</small>
         <span class="row"><button data-src="demo" data-style="electro">Electronic</button><button data-src="demo" data-style="indie">Indie</button><button data-src="demo" data-style="hiphop">Hip-hop</button><button data-src="demo" data-style="techno">Techno</button><button data-src="demo" data-style="ambient">Ambient</button><button data-src="demo" data-style="mix" title="Five styles in a row, 40 s each – try it with Auto on">Mix of all 5</button></span>
       </div>
@@ -826,6 +861,10 @@
       <button class="toggle" data-key="coverSpin" title="The cover turns slowly, like a record with a hole in the middle">Spin the cover</button>
       <button class="toggle" data-key="vizText" title="Equations, readouts and labels inside visuals like Equations and Monitor (J). Off gives the plots the whole width">Text in visuals</button>
     </div>
+    <h3>Big time and timer font</h3>
+    <div class="tgs" id="tfOpts"></div>
+    <h3>Bright visuals at night</h3>
+    <div class="tgs" id="nbOpts"><button data-nb="auto" title="Light scenes (Engraving, the posters…) turn dark after sunset">Dark at night</button><button data-nb="on" title="Always show the light scenes in dark">Always dark</button><button data-nb="off" title="Always as drawn">As drawn</button></div>
     <p class="note">Everything fades after 5 s without movement. Hover an item for its pin (keep it on screen) and × (hide it).</p>
   </div>
   <div id="popAuto" class="pop" hidden>
@@ -863,6 +902,7 @@
     <div class="tgs"><button data-csrc="cover">From the cover</button><button data-csrc="weather">From the weather</button><button data-csrc="custom">My colours</button></div>
     <div id="swatches" class="swatches" role="group" aria-label="Palettes"></div>
     <div class="row2 custom"><label><input type="color" id="cLow"> Lows</label><label><input type="color" id="cMid"> Mids</label><label><input type="color" id="cHigh"> Highs</label><button id="cReset" title="Back to the default colours">Reset</button></div>
+    <div class="row2"><button id="cBest" title="The colours made for this visual (or its cover's, or its category's)">↺ Best colours for this visual</button></div>
     <div class="ph"><span>Change colours automatically</span><button class="sw" data-sw="colorAuto" role="switch" aria-label="Change colours automatically"></button></div>
     <div class="sl" id="colorSpeedRow"><label for="colorCycle">New colours every</label><input type="range" id="colorCycle" min="1" max="30" step="1"><output for="colorCycle"></output></div>
   </div>
@@ -1041,7 +1081,7 @@ const DEFAULTS = { genre: 'all', mode: 'waves', palBy: {}, modeBy: {}, sens: 1, 
   pins: { legend: false, np: false, wx: false, study: true }, cursor: false, bg: 'stars', bgPrev: 'stars', bgDim: 0.35, favs: [], lyStyle: 'subs', lyReact: 1, lyBox: null, textSrc: 'title',
   colorAuto: false, colorCycle: 4, custom: { low: '#ff2bd6', mid: '#7a5cff', high: '#00e5ff' }, tipsOff: false, tipsSeen: [], geo: null, npStyle: 'card',
   strip: { clock: true, wx: true }, visCol: {}, sky: 'auto', bigTimer: false, songVis: true, coverSpin: false, vizText: true, trail: 'stardust', stripPos: null,
-  npPos: null, npMin: false, bigTimerPref: true, bigClock: false, bigSw: false, bigPos: {}, hudMini: false };
+  npPos: null, npMin: false, bigTimerPref: true, bigClock: false, bigSw: false, bigPos: {}, hudMini: false, nightBright: 'auto', timerFont: 'thin', coverOff: {} };
 const S = JSON.parse(JSON.stringify(DEFAULTS));
 try {
   const saved = JSON.parse(localStorage.getItem(STORE) || localStorage.getItem('pulsewave.settings.v2') || 'null');
@@ -1184,19 +1224,24 @@ async function startSource(kind, file, style) {
   ensureCtx();
   setMsg('');
   try {
-    if (kind === 'tab' || kind === 'self') await startCapture(kind === 'self');
+    if (kind === 'tab' || kind === 'self' || kind === 'screen') await startCapture(kind === 'self', kind === 'screen');
+    else if (kind === 'calm') startCalm();
     else if (kind === 'none') { teardown(); setSrcLabel('Waiting for sound'); }
     else if (kind === 'mic') await startMic();
     else if (kind === 'file') startFile(file);
     else if (kind === 'demo') startDemo(style);
-    R.srcKind = kind === 'self' ? 'tab' : kind;
+    R.srcKind = kind === 'self' || kind === 'screen' ? 'tab' : kind;
     if (MINI.on) R.player = MINI_PLAYER;
     else if (kind === 'tab' || kind === 'mic') {
       useSpotifyPlayer();
       if (!spTok() && !R.spTip) { R.spTip = 1; setTimeout(() => toast('Tip: connect Spotify (Tuning → Spotify) to see the song, cover and lyrics here.'), 2500); }
     }
     A.bpm = 0; A.pulse = 0; A.quiet = 0; A.oT.length = 0; A.oV.length = 0; A.since = 0; TEMPO.cand = 0; TEMPO.n = 0;
-    if (S.adapt) autoNewSong();
+    if (kind === 'calm') {                 // wallpaper mode: a calm scene, no Auto switching
+      S.adapt = false;
+      const calmIds = listFor('calm').map(m => m.id);
+      if (!calmIds.includes(S.mode)) { S.genre = 'calm'; setMode(calmIds.includes(S.modeBy.calm) ? S.modeBy.calm : 'north'); }
+    } else if (S.adapt) autoNewSong();
     R.running = true;
     document.body.classList.add('running');
     keepAwake();
@@ -1211,12 +1256,12 @@ async function startSource(kind, file, style) {
   }
 }
 
-async function startCapture(self) {
+async function startCapture(self, screen) {
   if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia)
     throw new Error(IOS ? 'iPhone and iPad can’t capture audio output. Use the mic (play music on a speaker) or open a file.'
                         : 'This browser can’t capture tab audio. Try Chrome or Edge, or use the microphone / a file.');
   const stream = await navigator.mediaDevices.getDisplayMedia({
-    video: true,
+    video: screen ? { displaySurface: 'monitor' } : true, monitorTypeSurfaces: 'include',
     audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
     systemAudio: self ? 'exclude' : 'include', selfBrowserSurface: self ? 'include' : 'exclude', surfaceSwitching: 'include', preferCurrentTab: !!self,
   });
@@ -1235,6 +1280,25 @@ async function startCapture(self) {
   setSrcLabel(audio[0].label || 'Captured audio');
 }
 
+// Wallpaper: no music, just the visuals moving calmly. A soft, slowly breathing chord and a whisper of air feed the
+// analysis, but never reach the speakers.
+function startCalm() {
+  teardown();
+  const nodes = [], bus = actx.createGain(); bus.gain.value = 0.35; bus.connect(analyser);
+  [110, 164.8, 220, 277.2, 329.6, 440, 659.3, 880].forEach((f, i) => {
+    const o = actx.createOscillator(), g = actx.createGain(), lfo = actx.createOscillator(), lg = actx.createGain();
+    o.type = i % 2 ? 'triangle' : 'sine'; o.frequency.value = f; o.detune.value = (i - 3.5) * 3;
+    g.gain.value = 0.05 / (1 + i * 0.3); lfo.frequency.value = 0.025 + i * 0.013; lg.gain.value = 0.045 / (1 + i * 0.3);
+    lfo.connect(lg); lg.connect(g.gain); o.connect(g); g.connect(bus); o.start(); lfo.start(); nodes.push(o, lfo);
+  });
+  const nb = actx.createBuffer(1, actx.sampleRate * 2, actx.sampleRate), d = nb.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  const ns = actx.createBufferSource(), hp = actx.createBiquadFilter(), ng = actx.createGain();
+  ns.buffer = nb; ns.loop = true; hp.type = 'highpass'; hp.frequency.value = 4500; ng.gain.value = 0.03;
+  ns.connect(hp); hp.connect(ng); ng.connect(bus); ns.start(); nodes.push(ns);
+  stopCurrent = () => { nodes.forEach(n => { try { n.stop(); } catch (e) {} }); bus.disconnect(); };
+  setSrcLabel('Just the visuals · no music');
+}
 async function startMic() {
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia)
     throw new Error(location.protocol === 'https:' || location.hostname === 'localhost'
@@ -2157,7 +2221,7 @@ function drawWaves() {
 function drawOrbit() {
   const cx = W / 2, cy = H / 2;
   const Rr = MIN * (0.2 + A.band[0] * 0.04 + A.beat * 0.025);
-  if (R.np && S.songVis) songCaption(cx, cy + MIN * 0.265);                    // still, just under the rings: their peaks sweep over it
+  if (R.np && songIn()) songCaption(cx, cy + MIN * 0.265);                    // still, just under the rings: their peaks sweep over it
   lastPts.length = 0;
   WAVE_LAYERS.forEach((Ly, j) => {
     const c = P().band[Ly.b];
@@ -2174,7 +2238,7 @@ function drawOrbit() {
   const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, Rr * 0.8);
   g.addColorStop(0, rgba(c, 0.1 + A.beat * 0.3)); g.addColorStop(1, rgba(c, 0));
   ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, Rr * 0.8, 0, TAU); ctx.fill();
-  if (R.np && S.songVis) coverDisc(cx, cy, MIN * 0.13, P());
+  if (R.np && songIn()) coverDisc(cx, cy, MIN * 0.13, P());
 }
 
 // Silk: three ribbons of fine lines. The lows swell, the mids ripple and the highs shimmer.
@@ -2218,7 +2282,7 @@ function drawPulse(dt) {
   if (A.kickN !== PULSE.kick) { if (PULSE.kick >= 0) PULSE.rings.push({ t: 0, s: 0.6 + Math.min(1, A.beat) * 0.6 }); PULSE.kick = A.kickN; if (PULSE.rings.length > 8) PULSE.rings.shift(); }
   PULSE.orb += (A.band[0] * 0.8 + A.beat * 0.6 - PULSE.orb) * Math.min(1, dt * 10);
   const R0 = MIN * (0.1 + PULSE.orb * 0.05), RING = R0 * 1.3, AMP = MIN * 0.19;
-  if (R.np && S.songVis) songCaption(cx, Math.min(cy + MIN * 0.4, H - MIN * 0.11));   // still, under the rings
+  if (R.np && songIn()) songCaption(cx, Math.min(cy + MIN * 0.4, H - MIN * 0.11));   // still, under the rings
   for (let i = PULSE.rings.length - 1; i >= 0; i--) {                      // shockwaves
     const r = PULSE.rings[i];
     r.t += dt * k * 0.55;
@@ -2252,7 +2316,7 @@ function drawPulse(dt) {
   ctx.fillStyle = og; ctx.beginPath(); ctx.arc(cx, cy, R0 * 2.3, 0, TAU); ctx.fill();
   ctx.fillStyle = rgba(pal.band[2], 0.3 + A.band[2] * 0.4);               // a slow dotted orbit
   for (let i = 0; i < 60; i++) { const a = i / 60 * TAU + A.rot * 0.5, r = RING + AMP + MIN * 0.1; ctx.fillRect(cx + Math.cos(a) * r - 1, cy + Math.sin(a) * r - 1, 2, 2); }
-  if (R.np && S.songVis) coverDisc(cx, cy, MIN * 0.098 * (1 + PULSE.orb * 0.03), pal);   // the song in the heart of it
+  if (R.np && songIn()) coverDisc(cx, cy, MIN * 0.098 * (1 + PULSE.orb * 0.03), pal);   // the song in the heart of it
 }
 
 // Wireframe (id 'mirror'): one jagged wireframe mountain range of the spectrum, lows on the left, highs on the right.
@@ -2357,6 +2421,7 @@ function drawBars(dt) {
 // The song inside a visual: its cover in a circle (centred, letterboxing cropped away) with a thin ring, and the title
 // and artist under it. Calm on purpose: it barely moves, so it's easy on the eye.
 const hasCover = () => !!(R.np && R.np.cover && coverImg.complete && coverImg.naturalWidth);
+const songIn = () => S.songVis && !(S.coverOff && S.coverOff[S.mode]);
 function coverDisc(cx, cy, r, pal) {
   R.disc = { x: cx + (R.cvX || 0), y: cy + (R.cvY || 0), r, t: R.now };           // where it is, for the spin button
   ctx.globalCompositeOperation = 'source-over';
@@ -2415,7 +2480,7 @@ function drawHalo(dt) {
   const g = ctx.createRadialGradient(cx, cy, rc * 0.6, cx, cy, rc * 3.2);
   g.addColorStop(0, rgba(pal.band[0], 0.2 + HALO.lv[0] * 0.2)); g.addColorStop(1, rgba(pal.band[0], 0));
   ctx.fillStyle = g; ctx.fillRect(cx - rc * 3.2, cy - rc * 3.2, rc * 6.4, rc * 6.4);
-  if (S.songVis) songCaption(cx, cy + R0 * 1.03 + MIN * 0.04);                 // still, under the silk lines
+  if (songIn()) songCaption(cx, cy + R0 * 1.03 + MIN * 0.04);                 // still, under the silk lines
   ctx.lineWidth = TOUCH ? 1.1 : 1;
   lastPts.length = 0;
   for (let b = 0; b < 3; b++) {
@@ -2432,7 +2497,7 @@ function drawHalo(dt) {
       if (j === 4 && b === 1) for (let i = 0; i < N; i += 15) lastPts.push([xs[i], ys[i], col]);
     }
   }
-  if (S.songVis) coverDisc(cx, cy, rc, pal);
+  if (songIn()) coverDisc(cx, cy, rc, pal);
   else {                                                                         // without the song: a soft core of light
     const cg = ctx.createRadialGradient(cx, cy, 0, cx, cy, rc * 1.1);
     cg.addColorStop(0, rgba(light(pal.band[0], 0.6), 0.55 + HALO.lv[0] * 0.3)); cg.addColorStop(0.5, rgba(pal.band[0], 0.18)); cg.addColorStop(1, rgba(pal.band[0], 0));
@@ -2695,7 +2760,7 @@ function drawVinyl(dt) {
   const lr = Rr * 0.33 * (1 + A.band[0] * 0.05);
   g = ctx.createRadialGradient(cx, cy, 0, cx, cy, lr); g.addColorStop(0, rgba(light(lo, 0.25), 1)); g.addColorStop(1, rgba(lo, 1));
   ctx.fillStyle = g; disc(cx, cy, lr); ctx.fill();
-  if (hasCover() && S.songVis) {
+  if (hasCover() && songIn()) {
     const nw = coverImg.naturalWidth, nh = coverImg.naturalHeight, side = Math.min(nw, R.np.source === 'yt' && nw / nh < 1.5 ? nh * 0.75 : nh);
     ctx.save(); ctx.translate(cx, cy); ctx.rotate(VINYL.rot); ctx.beginPath(); ctx.arc(0, 0, lr, 0, TAU); ctx.clip();
     ctx.drawImage(coverImg, (nw - side) / 2, (nh - side) / 2, side, side, -lr, -lr, lr * 2, lr * 2); ctx.restore();
@@ -3935,14 +4000,14 @@ const SKY_ORDER = ['sun', 'sunset', 'moon', 'crescent'], SKY_MODES = ['tide', 'd
 const SKY_HOME = { sundown: 'sunset', dusk: 'sun', lineart: 'moon', fireflies: 'moon' };   // what Auto means for scenes with their own look
 function skyNow() {
   if (S.sky !== 'auto' && S.sky !== 'cycle') return S.sky;
-  if (S.sky === 'cycle') return SKY_ORDER[Math.floor(SKYT.cyc / 20) % 4];
+  if (S.sky === 'cycle') return SKY_ORDER[Math.floor(SKYT.v || 0) % 4];
   if (SKY_HOME[S.mode]) return SKY_HOME[S.mode];
   const ph = wxPhase();
   return ph === 'night' ? 'moon' : ph === 'day' ? 'sun' : 'sunset';
 }
 const SKYT = { v: null, cyc: 0 };
 function tickSky(dt) {                                                           // move the sky toward its target the short way round
-  if (S.sky === 'cycle') SKYT.cyc += dt;
+  if (S.sky === 'cycle') { SKYT.v = ((SKYT.v == null ? 0 : SKYT.v) + dt / 30) % 4; return; }   // round and round, never stopping: 30 s from each to the next
   const tgt = SKY_ORDER.indexOf(skyNow());
   if (SKYT.v == null) { SKYT.v = tgt; return; }
   let d = ((tgt - SKYT.v) % 4 + 6) % 4 - 2; if (d <= -1.999) d = 2;
@@ -4087,6 +4152,7 @@ function drawBreathe(dt) {
   const og = ctx.createRadialGradient(cx, cy, 0, cx, cy, R0 * 1.6);
   og.addColorStop(0, rgba(light(pal.band[1], 0.6), 0.55)); og.addColorStop(0.5, rgba(pal.band[0], 0.18)); og.addColorStop(1, rgba(pal.band[0], 0));
   ctx.fillStyle = og; ctx.beginPath(); ctx.arc(cx, cy, R0 * 1.6, 0, TAU); ctx.fill();
+  if (R.np && songIn()) coverDisc(cx, cy, MIN * 0.085 * (1 + breath * 0.05), pal);   // the song, cradled in the light
 }
 
 /* ------------------------------------------------------------------- Plasma */
@@ -5363,6 +5429,9 @@ const palDefault = id => Math.max(0, PALETTES.findIndex(p => p.name === (GENRE_B
 S.favs = Array.isArray(S.favs) ? S.favs.filter(id => MODE_BY_ID[id]) : [];
 if (!BG_STYLES.some(x => x[0] === S.bg)) S.bg = 'stars';
 if (!['auto', 'sun', 'sunset', 'moon', 'crescent', 'cycle'].includes(S.sky)) S.sky = 'auto';
+if (!['auto', 'on', 'off'].includes(S.nightBright)) S.nightBright = 'auto';
+if (!['thin', 'light', 'bold', 'rounded', 'serif', 'mono', 'digital', 'classic'].includes(S.timerFont)) S.timerFont = 'thin';
+if (!S.coverOff || typeof S.coverOff !== 'object') S.coverOff = {};
 if (!['subs', 'karaoke', 'behind', 'react', 'smart', 'top'].includes(S.lyStyle)) S.lyStyle = 'subs';
 if (!['title', 'lyrics', 'custom'].includes(S.textSrc)) S.textSrc = 'title';
 if (!['card', 'text'].includes(S.npStyle)) S.npStyle = 'card';
@@ -5570,6 +5639,7 @@ function setNowPlaying(np) {
   } else { coverImg.hidden = true; coverImg.removeAttribute('src'); R.coverPal = null; }
   loadLyrics(np);
   mediaSession(np);
+  aviCheck();
   applyOverlays();
   if (document.body.classList.contains('skin-mp')) renderMp();
 }
@@ -5644,7 +5714,21 @@ async function playIndex(i) {
   if (list[R.plIdx] !== file) return;
   setNowPlaying({ title: tags.title || base, artist: tags.artist || '', album: tags.album || '', cover: tags.cover || null, source: 'file' });
 }
-audioEl.addEventListener('ended', () => { if (R.player && R.player.kind === 'file') R.player.next(); });
+audioEl.addEventListener('ended', () => { aviCheck(true); if (R.player && R.player.kind === 'file') R.player.next(); });
+/* Avicii tribute: the logo's ΛV becomes a monogram and a line from "The Nights" shows under it while an Avicii song plays.
+   × hides it for that song; it goes away by itself when the song ends or changes. */
+const AVI = { key: '', off: '' };
+function aviCheck(ended) {
+  const np = R.np, key = np ? (np.artist || '') + '|' + (np.title || '') : '';
+  const isAvi = !ended && !!np && /\bavicii\b/i.test((np.artist || '') + ' ' + (np.title || ''));
+  if (key !== AVI.key) { AVI.key = key; if (AVI.off && AVI.off !== key) AVI.off = ''; }
+  const on = isAvi && AVI.off !== key;
+  $('#brand').classList.toggle('avicii', on);
+  const q = $('#avQuote');
+  if (on) { q.hidden = false; requestAnimationFrame(() => q.classList.add('on')); }
+  else if (!q.hidden) { q.classList.remove('on'); setTimeout(() => { if (!q.classList.contains('on')) q.hidden = true; }, 1400); }
+}
+$('#avQuote .avX').addEventListener('click', e => { e.stopPropagation(); AVI.off = AVI.key; aviCheck(); });
 audioEl.addEventListener('loadedmetadata', () => { if (R.np && R.np.source === 'file') { R.np.duration = audioEl.duration; } });
 
 const SPOTIFY_PLAYER = {
@@ -6225,6 +6309,43 @@ function clockText() {
   if (!st.h24) h = h % 12 || 12;
   return { t: `${st.h24 ? String(h).padStart(2, '0') : h}:${String(now.getMinutes()).padStart(2, '0')}`, d: now.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' }) };
 }
+// Night mode for light scenes: shown inverted (dark paper, light ink), after sunset or always
+const BRIGHT_MODES = ['engrave', 'poster', 'lyricprint'], NB = { on: false };
+function applyNight() {
+  const m = curMode(), pal = P(), lum = (0.2126 * pal.bgRgb[0] + 0.7152 * pal.bgRgb[1] + 0.0722 * pal.bgRgb[2]) / 255;
+  const bright = BRIGHT_MODES.includes(m.id) || (m.bg === 'self' && lum > 0.62 && ['lineart'].includes(m.id));
+  const on = R.running && bright && (S.nightBright === 'on' || (S.nightBright === 'auto' && wxPhase() === 'night'));
+  if (on !== NB.on) { NB.on = on; document.body.classList.toggle('night-bright', on); }
+}
+const TIMER_FONTS = [['thin', 'Thin'], ['light', 'Light'], ['bold', 'Bold'], ['rounded', 'Rounded'], ['serif', 'Serif'], ['mono', 'Mono'], ['digital', 'Digital'], ['classic', 'Classic']];
+function timerFont(size) {
+  const f = S.timerFont;
+  return f === 'light' ? `300 ${size}px ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`
+    : f === 'bold' ? `650 ${size}px ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`
+    : f === 'rounded' ? `500 ${size}px ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", "Nunito", "Varela Round", system-ui, sans-serif`
+    : f === 'serif' ? `300 ${size}px "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Times New Roman", serif`
+    : f === 'mono' ? `300 ${size * 0.92}px ui-monospace, "SF Mono", Menlo, Consolas, "Roboto Mono", monospace`
+    : f === 'classic' ? `400 ${size}px Tahoma, Verdana, "Segoe UI", sans-serif`
+    : `200 ${size}px ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`;
+}
+// Digital: seven-segment digits, the unlit segments faintly there, like an old clock radio
+const SEG = { 0: 'abcdef', 1: 'bc', 2: 'abged', 3: 'abgcd', 4: 'fgbc', 5: 'afgcd', 6: 'afgedc', 7: 'abc', 8: 'abcdefg', 9: 'abcdfg' };
+function segWidth(txt, size) { let w = 0; for (const ch of txt) w += ch === ':' ? size * 0.22 : ch === '.' ? size * 0.16 : size * 0.62; return w; }
+function drawSeg(c, txt, cx, cy, size) {
+  const dw = size * 0.46, dh = size * 0.78, t = size * 0.085, x0 = cx - segWidth(txt, size) / 2, y0 = cy - dh / 2, col = c.fillStyle;
+  const bar = (x, y, w, h) => { c.beginPath(); c.roundRect ? c.roundRect(x, y, w, h, t / 2) : c.rect(x, y, w, h); c.fill(); };
+  let x = x0;
+  for (const ch of txt) {
+    if (ch === ':') { bar(x + size * 0.07, cy - dh * 0.22 - t / 2, t, t); bar(x + size * 0.07, cy + dh * 0.22 - t / 2, t, t); x += size * 0.22; continue; }
+    if (ch === '.') { bar(x + size * 0.04, y0 + dh - t, t, t); x += size * 0.16; continue; }
+    const on = SEG[ch] || '', g = t * 0.25, half = dh / 2;
+    const segs = { a: [x + t, y0, dw - 2 * t, t], d: [x + t, y0 + dh - t, dw - 2 * t, t], g: [x + t, y0 + half - t / 2, dw - 2 * t, t],
+      f: [x, y0 + t - g, t, half - t], b: [x + dw - t, y0 + t - g, t, half - t], e: [x, y0 + half + g, t, half - t], c: [x + dw - t, y0 + half + g, t, half - t] };
+    for (const k in segs) { const a = c.globalAlpha; if (!on.includes(k)) c.globalAlpha = a * 0.08; bar(...segs[k]); c.globalAlpha = a; }
+    x += size * 0.62;
+  }
+  c.fillStyle = col;
+}
 const swSecs = () => ST.swAcc + (ST.swRun ? (performance.now() - ST.swStart) / 1000 : 0);
 // Where they look best on each visual: [front or behind, height (share of the screen), size, style]. Anything not listed:
 // behind, in the middle. Over an object in the middle they move up into the free space above it, never onto the cover.
@@ -6262,7 +6383,7 @@ function drawBigTimer(dt) {
   const free = R.running && !(S.study.on && R.studyCards);
   for (const key in BIG) { const b = BIG[key]; b.k += ((free && S[BIG_KEY[key]] ? 1 : 0) - b.k) * Math.min(1, dt * 3.2); }
   const mpSkin = document.body.classList.contains('skin-mp');
-  const spot = mpSkin ? ['front', 0.17, 0.6, 'mp'] : TIMER_SPOT[S.mode] || ['behind', 0.5], front = spot[0] === 'front', style = spot[3] || spot[0];
+  const spot = mpSkin ? ['front', 0.17, 0.6, 'mp'] : S.mode === 'breathe' && R.np && songIn() ? ['front', 0.15, 0.72] : TIMER_SPOT[S.mode] || ['behind', 0.5], front = spot[0] === 'front', style = spot[3] || spot[0];
   if (R.bigInkMode !== S.mode) { R.bigInkMode = S.mode; R.bigInk = {}; }
   const big = (front ? clamp(MIN * 0.17, 52, 200) : clamp(MIN * 0.22, 64, 250)) * (spot[2] || 1);
   // a stack: the first one shown is the big one, the others sit under it, smaller
@@ -6304,8 +6425,8 @@ function bigItem(key, e, cx, cy, size, style) {
   else { txt = fmtClock(swSecs(), true); label = 'STOPWATCH'; }
   ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   const mp = style === 'mp', MPF = 'Tahoma, Verdana, "Segoe UI", sans-serif';
-  ctx.font = mp ? `400 ${size}px ${MPF}` : `200 ${size}px ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`;
-  const tw = ctx.measureText(txt).width;
+  ctx.font = mp ? `400 ${size}px ${MPF}` : timerFont(size);
+  const tw = !mp && S.timerFont === 'digital' ? segWidth(txt, size) : ctx.measureText(txt).width;
   if (mp) { ctx.restore(); return mpReadout(octx, key, txt, label, bar, cx, cy, size, e, tw, MPF); }
   return frontInk(key, txt, label, bar, cx, cy, size, e, tw, pal, style, self);
 }
@@ -6332,7 +6453,8 @@ function mpReadout(ctx, key, txt, label, bar, cx, cy, size, e, tw, MPF) {
 }
 function frontInk(key, txt, label, bar, cx, cy, size, e, tw, pal, style, self) {
   if (style === 'behind') {                                                      // behind the visual (blended into scenes), and always readable
-    ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = `200 ${size}px ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`;
+    ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = timerFont(size);
+    if (S.timerFont === 'digital') { ctx.globalAlpha = e * 0.85; ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.shadowColor = rgba(pal.band[1], 0.7); ctx.shadowBlur = size * 0.15; drawSeg(ctx, txt, cx, cy, size); ctx.shadowBlur = 0; bigExtras(ctx, key, label, bar, cx, cy, size, e, false, pal); ctx.restore(); const w = Math.max(tw, size * 2.3) + size * 0.3; return { x: cx - w / 2, y: cy - size * 0.82, w, h: size * 1.55 }; }
     ctx.globalAlpha = e * 0.78; ctx.globalCompositeOperation = self ? 'soft-light' : 'destination-over';
     ctx.shadowColor = rgba(pal.band[1], 0.7); ctx.shadowBlur = size * 0.2; ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.fillText(txt, cx, cy);
     ctx.globalCompositeOperation = 'lighter'; ctx.shadowBlur = 0; ctx.fillStyle = 'rgba(255,255,255,.16)'; ctx.fillText(txt, cx, cy);
@@ -6373,7 +6495,8 @@ function inkMask(key, box) {                                                    
       g.drawImage(canvas, box.x * DPR, box.y * DPR, box.w * DPR, box.h * DPR, 0, 0, sw, sh);
       const d = g.getImageData(0, 0, sw, sh), a = d.data; let any = false;
       for (let i = 0; i < a.length; i += 4) {
-        const l = (0.2126 * a[i] + 0.7152 * a[i + 1] + 0.0722 * a[i + 2]) / 255, k = clamp((l - 0.47) / 0.15, 0, 1);
+        let l = (0.2126 * a[i] + 0.7152 * a[i + 1] + 0.0722 * a[i + 2]) / 255; if (NB.on) l = Math.max(0, Math.min(1, (0.78 * (1 - l) - 0.5) * 1.15 + 0.5));   // night mode shows the scene inverted
+        const k = clamp((l - 0.47) / 0.15, 0, 1);
         a[i] = a[i + 1] = a[i + 2] = 0; a[i + 3] = Math.round(k * 255); if (k > 0.02) any = true;
       }
       g.putImageData(d, 0, 0); m.any = any;
@@ -6383,10 +6506,12 @@ function inkMask(key, box) {                                                    
 }
 function bigPaint(c, key, txt, label, bar, cx, cy, size, e, dark, pal) {          // the digits, label and bar in white (or dark) ink
   c.save(); c.textAlign = 'center'; c.textBaseline = 'middle'; c.globalCompositeOperation = 'source-over';
-  c.font = `200 ${size}px ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`;
+  c.font = timerFont(size);
   c.globalAlpha = e * (dark ? 0.92 : 0.84);
   c.shadowColor = dark ? 'rgba(255,255,255,.3)' : 'rgba(0,0,0,.45)'; c.shadowBlur = size * (dark ? 0.06 : 0.12);
-  c.fillStyle = dark ? 'rgba(14,10,30,.95)' : 'rgba(255,255,255,.96)'; c.fillText(txt, cx, cy); c.shadowBlur = 0;
+  c.fillStyle = dark ? 'rgba(14,10,30,.95)' : 'rgba(255,255,255,.96)';
+  if (S.timerFont === 'digital') drawSeg(c, txt, cx, cy, size); else c.fillText(txt, cx, cy);
+  c.shadowBlur = 0;
   bigExtras(c, key, label, bar, cx, cy, size, e, dark, pal);
   c.restore();
 }
@@ -6706,7 +6831,7 @@ function frame(nowMs) {
   ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
 
   tickLyrics();
-  if (frameNo % 6 === 0) { tickStudy(); updatePlayerUI(); if (S.lyBox) liftLyrics(); const nowB = performance.now(); $('#brand').classList.toggle('dim', nowB - R.lastMove > 7000 || (!!R.brandDimAt && nowB > R.brandDimAt && document.body.classList.contains('idle'))); }
+  if (frameNo % 6 === 0) { tickStudy(); updatePlayerUI(); if (S.lyBox) liftLyrics(); const nowB = performance.now(); const dimB = nowB - R.lastMove > 7000 || (!!R.brandDimAt && nowB > R.brandDimAt && document.body.classList.contains('idle')); $('#brand').classList.toggle('dim', dimB); $('#avQuote').classList.toggle('dim', dimB); }
   if (++frameNo % 3 === 0) {
     lgBars.forEach((u, k) => { u.style.width = Math.min(100, A.band[k] / 1.1 * 100) + '%'; });
     if (frameNo % 12 === 0) { $('#bpm').textContent = A.bpm ? `${bpmShown()} BPM` : '— BPM'; if (S.adapt) syncAutoUI(); }
@@ -6843,7 +6968,7 @@ function setMode(id) {
   if (!MODE_BY_ID[id]) return;
   takeControl();
   const prevMode = S.mode;
-  S.mode = id; S.modeBy[S.genre] = id; SKYT.v = null;
+  S.mode = id; S.modeBy[S.genre] = id; if (S.sky !== 'cycle') SKYT.v = null;
   R.particles.length = 0; R.cycleT = 0;
   if (prevMode === 'tide' && id !== 'tide' && S.sens !== 1) S.sens = 1;           // leaving Tide puts Sensitivity back to 1×
   resetView();                                                                   // a new visual starts in its default view
@@ -6859,6 +6984,7 @@ function setSpeed(v) { takeControl(); S.speed = clamp(Math.round(v * 20) / 20, 0
 function toggleKey(k) {
   if (k === 'lyricsOn') return toggleLyrics();
   S[k] = !S[k];
+  if (k === 'songVis' && S.songVis) S.coverOff = {};                             // on again: everywhere
   if (k === 'cursor' && !S.cursor) resetView();                                  // off: every visual back to its default view
   if (k === 'tipsOff' && !S.tipsOff) { S.tipsSeen = []; tipUse = 0; toast('Tips are on again.'); }
   applyUI(); save();
@@ -6892,6 +7018,9 @@ function applyUI() {
   } else if (!$('#popSky').hidden) $('#popSky').hidden = true;
   document.body.classList.toggle('skin-y2k', S.genre === 'retro');
   document.body.classList.toggle('hud-mini', !!S.hudMini); $('#hudMini').hidden = !S.hudMini;
+  applyNight();
+  $$('#nbOpts [data-nb]').forEach(b => b.classList.toggle('on', b.dataset.nb === S.nightBright));
+  $$('#tfOpts [data-tf]').forEach(b => b.classList.toggle('on', b.dataset.tf === S.timerFont));
   if (S.hudMini) $('#hmLabel').textContent = `${genre().name} · ${curMode().name}`;
   const mpOn = S.genre === 'retro' && R.running;
   if (mpOn !== document.body.classList.contains('skin-mp')) {
@@ -7209,6 +7338,17 @@ $('#modes').addEventListener('mouseout', e => {
   clearTimeout(popT); popT = setTimeout(() => { const el = $('#popSky'); if (!el.hidden && !el.matches(':hover') && !$('#skyBtn').matches(':hover')) { el.hidden = true; applyUI(); } }, 420);
 });
 $('#favBtn').addEventListener('click', toggleFav);
+$('#tfOpts').innerHTML = TIMER_FONTS.map(([id, n]) => `<button data-tf="${id}">${n}</button>`).join('');
+$('#tfOpts').addEventListener('click', e => { const b = e.target.closest('[data-tf]'); if (!b) return; S.timerFont = b.dataset.tf; applyUI(); save(); toast('Big time and timer font: ' + b.textContent + (S.bigTimer || S.bigClock || S.bigSw ? '' : '. Show the time or a timer big (⤢ in the study strip) to see it.')); });
+$('#nbOpts').addEventListener('click', e => { const b = e.target.closest('[data-nb]'); if (!b) return; S.nightBright = b.dataset.nb; applyUI(); save(); });
+setInterval(applyNight, 60000);
+$('#cBest').addEventListener('click', () => {
+  const m = curMode(); delete S.visCol[m.id]; S.colorAuto = false; S.colorSrc = 'cover';
+  delete S.palBy[S.genre]; R.pal = clamp(palDefault(S.genre), 0, PALETTES.length - 1);
+  applyUI(); save();
+  toast(m.pal ? `Back to ${m.name}'s own colours.` : m.cover || R.coverPal ? 'Back to the colours from the cover.' : `Back to ${genre().name}'s colours.`);
+});
+$('#spClose').addEventListener('click', () => startSource('calm'));
 $('#hudMin').addEventListener('click', e => { e.stopPropagation(); closePops(); S.hudMini = true; applyUI(); save(); wake(); });
 for (const id of ['#hmLabel', '#hmOpen']) $(id).addEventListener('click', e => { e.stopPropagation(); S.hudMini = false; applyUI(); save(); wake(); });
 for (const [id, d] of [['#hmPrev', -1], ['#hmNext', 1]]) $(id).addEventListener('click', e => { e.stopPropagation(); stepMode(d); applyUI(); wake(); });
@@ -7223,8 +7363,7 @@ for (const [id, d] of [['#visPrev', -1], ['#visNext', 1]]) $(id).addEventListene
 $('#skyOpts').addEventListener('click', e => {
   const b = e.target.closest('[data-sky]'); if (!b) return;
   S.sky = b.dataset.sky; applyUI(); save();
-  if (S.sky === 'cycle') SKYT.cyc = (SKY_ORDER.indexOf(SKY_ORDER[Math.round(SKYT.v || 0) % 4])) * 20;   // the cycle starts from where the sky is
-  toast('Sky: ' + SKIES.find(x => x[0] === S.sky)[1] + (S.sky === 'auto' ? (SKY_HOME[S.mode] ? ' (this scene\'s own sky)' : ' (follows the time of day)') : S.sky === 'cycle' ? ' (sun, sunset, full moon, crescent, about 20 s each)' : ''));
+  toast('Sky for every scene with a sun or moon: ' + SKIES.find(x => x[0] === S.sky)[1] + (S.sky === 'auto' ? (SKY_HOME[S.mode] ? ' (this scene\'s own sky)' : ' (follows the time of day)') : S.sky === 'cycle' ? ' (sun, sunset, full moon, crescent, flowing slowly from one to the next)' : ''));
 });
 $('#sens').addEventListener('input', e => setSens(e.target.value));
 $('#speed').addEventListener('input', e => setSpeed(+e.target.value));
@@ -7439,19 +7578,25 @@ $('#stMusic').addEventListener('click', () => { wake(); showPop('popRec'); });
 $('#askNpGo').addEventListener('click', () => askNowPlaying($('#askNpIn').value));
 $('#brand').addEventListener('click', e => { e.stopPropagation(); openSource(); });
 // Spin the cover from the cover itself: hovering it shows a small button, and a click (or tap) on the cover toggles it
-function overDisc(x, y) { const d = R.disc; return !!(R.running && d && S.songVis && R.now - d.t < 0.4 && Math.hypot(x - d.x, y - d.y) < d.r); }
+function overDisc(x, y) { const d = R.disc; return !!(R.running && d && songIn() && R.now - d.t < 0.4 && Math.hypot(x - d.x, y - d.y) < d.r); }
 function toggleSpin() {
   S.coverSpin = !S.coverSpin; applyUI(); save(); discHint(true);
   toast(S.coverSpin ? 'The cover spins like a record. Click it again to stop.' : 'The cover stays still.');
 }
 function discHint(on) {
-  const b = $('#discBtn'), d = R.disc;
-  b.classList.toggle('on', !!on); document.body.classList.toggle('over-disc', !!on);
+  const b = $('#discBtn'), x = $('#discX'), d = R.disc;
+  b.classList.toggle('on', !!on); x.classList.toggle('on', !!on); document.body.classList.toggle('over-disc', !!on);
   if (!on || !d) return;
+  x.style.left = (d.x + d.r * 0.72) + 'px'; x.style.top = (d.y - d.r * 0.72) + 'px';
   b.textContent = S.coverSpin ? '■  Stop spinning' : '↻  Spin the cover';
   b.style.left = d.x + 'px'; b.style.top = (d.y + d.r * 0.58) + 'px';
 }
-document.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') return; discHint((e.target === canvas || e.target === $('#discBtn')) && overDisc(e.clientX, e.clientY)); });
+document.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') return; discHint((e.target === canvas || e.target === $('#discBtn') || e.target === $('#discX')) && (overDisc(e.clientX, e.clientY) || e.target === $('#discX'))); });
+$('#discX').addEventListener('click', e => {
+  e.stopPropagation(); const id = S.mode;
+  S.coverOff = { ...S.coverOff, [id]: 1 }; discHint(false); save();
+  toast(`The song is off ${curMode().name}. Show → Song in the visual brings it back.`, () => { delete S.coverOff[id]; S.coverOff = { ...S.coverOff }; save(); });
+});
 $('#discBtn').addEventListener('click', e => { e.stopPropagation(); toggleSpin(); });
 function brandBeat() {                                                         // twice a minute, while the visuals play
   const b = $('#brand');
@@ -7742,8 +7887,24 @@ spHandleRedirect().then(spStart);
 setInterval(() => { if (S.weather || (S.study.on && S.study.weatherW) || (!$('#stStrip').hidden && S.strip.wx)) { wxRefresh(false); wxApply(false); renderWeather(); } }, 60e3);
 
 // test hook (read-only snapshot of the analysis)
-/* pwa */ if ('serviceWorker' in navigator && location.protocol === 'https:' && !/^[\d.]+$|^\[|^localhost$/.test(location.hostname)) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {})); /* /pwa */
-if (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) || /[?&]debug\b/.test(location.search)) window.__pulsewave = { BIG, minimiseBig, applyUI, toggleBig, resetLyBox, toggleSpin, overDisc, brandBeat, applyOverlays, A, S, R, AUTO, WX, LY, ST, BT, EQ, TEMPO, MINI, PL, C3, parseVideoTitle, restartTimer, endTimers, lyricsMode, MODES, GENRES, setNowPlaying, readTags, paletteFromImage, wxApply, renderWeather, toggleWeather, toggleStudy, cycleColours, listFor, setMode, setGenre, setPalette, setSpeed, setSens, backToSplash, toggleAdapt, resetAll, autoFeatures };
+/* pwa */ (() => {                                                                // the website checks now and then for a newer version, and offers to refresh
+  if (location.protocol !== 'https:' || /^[\d.]+$|^\[|^localhost$/.test(location.hostname)) return;
+  const meta = document.querySelector('meta[http-equiv="Content-Security-Policy"]'), mine = meta && (meta.content.match(/sha256-[^']+/) || [])[0];
+  if (!mine) return;
+  let told = false;
+  const check = async () => {
+    if (told || document.hidden) return;
+    try {
+      const t = await (await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' })).text(), k = (t.match(/script-src '(sha256-[^']+)'/) || [])[1];
+      if (k && k !== mine) { told = true; $('#updBar').hidden = false; }
+    } catch (e) {}
+  };
+  setTimeout(check, 20000); setInterval(check, 5 * 60000); addEventListener('focus', check);
+  $('#updGo').addEventListener('click', () => location.reload());
+  $('#updLater').addEventListener('click', () => { $('#updBar').hidden = true; });
+})();
+if ('serviceWorker' in navigator && location.protocol === 'https:' && !/^[\d.]+$|^\[|^localhost$/.test(location.hostname)) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {})); /* /pwa */
+if (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) || /[?&]debug\b/.test(location.search)) window.__pulsewave = { AVI, aviCheck, SKYT, NB, BIG, minimiseBig, applyUI, toggleBig, resetLyBox, toggleSpin, overDisc, brandBeat, applyOverlays, A, S, R, AUTO, WX, LY, ST, BT, EQ, TEMPO, MINI, PL, C3, parseVideoTitle, restartTimer, endTimers, lyricsMode, MODES, GENRES, setNowPlaying, readTags, paletteFromImage, wxApply, renderWeather, toggleWeather, toggleStudy, cycleColours, listFor, setMode, setGenre, setPalette, setSpeed, setSens, backToSplash, toggleAdapt, resetAll, autoFeatures };
 }
 </script>
 </body>
