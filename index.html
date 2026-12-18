@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-13WuZPCDYtIVTXF02TUzkmwJUGMbwi4SJCl9zXWvPQw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: data:; connect-src 'self' https://api.spotify.com https://accounts.spotify.com https://lrclib.net https://api.open-meteo.com https://geocoding-api.open-meteo.com https://nominatim.openstreetmap.org https://soundcloud.com https://www.youtube.com; frame-src https://www.youtube-nocookie.com https://w.soundcloud.com; font-src 'self' data:; manifest-src 'self'; worker-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-kIPEtGlWFYbvGd2qAlQHnvgrni1eAyUJ+L9LnoCjoYo='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: data:; connect-src 'self' https://api.spotify.com https://accounts.spotify.com https://lrclib.net https://api.open-meteo.com https://geocoding-api.open-meteo.com https://nominatim.openstreetmap.org https://soundcloud.com https://www.youtube.com; frame-src https://www.youtube-nocookie.com https://w.soundcloud.com; font-src 'self' data:; manifest-src 'self'; worker-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -924,7 +924,7 @@ function blendPal(a, b, t) {
 /* ============================================================= settings */
 const STORE = 'pulsewave.settings.v3';
 const DEFAULTS = { genre: 'all', mode: 'waves', palBy: {}, modeBy: {}, sens: 1, speed: 1, gains: [1, 1, 1], smooth: 0.5,
-  flash: true, dropPal: false, trails: true, particles: true, legend: true, cycle: false, adapt: false, text: 'late night tapes',
+  flash: true, dropPal: false, trails: true, particles: false, legend: true, cycle: false, adapt: false, text: 'late night tapes',
   labels: false, nowPlaying: true, lyricsOn: true, showWx: true, colorSrc: 'cover', weather: false, city: '', volume: 0.8, spotifyId: '',
   study: { on: false, clock: true, weatherW: true, timer: true, watch: true, h24: true, secs: false, calm: true, timerMin: 25, label: '', task: '' },
   pins: { legend: false, np: false, wx: false, study: true }, cursor: false, bg: 'stars', bgPrev: 'stars', bgDim: 0.35, favs: [], lyStyle: 'subs', lyReact: 1, lyBox: null, textSrc: 'title',
@@ -943,6 +943,8 @@ try {
   if (!Array.isArray(S.tipsSeen)) S.tipsSeen = [];
   if (saved && (saved.bgV || 0) < 4 && ['auto', 'glow', 'glowstars'].includes(saved.bg)) S.bg = 'stars';   // the new default: a night sky
   S.bgV = 4;
+  if (saved && (saved.partV || 0) < 1) S.particles = false;                     // the bubbles are off now; Tuning → Particles brings them back
+  S.partV = 1;
   if (!S.visCol || typeof S.visCol !== 'object' || Array.isArray(S.visCol)) S.visCol = {};
   if (!['stardust', 'paint', 'ripples', 'embers', 'smoke', 'off'].includes(S.trail)) S.trail = 'stardust';
   if (S.stripPos && !(typeof S.stripPos.x === 'number' && typeof S.stripPos.y === 'number')) S.stripPos = null;
@@ -1007,7 +1009,7 @@ function resize() {
   canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   ctx.clearRect(0, 0, W, H);
-  const bd = Math.min(DPR, 1);                         // backgrounds are soft: 1x is plenty
+  const bd = Math.min(DPR, 2);                         // sharp enough for crisp stars
   bgc.width = Math.round(W * bd); bgc.height = Math.round(H * bd);
   bgc.style.width = W + 'px'; bgc.style.height = H + 'px';
   bctx.setTransform(bd, 0, 0, bd, 0, 0);
@@ -1840,21 +1842,13 @@ function drawBg(dt) {
     }
     return;
   }
+  if (style === 'stars') { nightSky(c, pal, t, false); return; }
   if (style === 'glow' || style === 'glowstars') {
     c.fillStyle = pal.bg; c.fillRect(0, 0, W, H);
     const g = c.createRadialGradient(W / 2, H * 0.55, 0, W / 2, H * 0.55, Math.max(W, H) * 0.75);
     g.addColorStop(0, rgba(mix(bg, b[1], 0.2 + lo * 0.08), 1)); g.addColorStop(1, rgba(bg, 1));
     c.fillStyle = g; c.fillRect(0, 0, W, H);
-    if (style === 'glowstars') {                         // half soft glow, half night sky
-      const hi = A.band[2];
-      for (let i = 0; i < STARS.length; i++) {
-        const st = STARS[i];
-        if (st.y > 0.9) continue;
-        const a = (0.25 + 0.75 * (0.5 + 0.5 * Math.sin(t * st.tw * 1.6 + st.ph))) * (0.5 + hi * 0.5) * 0.55;
-        c.fillStyle = `rgba(255,255,255,${Math.min(1, a).toFixed(3)})`;
-        c.fillRect(st.x * W, st.y * H, st.r, st.r);
-      }
-    }
+    if (style === 'glowstars') nightSky(c, pal, t, true);   // half soft glow, half night sky
     return;
   }
   if (style === 'stars' || style === 'dusk' || style === 'grid') {
@@ -1911,6 +1905,100 @@ function drawBg(dt) {
     }
     c.globalCompositeOperation = 'source-over';
   }
+}
+
+/* ============================================================== night sky */
+// A deep gradient with a faint Milky Way running across it, a thousand tiny stars that hold still (drawn once into a
+// layer), a few hundred that twinkle softly, a handful of bright ones with a glow, and now and then a shooting star.
+// It stays dim and calm, so the visuals keep the attention.
+const SKY = { cv: null, key: '', dust: null, mid: null, bright: null, met: null, next: 15 };
+function skyStars() {
+  if (SKY.dust) return;
+  const band = u => 0.84 - u * 0.72;                                            // the Milky Way: low on the left, high on the right
+  const tint = k => (k < 0.6 ? [255, 255, 255] : k < 0.83 ? [205, 222, 255] : k < 0.96 ? [255, 238, 214] : [255, 208, 180]);
+  SKY.dust = Array.from({ length: 1200 }, (_, i) => {
+    const x = hash(i * 3.1 + 7), inBand = hash(i * 5.7 + 1) < 0.5;
+    const y = inBand ? band(x) + (hash(i * 2.3) + hash(i * 4.1) + hash(i * 6.7) - 1.5) * 0.1 : hash(i * 9.3 + 2);
+    return { x, y, r: 0.3 + hash(i * 1.9) * 0.45, a: 0.1 + hash(i * 8.1) * 0.32, c: tint(hash(i * 6.6)) };
+  });
+  SKY.mid = Array.from({ length: 260 }, (_, i) => ({ x: hash(i * 4.7 + 3), y: Math.pow(hash(i * 7.9 + 5), 1.1) * 0.95, r: 0.55 + hash(i * 2.9) * 0.75,
+    a: 0.38 + hash(i * 3.3) * 0.5, tw: 0.25 + hash(i * 5.1) * 1.2, ph: hash(i * 6.3) * TAU, c: tint(hash(i * 8.8 + 1)) }));
+  SKY.bright = Array.from({ length: 14 }, (_, i) => ({ x: 0.04 + hash(i * 11.3 + 9) * 0.92, y: 0.04 + Math.pow(hash(i * 13.7 + 4), 1.2) * 0.78,
+    r: 1 + hash(i * 3.7) * 0.8, tw: 0.15 + hash(i * 2.2) * 0.45, ph: hash(i * 4.4) * TAU, c: tint(hash(i * 7.7 + 3) * 0.99) }));
+}
+function skyLayer(pal, soft) {                                                  // the parts that don't move, drawn once per size and palette
+  const bd = Math.min(DPR, 2), key = pal.bg + pal.mid + W + 'x' + H + soft + bd;
+  if (SKY.key === key && SKY.cv) return SKY.cv;
+  skyStars();
+  SKY.key = key;
+  if (!SKY.cv) SKY.cv = document.createElement('canvas');
+  SKY.cv.width = Math.round(W * bd); SKY.cv.height = Math.round(H * bd);
+  const g = SKY.cv.getContext('2d'), bg = pal.bgRgb, b = pal.band, band = u => 0.84 - u * 0.72;
+  g.setTransform(bd, 0, 0, bd, 0, 0);
+  g.clearRect(0, 0, W, H);
+  if (!soft) {
+    const sky = g.createLinearGradient(0, 0, 0, H);
+    sky.addColorStop(0, rgba(mix(bg, BLACK, 0.5), 1));
+    sky.addColorStop(0.55, rgba(mix(mix(bg, [12, 22, 46], 0.65), BLACK, 0.15), 1));
+    sky.addColorStop(1, rgba(mix(mix(bg, [22, 30, 64], 0.5), b[0], 0.08), 1));
+    g.fillStyle = sky; g.fillRect(0, 0, W, H);
+    const air = g.createRadialGradient(W / 2, H * 1.15, 0, W / 2, H * 1.15, Math.max(W, H) * 0.75);   // a faint airglow low down
+    air.addColorStop(0, rgba(mix(b[1], [90, 120, 200], 0.5), 0.1)); air.addColorStop(1, rgba(b[1], 0));
+    g.fillStyle = air; g.fillRect(0, 0, W, H);
+  }
+  g.globalCompositeOperation = 'lighter';
+  const mw = mix([235, 238, 255], b[1], 0.2), k = soft ? 0.5 : 1;
+  for (let i = 0; i < 70; i++) {                                                 // the Milky Way's soft clouds
+    const u = (i + hash(i * 3.3)) / 70, x = u * W, y = band(u) * H + (hash(i * 5.9) - 0.5) * H * 0.06, r = MIN * (0.06 + hash(i * 7.1) * 0.11);
+    const cg = g.createRadialGradient(x, y, 0, x, y, r);
+    cg.addColorStop(0, rgba(mw, (0.016 + hash(i * 2.7) * 0.022) * k)); cg.addColorStop(1, rgba(mw, 0));
+    g.fillStyle = cg; g.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+  g.globalCompositeOperation = 'source-over';
+  if (!soft) for (let i = 0; i < 9; i++) {                                       // darker dust lanes along its middle
+    const u = 0.08 + i * 0.105 + hash(i * 4.4) * 0.04, x = u * W, y = band(u) * H + (hash(i * 6.1) - 0.5) * H * 0.02, rx = MIN * (0.09 + hash(i * 1.3) * 0.08);
+    g.save(); g.translate(x, y); g.rotate(-Math.atan(0.72 * H / W)); g.scale(1, 0.28);
+    const dg = g.createRadialGradient(0, 0, 0, 0, 0, rx); dg.addColorStop(0, rgba(mix(bg, BLACK, 0.4), 0.35)); dg.addColorStop(1, rgba(bg, 0));
+    g.fillStyle = dg; g.fillRect(-rx, -rx, rx * 2, rx * 2); g.restore();
+  }
+  for (const st of SKY.dust) {                                                   // the still, tiny stars
+    g.fillStyle = rgba(st.c, st.a * k); g.beginPath(); g.arc(st.x * W, st.y * H, st.r, 0, TAU); g.fill();
+  }
+  return SKY.cv;
+}
+function nightSky(c, pal, t, soft) {
+  c.drawImage(skyLayer(pal, soft), 0, 0, W, H);
+  const k = soft ? 0.6 : 1, hi = Math.min(1, A.band[2]);
+  c.globalCompositeOperation = 'lighter';
+  for (const st of SKY.mid) {                                                    // twinkling, gently, a touch brighter with the highs
+    const a = st.a * (0.55 + 0.45 * Math.sin(t * st.tw * 1.4 + st.ph)) * (0.85 + hi * 0.2) * k;
+    c.fillStyle = rgba(st.c, Math.min(1, a)); c.beginPath(); c.arc(st.x * W, st.y * H, st.r, 0, TAU); c.fill();
+  }
+  for (const st of SKY.bright) {                                                 // a few bright ones, with a glow and a faint cross
+    const tw = 0.75 + 0.25 * Math.sin(t * st.tw + st.ph), x = st.x * W, y = st.y * H, gr = st.r * 7;
+    const g = c.createRadialGradient(x, y, 0, x, y, gr);
+    g.addColorStop(0, rgba(st.c, 0.4 * tw * k)); g.addColorStop(0.25, rgba(st.c, 0.08 * tw * k)); g.addColorStop(1, rgba(st.c, 0));
+    c.fillStyle = g; c.fillRect(x - gr, y - gr, gr * 2, gr * 2);
+    c.strokeStyle = rgba(st.c, 0.22 * tw * k); c.lineWidth = 0.6; c.beginPath();
+    c.moveTo(x - gr * 0.8, y); c.lineTo(x + gr * 0.8, y); c.moveTo(x, y - gr * 0.8); c.lineTo(x, y + gr * 0.8); c.stroke();
+    c.fillStyle = rgba(light(st.c, 0.5), 0.95 * tw * k); c.beginPath(); c.arc(x, y, st.r, 0, TAU); c.fill();
+  }
+  if (!soft) {                                                                   // now and then (every 20–45 s), a shooting star
+    SKY.next -= 1 / 30;
+    if (SKY.next <= 0 && !SKY.met) { SKY.next = 20 + Math.random() * 25; const d = Math.random() < 0.5 ? -1 : 1; SKY.met = { x: W * (0.2 + Math.random() * 0.6), y: H * Math.random() * 0.35, vx: d * MIN * 0.9, vy: MIN * 0.32, t: 0, life: 0.9 }; }
+    const m = SKY.met;
+    if (m) {
+      m.t += 1 / 30;
+      const x = m.x + m.vx * m.t, y = m.y + m.vy * m.t, a = Math.sin(Math.PI * Math.min(1, m.t / m.life)) * 0.8;
+      if (m.t > m.life) SKY.met = null;
+      else {
+        const lg = c.createLinearGradient(x, y, x - m.vx * 0.15, y - m.vy * 0.15);
+        lg.addColorStop(0, `rgba(255,255,255,${a.toFixed(3)})`); lg.addColorStop(1, 'rgba(255,255,255,0)');
+        c.strokeStyle = lg; c.lineWidth = 1.3; c.lineCap = 'round'; c.beginPath(); c.moveTo(x, y); c.lineTo(x - m.vx * 0.15, y - m.vy * 0.15); c.stroke();
+      }
+    }
+  }
+  c.globalCompositeOperation = 'source-over';
 }
 
 /* ================================================================ modes */
