@@ -2,6 +2,8 @@
 
 An interactive music visualizer that runs in the browser. Over thirty visuals in categories (Electronic, Techno, Indie, Hip-hop, Rock, Ambient, Pop, Calm, Retro and your Favourites) react to whatever you're playing. It shows the song with its cover and lyrics, takes its colours from the album art, can follow the weather, and has a study mode with a clock, timer and stopwatch. Lows, mids and highs each get their own colour. Each genre changes how the visuals react: Electronic locks onto the kick, Indie follows vocals, guitars and snare.
 
+When it opens, the Pulsewave logo (a waveform and the name) shows for 7 seconds and fades; a click or any key skips it.
+
 ## Open it on the web
 
 **https://aymenbjr.github.io/pulsewave/** is the whole app, served by GitHub Pages from this repository's `main` branch. Every push to `main` updates it within a minute or two. It works on an iPhone as well, microphone included, with no computer needed. In Safari, Share → *Add to Home Screen* opens it like an app. For Spotify, add that address as a Redirect URI in your Spotify app.
@@ -79,9 +81,10 @@ In Safari, Share → *Add to Home Screen* runs Pulsewave fullscreen. The screen 
 
   Sign-in uses Spotify's PKCE flow straight from the page. There's no server, and the token stays in your browser. Spotify gives Pulsewave track information but no audio, so keep capturing the sound with **Capture tab / system audio** or the mic.
 - **The song card** (top right) unfolds smoothly when you hover it, on one long soft curve, and folds back a moment after you leave: the cover grows and the controls slide in. Previous / play / next, volume, a thick progress bar you can **drag or click** (with the time played and the time left), **Match cover colours** (the visual takes its colours from this cover), and, for Spotify songs, a **heart** that adds the song to your Liked Songs. **Text only** turns the card into a single line ("Now playing · title · artist") that expands on hover. (The heart needs one extra Spotify permission: if you connected before, press Reconnect once.)
-- **Colours** (hover the colours button): take them **from the cover** (the default: a calm palette built from the album art that fades gently to the next song's colours), **from the weather**, from one of the palettes, or **My colours**, three colour pickers for lows, mids and highs with a **Reset** button. **Change colours automatically** steps through the palettes with smooth, quick blends, and its slider sets how often (every 1 to 30 seconds). `P` and `←` `→` step through all of them.
+- **Colours** (hover the colours button): take them **from the cover** (the default: a calm palette built from the album art that fades gently to the next song's colours), **from the weather**, from one of the palettes, or **My colours**, three colour pickers for lows, mids and highs with a **Reset** button. **Change colours automatically** drifts through the palettes in one slow, continuous gradient, so you never see a jump, and its slider sets the pace. `P` and `←` `→` step through all of them.
   Some visuals bring their own colours: **Tide** and **Daydream** follow their sky (Ember by day, Sunset at sunset, Cobalt by night), **Rain** is Dusk, **Piano lights** Ice and **Northern lights** Aurora. **Halo**, **Pulse**, **Orbit** and **Vinyl**, which show the song's cover, always take the cover's colours. Pick colours while one of them is on and your choice sticks for that visual; **Reset** forgets it.
-- **Lyrics:** synced lyrics come from [LRCLIB](https://lrclib.net), a free, open lyrics database, when it has the song. That includes songs played from **YouTube** and **SoundCloud** links: their players report the title and the position, and Pulsewave reads "Artist - Song (Official Video)" style titles (live streams have none). Click **Lyrics** (or `Y`) to turn them on or off; hover it for everything else. If there are none, Pulsewave says "No lyrics found for this song" instead of showing nothing. Styles:
+- **Lyrics:** synced lyrics come from [LRCLIB](https://lrclib.net), a free, open lyrics database, when it has the song. That includes songs played from **YouTube** and **SoundCloud** links: Pulsewave asks YouTube for the video's title (and reads "Artist - Song (Official Video)" style titles), and the players report the position (live streams have no lyrics).
+- **Music in another tab** (say YouTube, captured with *Capture tab*): browsers don't let one page see what another tab is playing, so a small **What's playing?** box appears by the song card. Paste the YouTube link or type "Artist - Song" and the song card shows it, with the cover for YouTube links. Lyrics need the song's position, so for those, play the link from **Recommended → Your link** instead. Click **Lyrics** (or `Y`) to turn them on or off; hover it for everything else. If there are none, Pulsewave says "No lyrics found for this song" instead of showing nothing. Styles:
   - **Subtitles:** two lines at the bottom.
   - **Karaoke:** a column in the middle with the current line large and the lines around it smaller.
   - **Behind the visuals:** big, soft words that blend with the visual (the lines melt into them where they cross), but always stay readable.
@@ -109,7 +112,7 @@ Press **Study** (`U`). The visuals calm down and slow behind a study desk:
 
 The cards step aside after 3 seconds without movement (5 seconds in fullscreen), or straight away with **Hide cards**. Study mode stays on: the visuals stay calm, the time and your timers stay in a slim strip at the top, and you can change visuals as you like. Moving the mouse doesn't bring the cards back; pressing **Study** does. Pressing Study while the cards show (or **Close study mode**) leaves study mode.
 
-In the strip, every item has an **×**: the time, the weather, the timer and the stopwatch. The **⋯** button appears only once you've closed the time or the weather, to bring them back. **Double-click the timer** in the strip and it glides to the middle of the screen, big, behind the visuals; double-click it again to put it back. On visuals with an object in the middle (Sphere, Halo, Pulse, Orbit, Vinyl, Breathe, Vortex) it sits in front instead, so it stays clear. The strip is pinned by default; unpin it to let it fade with everything else.
+**Move the strip** anywhere by dragging it (double-click its ⠿ grip to put it back at the top). In the strip, every item has an **×**: the time, the weather, the timer and the stopwatch. The **⋯** button appears only once you've closed the time or the weather, to bring them back. **Double-click the timer** in the strip and it glides out, big but soft; double-click it again to put it back. Where it goes depends on the visual: in front of an object in the middle (Sphere, Halo, Pulse, Orbit, Vinyl, Breathe, Vortex…), up in the sky above scenes (Tide, Daydream, Fireflies, Campfire, Northern lights, Piano lights), or behind the lines of line visuals (Waves, Silk, Equations, Monitor…). The strip is pinned by default; unpin it to let it fade with everything else.
 
 When the timer ends it chimes and says "Time's up", with **Start again** (also in the strip as **↻** and on the timer card). **Leaving study mode** (Study again while the cards show, or **Close study mode**) also stops the timer and the stopwatch. Hiding the cards keeps them running. **Focus music** opens the recommended streams and playlists. Everything is remembered.
 
@@ -133,8 +136,8 @@ Picking one switches to **Calm → Tide**, the calmest look, for focusing (with 
 - **Click the visual** to hide everything at once and close any open menu. Move the mouse (or tap) to bring it back.
 - **Hover menus:** buttons with options open a small menu when you hover them (tap them on a touch screen): **Auto**, **Weather**, **Lyrics**, **Recommended**, **Colours**, **Background** and **Show**. Clicking Auto, Weather, Lyrics or Background switches it on or off; every option is inside its menu, in one place.
 - **Pin** keeps an item on screen while everything else fades: the band legend, the song card, the weather chip and the study strip. The pin icon only shows when you hover the item, pinned or not. The study strip is pinned by default.
-- **Arrows** at the left and right edges switch to the previous and next visual. They show with the controls.
-- **×** hides an item for good. Bring it back from **Show**: the band legend (`L`), band labels inside visuals (`K`, off by default), the song card (`I`) and the weather chip. **Song in the visual** in the same menu removes the cover and title from the middle of Halo, Pulse, Orbit and the Vinyl label (Halo then shows a soft core of light).
+- **Arrows** at the left and right edges switch to the previous and next visual (or `←` `→`). They show with the controls. The rows of visuals and categories also get small **‹ ›** arrows, and fade at the edge, when more is hidden to the side.
+- **×** hides an item for good. Bring it back from **Show**: the band legend (`L`), band labels inside visuals (`K`, off by default), the song card (`I`) and the weather chip. **Song in the visual** in the same menu removes the cover and title from the middle of Halo, Pulse, Orbit and the Vinyl label (Halo then shows a soft core of light). **Spin the cover** turns it slowly like a record, with grooves and a hole in the middle. **Text in visuals** (`J`) hides the equations and readouts in Equations and Monitor, so the plots take the whole width.
 - `H` hides the controls until you press it again.
 - **Source:** while music is playing, the start screen opens with **← Back to the visuals**, so you don't have to set anything up again.
 - **Tips:** first-time users get a few short tips, one at a time (for example "Double-click Sensitivity to put it back to 1×"). Each has **Got it** and **Turn off tips**; Tuning turns them back on.
@@ -187,9 +190,9 @@ Every visual colours the **lows** (20–250 Hz), **mids** (250 Hz–4 kHz) and *
 
 ### Calm
 
-Relaxing visuals that stay in the background, with no flashes or sparks: **Tide** (the sea: the far waves follow the highs and the near ones the lows), **Northern lights** (a pine forest under snowy mountains and slow green and violet curtains of light, mirrored in a lake), **Breathe** (a soft orb of light on a slow 9-second breathing cycle), plus Silk, Contours, Aurora, Daydream, Rain, Fireflies, Piano lights, Murmuration, Marbling and Lava lamp.
+Relaxing visuals that stay in the background, with no flashes or sparks: **Tide** (the sea: the far waves follow the highs and the near ones the lows), **Northern lights** (a pine forest under snowy mountains and a realistic aurora: curtains with a bright green lower edge and fine rays fading up through teal into violet, a thin pink fringe, folding slowly, mirrored in a lake), **Breathe** (a soft orb of light on a slow 9-second breathing cycle), plus Silk, Contours, Aurora, Daydream, Rain, Fireflies, Piano lights, Murmuration, Marbling and Lava lamp.
 
-**The sky** in Tide and Daydream: **Auto** follows the time of day where you are, or pick **Sun**, **Sunset**, **Full moon** or **Crescent** with the button next to the ☆ (it shows only on those two). The colours follow: Ember by day, Sunset at sunset, Cobalt by night. Night skies have stars and the odd shooting star, every 6 to 20 seconds or so; so do Fireflies, Campfire, Piano lights and Northern lights.
+Leaving Tide puts Sensitivity back to 1×. **The sky** in Tide and Daydream: **Auto** follows the time of day where you are, or pick **Sun**, **Sunset**, **Full moon** or **Crescent** with the button next to the ☆ (it shows only on those two). The colours follow: Ember by day, Sunset at sunset, Cobalt by night. Night skies have stars and the odd shooting star, every 6 to 20 seconds or so; so do Fireflies, Campfire, Piano lights and Northern lights.
 
 ### Media player
 
@@ -200,14 +203,18 @@ Choosing **Media player** turns the whole app into a classic mid-2000s desktop m
 | **Plasma** | A kaleidoscopic plasma in cycling colours. The lows zoom in and the mids twist it. |
 | **LED spectrum** | A classic segmented analyser in green, amber and red, with peak holds, under a glowing scope line of the waveform. |
 | **Vortex** | A feedback tunnel: each frame is zoomed out of the last a few times, so everything streaks outward, washed in one colour, with the waveform scribbled through the middle. |
-| **Monitor**, **Monitor · one line**, **Synth** | See below. |
+| **Scope** | A classic oscilloscope: the waveform as a bright phosphor line with a short afterglow, over a faint grid. |
+| **Flames** | The spectrum as a wall of flames: lows in the middle, highs at the sides, each feeding a flame that rises, flickers and fades. |
+| **Swirl** | Soft coloured smoke turning round the middle: six lights orbit and leave trails; the lows push it out and the mids turn it. |
+| **Kaleido** | A twelve-fold kaleidoscope of petals and bent spokes drawn from the waveform and the spectrum. |
+| **Starburst** | Spikes bursting all round the middle, one per frequency, turning slowly; kicks send rings out. |
 
 ### Indie
 
 | Visual | What it does |
 | --- | --- |
 | **Daydream** | Paper hills under a warm sun, a low sunset sun, or the moon on a starry night (see The sky above). The sun breathes with the mids, snares and strums flash a light leak, and the hills trace lows, mids and highs. |
-| **Piano lights** | A full keyboard along the bottom. Every note you hear lights its key and sends a column of light up into an aurora sky, with the note's name riding on top. At most six notes at once, so it reads like playing. |
+| **Piano lights** | A full keyboard along the bottom, reading notes from the fine note analysis. Every note you hear lights its key and sends a column of light up into an aurora sky, with the note's name riding on top. At most six notes at once, so it reads like playing. |
 | **Lyric print** | The line being sung, set big as a two-colour risograph print, each word stretching with its slice of the music, with the next line underneath. Without lyrics it prints the song's title and "No lyrics available". |
 | **Vinyl** | A record spinning at 33⅓. The outer grooves glow with the lows and the inner grooves with the highs. Hits send ripples across the record, the strobe dots light up with the highs, and the label is the song's cover (or your text), turning with the record. |
 | **Cassette** | A real-looking tape: a smoked shell, a paper label with the title written on it in pen, and the artist written by hand in white marker on the lower edge. The tape packs follow how far into the song you are (files, Spotify and links with a known length). Three backlit VU meters move with the lows, mids and highs, and the REC light blinks on hits. |
@@ -239,13 +246,13 @@ Ridges now reaches much further back and stays centred.
 | **Waves** | Layered strings: thick slow lows, medium mids, thin fast highs. Kicks pluck them. | Electronic, Rock, Pop |
 | **Silk** | Three ribbons of fine lines: the lows swell, the mids ripple and the highs shimmer. | Electronic, Ambient |
 | **Pulse** | A heart of light around the song's cover (title and artist below): the glow swells with the lows, every kick sends out a shockwave, a ring of mids lives around it and the highs shoot fine filaments outward. | Electronic, Techno, Hip-hop, Rock, Pop |
-| **Wireframe** | One jagged wireframe mountain range of the spectrum, lows on the left and highs on the right. | Electronic, Techno, Rock |
+| **Wireframe** | One jagged wireframe mountain range of the spectrum, lows on the left and highs on the right, low on the screen above a light horizon line. | Electronic, Techno, Rock |
 | **Analyser** | A studio-style spectrum analyser: a smooth curve with a soft fill and a slower peak line over a faint frequency grid. Loud parts round off smoothly instead of hitting a flat ceiling. (It replaces Bars.) | Electronic, Hip-hop, Rock, Pop |
-| **Monitor** | A patient monitor crossed with a synth scope: a heartbeat trace that fires on every kick over the moving bass (lows), a pulse wave (mids) and the raw waveform (highs), each scaled to fill its lane, with BPM and levels in big digits. | Electronic, Techno, Media player |
-| **Monitor · one line** | One trace that combines lows, mids and highs, coloured by whichever leads at that moment, over faint copies of the three single traces. | Electronic, Techno, Media player |
-| **Synth** | Just the waveform: a calm glowing trace, smoothed so it flows instead of jittering, with faint echoes; lows colour the left and highs the right. The **Sensitivity** slider sets its size. | Electronic, Techno, Media player |
+| **Monitor** | A patient monitor crossed with a synth scope: a heartbeat trace that fires on every kick over the moving bass (lows), a pulse wave (mids) and the raw waveform (highs), each scaled to fill its lane, with BPM and levels in big digits (hide them with **Text in visuals**). | Electronic, Techno |
+| **Monitor · one line** | One trace that combines lows, mids and highs, coloured by whichever leads at that moment, over faint copies of the three single traces. | Electronic, Techno |
+| **Synth** | Just the waveform: a glowing trace, smoothed so it flows without jitter, with faint echoes; lows colour the left and highs the right. The **Sensitivity** slider sets its size. | Electronic, Techno |
 | **Piano** | A sleek keyboard whose keys light softly from inside with the notes in the music (only the strongest ones, like a chord), under a slim synth panel. | Indie, Pop, Calm, Electronic |
-| **Equations** | The music as maths, each plot beside its equation (with live values): the music's own waveform through `y(t) = tanh(d·x(t))`, its drive *d* following the lows; a sawtooth `s(x) = Σ sin(kx)/k` drawn by its rotating circles, which swell and speed up with the bass, one cycle per beat, with *K* sines following the highs; and four voices `m_j(n)`, each the strongest note in its register, stepping on the beat with note names. **Scroll** (mouse wheel or trackpad) over the notes to look back up to ~400 beats; it drifts back to now after a few seconds. | Electronic, Techno |
+| **Equations** | The music as maths, each plot with its equation small on the side (hide the equations with **Text in visuals** and the plots take the whole width): the music's own waveform through `y(t) = tanh(d·x(t))`, smoothed so it's calm, its drive *d* following the lows; a sawtooth `s(x) = Σ sin(kx)/k` drawn by its rotating circles, which swell and speed up with the bass; and the **melody of four voices** (bass, low, middle, high), each the strongest note in its range from a fine note analysis, drawn as a line in time with note names, so you can follow leads and basslines. **Scroll** over the notes to look back up to 2½ minutes; it drifts back to now after a few seconds. | Electronic, Techno |
 | **Halo** | The song in the middle: its cover in a circle (YouTube's black bars cropped away) with the title and artist under it, ringed by fine silk lines. The lows swell the inner rings, the mids ripple the middle ones, the highs shimmer on the outer ones. | Electronic, Techno, Hip-hop, Pop, Calm |
 | **Orbit** | Circular strings that pulse on the kick, around the song's cover. | Electronic, Ambient |
 | **Sphere** | A rotating spiky globe: lows on the equator, highs at the poles. | Electronic, Pop |
@@ -264,15 +271,18 @@ Several indie visuals also appear under other genres: Vinyl, Cassette, Rain and 
   - **smoothness**, which sets how quickly the visuals fall back after a hit;
   - the text on the poster, cassette and record label (song title, lyrics or your own text);
   - your Spotify connection;
-  - switches for beat flashes, a new palette on every drop (when Auto is off), trails, particles, tips, **Auto-change visual** (moves to the next visual in the genre every ~30 s, on a beat) and **Cursor interaction**. With cursor interaction on, the pointer moves the 3D visuals: drag the **Sphere** to spin it, and it follows your hand up, down and sideways (it keeps turning a little after you let go). **Ridges** and **Wireframe** lean towards the pointer, **Flyover** steers with it and the **Contours** hill follows it; clicks don't make rings on these. On flat visuals, such as the Cassette, the pointer leaves a short glowing trail that fades behind it, and clicks send ripples. Switching visual, or turning cursor interaction off, brings every visual back to its centred default. It's off by default.
+  - switches for beat flashes, a new palette on every drop (when Auto is off), trails, particles, tips, **Auto-change visual** (moves to the next visual in the genre every ~30 s, on a beat) and **Cursor interaction**. With cursor interaction on, the pointer moves the 3D visuals: drag the **Sphere** to spin it, and it follows your hand (it keeps turning a little after you let go). **Ridges** and **Wireframe** lean towards the pointer, **Flyover** steers with it and the **Contours** hill follows it. On flat visuals the pointer leaves a **trail**: pick **Stardust**, **Light painting**, **Ripples**, **Embers** or **Smoke** under *Pointer trail* (or Off). A **click** does something that suits the visual: a water droplet on **Contours**, ink on **Marbling**, a drop on the **Rain** window, rings on the **Tide** sea, fireflies lighting up where you click; elsewhere nothing. Turning it off brings every visual back to its centred default. It's off by default.
+- **WASD** turn the 3D visual on screen (Sphere, Ridges, Flyover, Wireframe, Contours), with or without cursor interaction; it stays where you leave it until you switch visual. On other visuals W, A and S keep their usual jobs.
 - Your settings are saved in the browser.
 
 | Key | Action |
 | --- | --- |
 | `Space` / `M` / `+` `−` | Play or pause / mute / volume |
 | `Shift` + `→` `←` | Next / previous song |
-| `↑` `↓` | Previous / next visual |
-| `←` `→` / `P` | Colours: cover, weather, or a palette |
+| `←` `→` | Previous / next visual |
+| `↑` `↓` / `P` | Colours: cover, weather, or a palette |
+| `W` `A` `S` `D` | Turn the 3D visual on screen (on other visuals: W weather, A Auto, S source) |
+| `J` | Text in visuals (equations, readouts) |
 | `A` | Auto on/off |
 | `W` / `U` | Weather / Study mode |
 | `Y` / `I` / `K` | Lyrics / song card / band labels |
@@ -293,7 +303,7 @@ BPM is estimated by autocorrelating onsets over the last ~12 seconds, checking t
 
 Pulsewave is one static page with no server and no accounts of its own. To keep it safe to put online:
 
-- **Content Security Policy** (a `<meta>` tag at the top of `index.html`): the browser runs only the page's own script, recognised by its SHA-256 hash, and lets the page talk only to the services it uses (Spotify, LRCLIB, Open-Meteo, OpenStreetMap, SoundCloud) and embed only YouTube and SoundCloud players. Nothing that arrives from outside, such as song titles, file tags, lyrics or city names, can run as code; it's only ever shown as text. **After any change to `index.html`, run `python3 tools/csp.py`**, which updates the hash (`--check` only checks). Otherwise browsers refuse to run the page.
+- **Content Security Policy** (a `<meta>` tag at the top of `index.html`): the browser runs only the page's own script, recognised by its SHA-256 hash, and lets the page talk only to the services it uses (Spotify, LRCLIB, Open-Meteo, OpenStreetMap, SoundCloud, and YouTube for video titles) and embed only YouTube and SoundCloud players. Nothing that arrives from outside, such as song titles, file tags, lyrics or city names, can run as code; it's only ever shown as text. **After any change to `index.html`, run `python3 tools/csp.py`**, which updates the hash (`--check` only checks). Otherwise browsers refuse to run the page.
 - **No framing:** inside another site's frame, the page shows only an "Open Pulsewave" link, so nobody can lay it under their own page to trick clicks.
 - **Outside text is capped:** titles, artists and lyrics are trimmed to a sane length with control characters removed. Covers are only accepted from https, your own files or images. Messages from the YouTube and SoundCloud players are accepted only from the player Pulsewave embedded.
 - **Spotify sign-in** uses PKCE with a random secret per sign-in and checks the `state` value, so a forged sign-in link can't connect someone else's account. The token stays in your browser's storage, and Disconnect removes it. There's no client secret anywhere.

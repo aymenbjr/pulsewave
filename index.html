@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-bzkz/WDMEX1OKhWxGadhAc/N4ayLQq4xcVeiyXpysfI='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: data:; connect-src 'self' https://api.spotify.com https://accounts.spotify.com https://lrclib.net https://api.open-meteo.com https://geocoding-api.open-meteo.com https://nominatim.openstreetmap.org https://soundcloud.com; frame-src https://www.youtube-nocookie.com https://w.soundcloud.com; font-src 'self' data:; manifest-src 'self'; worker-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-nOk1YM+WRV6THGELRImUYwYn6lGlCdAEsCWREH+SZA4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: data:; connect-src 'self' https://api.spotify.com https://accounts.spotify.com https://lrclib.net https://api.open-meteo.com https://geocoding-api.open-meteo.com https://nominatim.openstreetmap.org https://soundcloud.com https://www.youtube.com; frame-src https://www.youtube-nocookie.com https://w.soundcloud.com; font-src 'self' data:; manifest-src 'self'; worker-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -11,6 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="Pulsewave">
 <meta name="theme-color" content="#05010d">
 <title>Pulsewave — music visualizer</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2064%2064%22%3E%3Cdefs%3E%3ClinearGradient%20id=%22g%22%20x1=%220%22%20x2=%221%22%3E%3Cstop%20offset=%220%22%20stop-color=%22%23d946ef%22/%3E%3Cstop%20offset=%22.5%22%20stop-color=%22%236366f1%22/%3E%3Cstop%20offset=%221%22%20stop-color=%22%2322d3ee%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width=%2264%22%20height=%2264%22%20rx=%2214%22%20fill=%22%2307051a%22/%3E%3Cg%20fill=%22url%28%23g%29%22%3E%3Crect%20x=%222.0%22%20y=%2230.0%22%20width=%222.6%22%20height=%224.0%22%20rx=%221.3%22/%3E%3Crect%20x=%226.6%22%20y=%2228.4%22%20width=%222.6%22%20height=%227.3%22%20rx=%221.3%22/%3E%3Crect%20x=%2211.2%22%20y=%2225.6%22%20width=%222.6%22%20height=%2212.9%22%20rx=%221.3%22/%3E%3Crect%20x=%2215.8%22%20y=%2223.9%22%20width=%222.6%22%20height=%2216.2%22%20rx=%221.3%22/%3E%3Crect%20x=%2220.4%22%20y=%2225.6%22%20width=%222.6%22%20height=%2212.9%22%20rx=%221.3%22/%3E%3Crect%20x=%2225.0%22%20y=%2221.9%22%20width=%222.6%22%20height=%2220.2%22%20rx=%221.3%22/%3E%3Crect%20x=%2229.6%22%20y=%2218.0%22%20width=%222.6%22%20height=%2228.0%22%20rx=%221.3%22/%3E%3Crect%20x=%2234.2%22%20y=%2221.6%22%20width=%222.6%22%20height=%2220.7%22%20rx=%221.3%22/%3E%3Crect%20x=%2238.8%22%20y=%2225.3%22%20width=%222.6%22%20height=%2213.4%22%20rx=%221.3%22/%3E%3Crect%20x=%2243.4%22%20y=%2224.2%22%20width=%222.6%22%20height=%2215.7%22%20rx=%221.3%22/%3E%3Crect%20x=%2248.0%22%20y=%2226.4%22%20width=%222.6%22%20height=%2211.2%22%20rx=%221.3%22/%3E%3Crect%20x=%2252.6%22%20y=%2228.4%22%20width=%222.6%22%20height=%227.3%22%20rx=%221.3%22/%3E%3Crect%20x=%2257.2%22%20y=%2230.0%22%20width=%222.6%22%20height=%224.0%22%20rx=%221.3%22/%3E%3C/g%3E%3C/svg%3E">
 <style>
   :root { --fg: #f2eefe; --dim: rgba(242,238,254,.6); --line: rgba(255,255,255,.14); --glass: rgba(10,6,20,.6);
     --low: #ff2bd6; --mid: #7a5cff; --high: #00e5ff; --acc: #b9a6ff; }
@@ -36,8 +37,20 @@
     background: radial-gradient(ellipse at center, rgba(5,1,13,.35), rgba(5,1,13,.88)); transition: opacity .5s; z-index: 6; }
   #splash.gone { opacity: 0; pointer-events: none; }
   #splash > div { width: 100%; max-width: 600px; }
-  #splash h1 { margin: 0 0 6px; font-size: clamp(30px, 9vw, 84px); letter-spacing: .14em; font-weight: 800;
-    background: linear-gradient(90deg, #ff2bd6, #7a5cff, #00e5ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  #splash h1 { margin: 0 0 14px; display: flex; flex-direction: column; align-items: center; gap: 12px; color: #f4f1ff; }
+  .logoMark { width: clamp(110px, 18vw, 170px); height: auto; }
+  .wordMark { width: clamp(220px, 40vw, 440px); height: auto; filter: drop-shadow(0 0 10px rgba(180,150,255,.35)); }
+  /* the logo, on opening: it fades after 7 seconds (or on a click or a key) */
+  #intro { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 30px;
+    background: radial-gradient(ellipse at center, #120a26 0%, #05010d 70%); color: #f4f1ff; animation: introOut .9s ease 6.2s forwards; cursor: pointer; }
+  #intro.out { animation: introOut .45s ease forwards; }
+  #intro .introMark { width: min(52vw, 360px); height: auto; }
+  #intro .introWord { width: min(72vw, 560px); height: auto; filter: drop-shadow(0 0 14px rgba(180,150,255,.45)); animation: introIn 1.4s ease both .3s; }
+  #intro .introMark rect { transform-box: fill-box; transform-origin: center; animation: barPulse 1.2s ease-in-out infinite alternate; }
+  @keyframes barPulse { from { transform: scaleY(.55); } to { transform: scaleY(1); } }
+  @keyframes introIn { from { opacity: 0; letter-spacing: .2em; transform: translateY(8px); } }
+  @keyframes introOut { to { opacity: 0; visibility: hidden; } }
+  @media (prefers-reduced-motion: reduce) { #intro .introMark rect, #intro .introWord { animation: none; } }
   #splash .sub { margin: 0 0 28px; color: var(--dim); font-size: 16px; }
   .sources { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; max-width: 560px; margin: 0 auto; }
   .sources > button, .sources > .btn { border-radius: 14px; padding: 16px; text-align: left; background: var(--glass);
@@ -87,6 +100,14 @@
   .chips button { border: 0; background: transparent; flex: none; }
   .mrow { display: flex; align-items: center; gap: 4px; max-width: 100%; }
   .mrow .chips { max-width: calc(100vw - 92px); }
+  .rowWrap { display: flex; align-items: center; min-width: 0; max-width: 100%; }
+  .rowWrap .chips { flex: 1 1 auto; min-width: 0; }
+  .rowArrow { flex: none; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--dim); font-size: 18px; line-height: 1; display: grid; place-items: center; }
+  .rowArrow:hover { color: #fff; background: rgba(255,255,255,.08); }
+  .rowArrow[hidden] { visibility: hidden; display: grid; }
+  .rowWrap.l .chips { -webkit-mask-image: linear-gradient(90deg, transparent, #000 28px); mask-image: linear-gradient(90deg, transparent, #000 28px); }
+  .rowWrap.r .chips { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); }
+  .rowWrap.l.r .chips { -webkit-mask-image: linear-gradient(90deg, transparent, #000 28px, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, transparent, #000 28px, #000 calc(100% - 28px), transparent); }
   #favBtn { flex: none; width: 34px; height: 30px; font-size: 17px; line-height: 1; border: 0; background: transparent; color: var(--dim); }
   #favBtn.on { color: #ffd166; }
   #skyBtn { flex: none; width: 34px; height: 30px; font-size: 16px; line-height: 1; border: 0; background: transparent; color: var(--dim); }
@@ -227,7 +248,12 @@
     display: flex; flex-direction: column; align-items: flex-end; gap: 8px; max-width: min(360px, calc(100vw - 24px)); }
   #np, #wx { background: rgba(0,0,0,.32); border: 1px solid rgba(255,255,255,.08); border-radius: 14px; backdrop-filter: blur(8px); }
   #np { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: center; padding: 8px 14px 8px 8px; min-width: 220px; max-width: 100%; }
-  #np[hidden], #wx[hidden], #lyrics[hidden] { display: none; }
+  #np[hidden], #wx[hidden], #lyrics[hidden], #askNp[hidden] { display: none; }
+  #askNp { position: relative; display: flex; align-items: center; gap: 8px; padding: 7px 10px 7px 12px; background: rgba(0,0,0,.32); border: 1px solid rgba(255,255,255,.08); border-radius: 14px; backdrop-filter: blur(8px); font-size: 13px; }
+  #askNp .askBody { display: flex; align-items: center; gap: 8px; } #askNp small { color: var(--dim); white-space: nowrap; }
+  #askNpIn { width: min(250px, 50vw); padding: 5px 9px; font-size: 13px; }
+  #askNp .askOpen { display: none; padding: 4px 10px; font-size: 12px; }
+  #askNp.mini .askBody { display: none; } #askNp.mini .askOpen { display: block; }
   #npCover { width: 64px; height: 64px; border-radius: 8px; object-fit: cover; box-shadow: 0 4px 18px rgba(0,0,0,.45); }
   #npCover[hidden] { display: none; }
   #np.nocover { grid-template-columns: minmax(0, 1fr); padding-left: 14px; }
@@ -381,6 +407,10 @@
     display: flex; align-items: center; gap: 20px; padding: 7px 20px; background: rgba(0,0,0,.32); border: 1px solid rgba(255,255,255,.08);
     border-radius: 999px; backdrop-filter: blur(8px); font-variant-numeric: tabular-nums; white-space: nowrap; }
   #stStrip[hidden] { display: none; }
+  #stStrip.placed { transform: none; }
+  #stStrip.dragging { cursor: grabbing; transition: none; }
+  .ssGrip { order: -1; cursor: grab; color: var(--dim); font-size: 14px; opacity: 0; transition: opacity .15s; margin-right: -8px; user-select: none; touch-action: none; }
+  #stStrip:hover .ssGrip, body.touch .ssGrip { opacity: .8; }
   #stStrip .ss { display: flex; align-items: baseline; gap: 7px; font-size: 22px; font-weight: 300; position: relative; }
   #stStrip .ss[hidden] { display: none; }
   #stStrip .ss small { font-size: 11.5px; color: var(--dim); font-weight: 550; }
@@ -520,6 +550,11 @@
 </div>
 
 <div id="ovr">
+  <div id="askNp" class="ovl fade" hidden>
+    <button class="askOpen" type="button" title="Tell Pulsewave which song is playing">✎ Other song</button>
+    <span class="askBody"><small>What's playing?</small><input id="askNpIn" type="text" maxlength="300" autocomplete="off" spellcheck="false" placeholder="Paste a YouTube link, or type Artist - Song"><button id="askNpGo" type="button">Show</button></span>
+    <button class="x" data-ask="close" aria-label="Close" title="Close">×</button>
+  </div>
   <div id="np" class="ovl fade" hidden>
     <img id="npCover" alt="Album cover" hidden>
     <div class="npi"><small class="npNow">Now playing</small><b id="npTitle"></b><span id="npArtist"></span><i class="npbar" title="Drag or click to move through the song" hidden><u id="npProg"></u></i><span class="npTimes" hidden><span id="npPos">0:00</span><span id="npDur">0:00</span></span>
@@ -574,6 +609,7 @@
   <span class="ss" id="ssTm" title="Double-click to show it big behind the visuals"><small id="ssTmLabel">Focus</small><span id="ssTmT"></span><i id="ssTmBar"><u></u></i><button class="ssx ssRe" data-ssx="re" aria-label="Start the timer again" title="Start again" hidden>↻</button><button class="ssx" data-ssx="tm" aria-label="Clear the timer" title="Clear the timer">×</button></span>
   <span class="ss" id="ssSw"><small>Stopwatch</small><span id="ssSwT"></span><button class="ssx" data-ssx="sw" aria-label="Clear the stopwatch" title="Clear the stopwatch">×</button></span>
   <span class="ssCfg"><button class="ssMore" type="button" aria-label="Time and weather options" title="Time and weather">⋯</button><span class="ssOpts"><button data-ss="clock" title="Show the time here again">+ Time</button><button data-ss="wx" title="Show the weather here again">+ Weather</button></span></span>
+  <span class="ssGrip" title="Drag to move · double-click to put it back at the top" aria-hidden="true">⠿</span>
   <button class="pin" data-pin="study" aria-label="Pin the study timers"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.2 2.6l6.2 6.2-1.9 1.1-2.2-.4-3.4 3.4.4 4.4-1.6 1.6-3.6-3.6L4.4 20l-1.1-.1-.1-1.1 4.7-4.7-3.6-3.6 1.6-1.6 4.4.4 3.4-3.4-.4-2.2z"/></svg></button>
 </div>
 <div id="study" hidden>
@@ -626,10 +662,11 @@
   </div>
 </div>
 
+<div id="intro" aria-hidden="true"><svg class="introMark" viewBox="0 0 346 110" aria-hidden="true"><defs><linearGradient id="pwgI" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#d946ef"/><stop offset=".35" stop-color="#a855f7"/><stop offset=".6" stop-color="#6366f1"/><stop offset=".8" stop-color="#3b82f6"/><stop offset="1" stop-color="#22d3ee"/></linearGradient><filter id="pwgIf" x="-20%" y="-40%" width="140%" height="180%"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><g fill="url(#pwgI)" filter="url(#pwgIf)"><rect x="4" y="48.5" width="13" height="13.0" rx="6.5" style="animation-delay:0.00s"/><rect x="30" y="42.0" width="13" height="26.0" rx="6.5" style="animation-delay:0.11s"/><rect x="56" y="32.0" width="13" height="46.0" rx="6.5" style="animation-delay:0.22s"/><rect x="82" y="26.0" width="13" height="58.0" rx="6.5" style="animation-delay:0.33s"/><rect x="108" y="32.0" width="13" height="46.0" rx="6.5" style="animation-delay:0.44s"/><rect x="134" y="19.0" width="13" height="72.0" rx="6.5" style="animation-delay:0.55s"/><rect x="160" y="5.0" width="13" height="100.0" rx="6.5" style="animation-delay:0.66s"/><rect x="186" y="18.0" width="13" height="74.0" rx="6.5" style="animation-delay:0.77s"/><rect x="212" y="31.0" width="13" height="48.0" rx="6.5" style="animation-delay:0.88s"/><rect x="238" y="27.0" width="13" height="56.0" rx="6.5" style="animation-delay:0.99s"/><rect x="264" y="35.0" width="13" height="40.0" rx="6.5" style="animation-delay:1.10s"/><rect x="290" y="42.0" width="13" height="26.0" rx="6.5" style="animation-delay:0.01s"/><rect x="316" y="48.5" width="13" height="13.0" rx="6.5" style="animation-delay:0.12s"/></g></svg><svg class="introWord" viewBox="-3 -4 742 68" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="4.5" stroke-linejoin="round"><path transform="translate(0 0)" d="M3 60V3h36a17 17 0 0 1 0 34H3"/><path transform="translate(82 0)" d="M3 0v40a17 17 0 0 0 17 17h16a17 17 0 0 0 17-17V0"/><path transform="translate(164 0)" d="M3 0v57h47"/><path transform="translate(240 0)" d="M53 3H17a14 14 0 0 0 0 28h22a13 13 0 0 1 0 26H3"/><path transform="translate(322 0)" d="M52 3H3v54h49M3 30h43"/><path transform="translate(400 0)" d="M2 2l19 56L41 8l20 50L80 2"/><path transform="translate(508 0)" d="M2 58L31 2l29 56"/><path transform="translate(596 0)" d="M2 2l29 56L60 2"/><path transform="translate(684 0)" d="M52 3H3v54h49M3 30h43"/></g></svg></div>
 <div id="splash">
   <div>
     <button id="backBtn" type="button" hidden>← Back to the visuals</button>
-    <h1>PULSEWAVE</h1>
+    <h1 aria-label="Pulsewave"><svg class="logoMark" viewBox="0 0 346 110" aria-hidden="true"><defs><linearGradient id="pwgS" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#d946ef"/><stop offset=".35" stop-color="#a855f7"/><stop offset=".6" stop-color="#6366f1"/><stop offset=".8" stop-color="#3b82f6"/><stop offset="1" stop-color="#22d3ee"/></linearGradient><filter id="pwgSf" x="-20%" y="-40%" width="140%" height="180%"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><g fill="url(#pwgS)" filter="url(#pwgSf)"><rect x="4" y="48.5" width="13" height="13.0" rx="6.5"/><rect x="30" y="42.0" width="13" height="26.0" rx="6.5"/><rect x="56" y="32.0" width="13" height="46.0" rx="6.5"/><rect x="82" y="26.0" width="13" height="58.0" rx="6.5"/><rect x="108" y="32.0" width="13" height="46.0" rx="6.5"/><rect x="134" y="19.0" width="13" height="72.0" rx="6.5"/><rect x="160" y="5.0" width="13" height="100.0" rx="6.5"/><rect x="186" y="18.0" width="13" height="74.0" rx="6.5"/><rect x="212" y="31.0" width="13" height="48.0" rx="6.5"/><rect x="238" y="27.0" width="13" height="56.0" rx="6.5"/><rect x="264" y="35.0" width="13" height="40.0" rx="6.5"/><rect x="290" y="42.0" width="13" height="26.0" rx="6.5"/><rect x="316" y="48.5" width="13" height="13.0" rx="6.5"/></g></svg><svg class="wordMark" viewBox="-3 -4 742 68" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="4.5" stroke-linejoin="round"><path transform="translate(0 0)" d="M3 60V3h36a17 17 0 0 1 0 34H3"/><path transform="translate(82 0)" d="M3 0v40a17 17 0 0 0 17 17h16a17 17 0 0 0 17-17V0"/><path transform="translate(164 0)" d="M3 0v57h47"/><path transform="translate(240 0)" d="M53 3H17a14 14 0 0 0 0 28h22a13 13 0 0 1 0 26H3"/><path transform="translate(322 0)" d="M52 3H3v54h49M3 30h43"/><path transform="translate(400 0)" d="M2 2l19 56L41 8l20 50L80 2"/><path transform="translate(508 0)" d="M2 58L31 2l29 56"/><path transform="translate(596 0)" d="M2 2l29 56L60 2"/><path transform="translate(684 0)" d="M52 3H3v54h49M3 30h43"/></g></svg></h1>
     <p class="sub">Visuals that move with whatever you're playing.</p>
     <div class="genre-pick"><p>What are you listening to?</p><div id="splashGenres" role="tablist" aria-label="Genre"></div></div>
     <div class="sources">
@@ -675,8 +712,8 @@
 <div id="toast" role="status" hidden><span></span><button type="button" hidden>Undo</button></div>
 <div id="tip" role="status" hidden><span id="tipText"></span><div><button id="tipOk" type="button">Got it</button><button id="tipOff" class="link" type="button">Turn off tips</button></div></div>
 
-<button id="visPrev" class="visArrow" aria-label="Previous visual" title="Previous visual (↑)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
-<button id="visNext" class="visArrow" aria-label="Next visual" title="Next visual (↓)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+<button id="visPrev" class="visArrow" aria-label="Previous visual" title="Previous visual (←)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+<button id="visNext" class="visArrow" aria-label="Next visual" title="Next visual (→)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
 <div id="hud" class="hidden">
   <div id="showMenu" class="pop" hidden>
     <h3>Show on screen</h3>
@@ -687,6 +724,8 @@
       <button class="toggle" id="npTextBtn" title="Show the song as one line of text; hover it for the full card">Song as text only</button>
       <button class="toggle" data-key="showWx">Weather chip</button>
       <button class="toggle" data-key="songVis" title="The song's cover and title inside Halo, Pulse, Orbit and on the Vinyl label">Song in the visual</button>
+      <button class="toggle" data-key="coverSpin" title="The cover turns slowly, like a record with a hole in the middle">Spin the cover</button>
+      <button class="toggle" data-key="vizText" title="Equations, readouts and labels inside visuals like Equations and Monitor (J). Off gives the plots the whole width">Text in visuals</button>
     </div>
     <p class="note">Everything fades after 3 s without movement. Hover an item for its pin (keep it on screen) and × (hide it).</p>
   </div>
@@ -759,10 +798,11 @@
       <button class="toggle" data-key="trails" title="T">Trails</button>
       <button class="toggle" data-key="particles">Particles</button>
       <button class="toggle" data-key="cycle" title="V">Auto-change visual</button>
-      <button class="toggle" data-key="cursor" title="The mouse or your finger moves the visuals: waves lean towards it, clicks and drags send ripples">Cursor interaction</button>
+      <button class="toggle" data-key="cursor" title="The pointer and WASD turn the 3D visuals; on the others the pointer leaves a trail and clicks do something that suits the visual">Cursor interaction</button>
       <button class="toggle" data-key="tipsOff" id="tipsBtn" title="Short tips for first-time users">Tips off</button>
       <button id="resetBtn">Reset all</button>
     </div>
+    <div id="trailRow"><h3>Pointer trail</h3><div class="tgs" id="trailOpts"></div></div>
   </div>
   <div class="bar stack b1">
     <div id="genres" class="chips" role="tablist" aria-label="Genre"></div>
@@ -792,7 +832,7 @@
     <button id="fsBtn" title="Fullscreen (F)">⛶</button>
     <button id="srcBtn" title="Change source (S)">Source</button>
   </div>
-  <div class="keys">Space play · ↑↓ visual · ←→ colours · M mute · A auto · W weather · U study · C category · 1–0 visual · L legend · K labels · I song · Y lyrics · G tuning · F fullscreen · H hide</div>
+  <div class="keys">Space play · ←→ visual · ↑↓ colours · WASD turn 3D · M mute · A auto · W weather · U study · C category · 1–0 visual · L legend · K labels · I song · Y lyrics · G tuning · F fullscreen · H hide</div>
 </div>
 
 <script>
@@ -889,7 +929,7 @@ const DEFAULTS = { genre: 'all', mode: 'waves', palBy: {}, modeBy: {}, sens: 1, 
   study: { on: false, clock: true, weatherW: true, timer: true, watch: true, h24: true, secs: false, calm: true, timerMin: 25, label: '', task: '' },
   pins: { legend: false, np: false, wx: false, study: true }, cursor: false, bg: 'stars', bgPrev: 'stars', bgDim: 0.35, favs: [], lyStyle: 'subs', lyReact: 1, lyBox: null, textSrc: 'title',
   colorAuto: false, colorCycle: 4, custom: { low: '#ff2bd6', mid: '#7a5cff', high: '#00e5ff' }, tipsOff: false, tipsSeen: [], geo: null, npStyle: 'card',
-  strip: { clock: true, wx: true }, visCol: {}, sky: 'auto', bigTimer: false, songVis: true };
+  strip: { clock: true, wx: true }, visCol: {}, sky: 'auto', bigTimer: false, songVis: true, coverSpin: false, vizText: true, trail: 'stardust', stripPos: null };
 const S = JSON.parse(JSON.stringify(DEFAULTS));
 try {
   const saved = JSON.parse(localStorage.getItem(STORE) || localStorage.getItem('pulsewave.settings.v2') || 'null');
@@ -904,6 +944,8 @@ try {
   if (saved && (saved.bgV || 0) < 4 && ['auto', 'glow', 'glowstars'].includes(saved.bg)) S.bg = 'stars';   // the new default: a night sky
   S.bgV = 4;
   if (!S.visCol || typeof S.visCol !== 'object' || Array.isArray(S.visCol)) S.visCol = {};
+  if (!['stardust', 'paint', 'ripples', 'embers', 'smoke', 'off'].includes(S.trail)) S.trail = 'stardust';
+  if (S.stripPos && !(typeof S.stripPos.x === 'number' && typeof S.stripPos.y === 'number')) S.stripPos = null;
   if (!['cover', 'weather', 'palette', 'custom'].includes(S.colorSrc)) S.colorSrc = 'cover';
 } catch (e) {}
 let saveTimer = 0;
@@ -934,7 +976,16 @@ function ownPal() {
   return null;
 }
 function ownColours() { const m = curMode(); if (m.pal || m.cover) S.visCol[m.id] = 1; }   // you chose colours on this visual
+const AUTOCOL = { t: 0, last: 0, pal: null, k: '' };
+function autoColourPal() {
+  const now = performance.now() / 1000, dt = AUTOCOL.last ? Math.min(0.1, now - AUTOCOL.last) : 0;
+  AUTOCOL.last = now; AUTOCOL.t += dt / Math.max(1, S.colorCycle) * 0.5;          // the slider sets the pace: about one palette per 2 × its seconds
+  const n = PALETTES.length, i = Math.floor(AUTOCOL.t) % n, f = AUTOCOL.t - Math.floor(AUTOCOL.t), e = f * f * (3 - 2 * f), k = i + ':' + e.toFixed(3);
+  if (k !== AUTOCOL.k) { AUTOCOL.k = k; AUTOCOL.pal = blendPal(PALETTES[i], PALETTES[(i + 1) % n], e); R.pal = i; }
+  return AUTOCOL.pal;
+}
 function targetPal() {
+  if (S.colorAuto) return autoColourPal();
   const own = ownPal(); if (own) return own;
   if (S.colorSrc === 'custom') return getCustomPal();
   if (S.colorSrc === 'cover' && R.coverPal) return R.coverPal;
@@ -988,6 +1039,8 @@ function ensureCtx() {
     edges = new Float32Array(SPEC_N + 1);
     for (let i = 0; i <= SPEC_N; i++) edges[i] = F_LO * Math.pow(F_HI / F_LO, i / SPEC_N) / binHz;
     R.outGain = actx.createGain(); R.outGain.gain.value = S.volume; R.outGain.connect(actx.destination);   // what you hear (the analyser listens before it)
+    NOTE.an = actx.createAnalyser(); NOTE.an.fftSize = 16384; NOTE.an.smoothingTimeConstant = 0.6;           // a fine one, just for notes
+    NOTE.buf = new Float32Array(NOTE.an.frequencyBinCount); analyser.connect(NOTE.an);
   }
   if (actx.state === 'suspended') actx.resume();
 }
@@ -1534,38 +1587,96 @@ function stepField(dt) {
 const PTR = { x: 0, y: 0, vx: 0, vy: 0, t: -9, down: false, ripples: [], lastRip: 0 };
 // The pointer turns the 3D visuals (drag the Sphere around; Ridges, Flyover and Wireframe lean towards it, the Contours hill
 // follows it) and leaves a glowing trail on flat ones. With it off, or on another visual, everything is back in the middle.
-const C3 = { yaw: 0, pitch: 0, vyaw: 0, vpitch: 0, px: 0, py: 0 };
-const TRAIL = [];
+const C3 = { yaw: 0, pitch: 0, vyaw: 0, vpitch: 0, px: 0, py: 0, kx: 0, ky: 0 };
+const TRAIL = [], KEY3D = new Set();
+addEventListener('keyup', e => KEY3D.delete((e.key || '').toLowerCase()));
+addEventListener('blur', () => KEY3D.clear());
 const IS_3D = { sphere: 1, ridges: 1, flyover: 1, mirror: 1, contours: 1 };
 function stepC3(dt) {
+  if (!IS_3D[S.mode]) KEY3D.clear();
+  for (const k of KEY3D) {                                                       // WASD: turn the Sphere, steer the others
+    const d = (k === 'a' || k === 'w' ? -1 : 1) * dt;
+    if (k === 'a' || k === 'd') { C3.yaw += d * 1.6; C3.kx = clamp(C3.kx + d * 0.9, -1, 1); }
+    else { C3.pitch += d * 1.2; C3.ky = clamp(C3.ky + d * 0.9, -1, 1); }
+  }
   const live = S.cursor && R.running && R.now - PTR.t < 4;
-  C3.px += ((live ? clamp((PTR.x / W - 0.5) * 2, -1, 1) : 0) - C3.px) * Math.min(1, dt * 2.5);
-  C3.py += ((live ? clamp((PTR.y / H - 0.5) * 2, -1, 1) : 0) - C3.py) * Math.min(1, dt * 2.5);
-  if (!S.cursor) {                                                               // off: glide back to the default view
-    const home = Math.round(C3.yaw / TAU) * TAU, e = Math.min(1, dt * 3);
-    C3.yaw += (home - C3.yaw) * e; C3.pitch -= C3.pitch * e; C3.vyaw = C3.vpitch = 0; TRAIL.length = 0;
-  } else if (!PTR.down) { C3.yaw += C3.vyaw * dt; C3.pitch += C3.vpitch * dt; C3.vyaw *= Math.pow(0.15, dt); C3.vpitch *= Math.pow(0.15, dt); }
+  C3.px += (clamp((live ? (PTR.x / W - 0.5) * 2 : 0) + C3.kx, -1.2, 1.2) - C3.px) * Math.min(1, dt * 2.5);
+  C3.py += (clamp((live ? (PTR.y / H - 0.5) * 2 : 0) + C3.ky, -1.2, 1.2) - C3.py) * Math.min(1, dt * 2.5);
+  if (!PTR.down) { C3.yaw += C3.vyaw * dt; C3.pitch += C3.vpitch * dt; C3.vyaw *= Math.pow(0.15, dt); C3.vpitch *= Math.pow(0.15, dt); }
   C3.pitch = clamp(C3.pitch, -1.1, 1.1);
 }
-// The pointer's path glows for a moment and fades, thinning towards its tail, in the visual's colours.
-function cursorTrail() {
-  const now = R.now, life = 0.9;
-  while (TRAIL.length && now - TRAIL[0].t > life) TRAIL.shift();
-  if (TRAIL.length < 3 || IS_3D[S.mode]) return;
-  const pal = P(), n = TRAIL.length;
-  ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  for (let i = 2; i < n; i++) {
-    const a = TRAIL[i - 2], b = TRAIL[i - 1], c = TRAIL[i], k = Math.max(0, 1 - (now - c.t) / life) * (i / n);
-    if (k < 0.02) continue;
-    const m1x = (a.x + b.x) / 2, m1y = (a.y + b.y) / 2, m2x = (b.x + c.x) / 2, m2y = (b.y + c.y) / 2;
-    const col = light(mix(pal.band[0], pal.band[2], i / n), 0.2);
-    ctx.beginPath(); ctx.moveTo(m1x, m1y); ctx.quadraticCurveTo(b.x, b.y, m2x, m2y);
-    ctx.strokeStyle = rgba(col, 0.05 * k); ctx.lineWidth = 4 + k * 16; ctx.stroke();
-    ctx.strokeStyle = rgba(col, 0.18 * k); ctx.lineWidth = 2 + k * 5; ctx.stroke();
-    ctx.strokeStyle = rgba(light(col, 0.5), 0.75 * k); ctx.lineWidth = 0.8 + k * 1.4; ctx.stroke();
+function resetView() { C3.yaw = C3.pitch = C3.vyaw = C3.vpitch = C3.kx = C3.ky = 0; TRAIL.length = 0; PFX.list.length = 0; }
+// Pointer trails for flat visuals (pick one in Tuning): stardust, light painting, ripples, embers or smoke.
+const PFX = { list: [], cv: null, c: null, w: 0, h: 0, last: null };
+const TRAILS = [['stardust', 'Stardust'], ['paint', 'Light painting'], ['ripples', 'Ripples'], ['embers', 'Embers'], ['smoke', 'Smoke'], ['off', 'Off']];
+function pfxCanvas() {                                                           // a small canvas for the soft styles, scaled up so it blurs
+  const w = Math.ceil(W / 4), h = Math.ceil(H / 4);
+  if (!PFX.cv || PFX.w !== w || PFX.h !== h) { PFX.cv = document.createElement('canvas'); PFX.cv.width = w; PFX.cv.height = h; PFX.c = PFX.cv.getContext('2d'); PFX.w = w; PFX.h = h; }
+  return PFX.c;
+}
+function pfxMove(x, y) {                                                         // called as the pointer moves over a flat visual
+  const st = S.trail, pal = P(), prev = PFX.last, d = prev ? Math.hypot(x - prev.x, y - prev.y) : 99;
+  if (st === 'off') return;
+  const col = () => pal.band[(Math.random() * 3) | 0];
+  if (st === 'stardust' && d > 3) for (let k = 0; k < Math.min(4, 1 + d / 12); k++)
+    PFX.list.push({ x: x + (Math.random() - 0.5) * 8, y: y + (Math.random() - 0.5) * 8, vx: (Math.random() - 0.5) * 14, vy: 6 + Math.random() * 18, life: 1, dec: 0.5 + Math.random() * 0.5, r: 0.6 + Math.random() * 1.4, c: col(), tw: Math.random() * TAU });
+  else if (st === 'embers' && d > 6) for (let k = 0; k < 2; k++)
+    PFX.list.push({ x, y, vx: (Math.random() - 0.5) * 20, vy: -20 - Math.random() * 40, life: 1, dec: 0.45 + Math.random() * 0.35, r: 1 + Math.random() * 2, c: mix(pal.band[0], [255, 170, 80], 0.5), tw: Math.random() * TAU });
+  else if (st === 'ripples' && d > 42) PFX.list.push({ x, y, t: 0, c: col() });
+  else if ((st === 'paint' || st === 'smoke') && prev && d > 1) {
+    const g = pfxCanvas(), c = st === 'paint' ? mix(pal.band[0], pal.band[2], 0.5 + 0.5 * Math.sin(R.now * 0.8)) : pal.band[1];
+    g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
+    g.strokeStyle = rgba(light(c, 0.15), st === 'paint' ? 0.5 : 0.22); g.lineWidth = st === 'paint' ? 3.2 : 6;
+    g.beginPath(); g.moveTo(prev.x / 4, prev.y / 4); g.lineTo(x / 4, y / 4); g.stroke();
+  }
+  if (!prev || d > 3) PFX.last = { x, y };
+  if (PFX.list.length > 260) PFX.list.splice(0, PFX.list.length - 260);
+}
+function cursorTrail(dt) {
+  if (IS_3D[S.mode] || S.trail === 'off') return;
+  const st = S.trail;
+  if (PFX.style !== st) { PFX.style = st; PFX.list.length = 0; if (PFX.c) PFX.c.clearRect(0, 0, PFX.w, PFX.h); }   // a new style starts clean
+  ctx.globalCompositeOperation = 'lighter';
+  if (st === 'paint' || st === 'smoke') {
+    const g = pfxCanvas();
+    g.globalCompositeOperation = 'source-over';
+    if (st === 'smoke') {                                                        // smoke drifts up and spreads as it fades (replacing, not piling up)
+      g.globalCompositeOperation = 'copy'; g.globalAlpha = 0.985; g.drawImage(PFX.cv, -0.5, -0.9, PFX.w + 1, PFX.h + 0.5); g.globalAlpha = 1;
+      g.globalCompositeOperation = 'source-over';
+    }
+    g.globalCompositeOperation = 'destination-out'; g.fillStyle = `rgba(0,0,0,${(st === 'paint' ? 1.2 : 0.9) * dt})`; g.fillRect(0, 0, PFX.w, PFX.h);
+    ctx.imageSmoothingEnabled = true; ctx.drawImage(PFX.cv, 0, 0, W, H);
+    if (st === 'paint') ctx.drawImage(PFX.cv, 0, 0, W, H);
+  } else {
+    for (let i = PFX.list.length - 1; i >= 0; i--) {
+      const q = PFX.list[i];
+      if (st === 'ripples') {
+        q.t += dt / 1.6; if (q.t > 1) { PFX.list.splice(i, 1); continue; }
+        ctx.strokeStyle = rgba(light(q.c, 0.35), (1 - q.t) ** 2 * 0.55); ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.ellipse(q.x, q.y, 6 + q.t * MIN * 0.09, (6 + q.t * MIN * 0.09) * 0.45, 0, 0, TAU); ctx.stroke();
+        continue;
+      }
+      q.life -= q.dec * dt; if (q.life <= 0) { PFX.list.splice(i, 1); continue; }
+      q.x += q.vx * dt; q.y += q.vy * dt; q.tw += dt * 9;
+      const a = q.life * (st === 'stardust' ? 0.55 + 0.45 * Math.sin(q.tw) : 0.8 + 0.2 * Math.sin(q.tw * 1.7));
+      const g = ctx.createRadialGradient(q.x, q.y, 0, q.x, q.y, q.r * 5);
+      g.addColorStop(0, rgba(light(q.c, 0.6), a)); g.addColorStop(1, rgba(q.c, 0));
+      ctx.fillStyle = g; ctx.fillRect(q.x - q.r * 5, q.y - q.r * 5, q.r * 10, q.r * 10);
+    }
   }
   ctx.globalCompositeOperation = 'source-over';
 }
+// A click does something that suits the visual: a droplet on the Contours water, ink in Marbling, a drop on the Rain window,
+// a ring on the Tide sea, fireflies lighting up where you click. Elsewhere, nothing.
+function visualClick(x, y) {
+  const m = S.mode;
+  if (m === 'contours') CON.drops.push({ x: x / W, y: y / H, t: 0 });
+  else if (m === 'marble') MARB.clicks.push({ x, y });
+  else if (m === 'rain') { RAIN.drops.push({ x, y, r: 3.5 + Math.random() * 2, v: 0, trail: [] }); RAIN.fresh.push({ x: x + 6, y: y - 4, r: 1.6, t: 0 }); }
+  else if (m === 'tide') TIDE.rip.push({ x, y, t: 0 });
+  else if (m === 'fireflies') for (const f of FF.flies) { const d = Math.hypot(f.x * W - x, f.y * H - y); if (d < MIN * 0.25) { f.fl = 1 - d / (MIN * 0.3); f.vx += (x / W - f.x) * 0.3; f.vy += (y / H - f.y) * 0.3; } }
+}
+
 function ptrMove(e) {
   if (!S.cursor || !R.running) return;
   const now = performance.now() / 1000, dt = Math.max(0.008, now - PTR.t), x = e.clientX - (R.cvX || 0), y = e.clientY - (R.cvY || 0);
@@ -1574,7 +1685,7 @@ function ptrMove(e) {
     const dx = x - PTR.x, dy = y - PTR.y;
     C3.yaw += dx * 0.008; C3.pitch += dy * 0.006; C3.vyaw = PTR.vx * 0.008; C3.vpitch = PTR.vy * 0.006;
   }
-  if (!IS_3D[curMode().id]) { TRAIL.push({ x, y, t: now }); if (TRAIL.length > 90) TRAIL.shift(); }
+  if (!IS_3D[curMode().id]) pfxMove(x, y);
   PTR.x = x; PTR.y = y; PTR.t = now;
   const m = curMode().id;
   if (m === 'waves' || m === 'orbit') {
@@ -1583,7 +1694,7 @@ function ptrMove(e) {
     const v = m === 'waves' ? PTR.vy : Math.hypot(PTR.vx, PTR.vy);
     pluck(idx, clamp(v * 0.004, -6, 6) * (PTR.down ? 2 : 0.6), 6);
   }
-  if (PTR.down && !IS_3D[m] && performance.now() - PTR.lastRip > 70) { PTR.lastRip = performance.now(); ripple(x, y, 0.5); }
+
 }
 function ripple(x, y, s) {
   const pal = P();
@@ -1943,7 +2054,7 @@ const JAG = Float32Array.from({ length: 200 * 8 }, (_, i) => 0.5 + 0.95 * hash(i
 const mBack = { x: new Float32Array(200), t: new Float32Array(200), b: new Float32Array(200) };
 const mCur = { x: new Float32Array(200), t: new Float32Array(200), b: new Float32Array(200) };
 function drawMirror() {
-  const cy = H * 0.68, ROWS = TOUCH ? 5 : 7, C = TOUCH ? 90 : 140, amp = H * 0.44;
+  const cy = H * 0.8, ROWS = TOUCH ? 5 : 7, C = TOUCH ? 90 : 140, amp = H * 0.48;
   const top = newPaths(3);
   lastPts.length = 0;
   for (let r = ROWS - 1; r >= 0; r--) {
@@ -1968,6 +2079,12 @@ function drawMirror() {
     ctx.lineWidth = 1; ctx.strokeStyle = rgba(light(c, 0.15), 0.85); ctx.stroke(top[b]);
   }
   ctx.lineJoin = 'round';
+  const hl = ctx.createLinearGradient(0, 0, W, 0);                               // a light horizon under the range
+  hl.addColorStop(0, rgba(pal.band[1], 0)); hl.addColorStop(0.5, rgba(light(pal.band[1], 0.4), 0.55)); hl.addColorStop(1, rgba(pal.band[1], 0));
+  ctx.fillStyle = hl; ctx.fillRect(0, cy + 1, W, 1.2);
+  const hg = ctx.createLinearGradient(0, cy - H * 0.06, 0, cy + H * 0.05);
+  hg.addColorStop(0, rgba(pal.band[1], 0)); hg.addColorStop(0.55, rgba(pal.band[1], 0.06)); hg.addColorStop(1, rgba(pal.band[1], 0));
+  ctx.fillStyle = hg; ctx.fillRect(0, cy - H * 0.06, W, H * 0.11);
 }
 
 // Bars: a classic analyser under a night sky, labelled by band.
@@ -2038,6 +2155,8 @@ function coverDisc(cx, cy, r, pal) {
   ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.5)'; ctx.shadowBlur = r * 0.35; ctx.fillStyle = 'rgba(0,0,0,.6)';
   ctx.beginPath(); ctx.arc(cx, cy, r, 0, TAU); ctx.fill(); ctx.restore();
   ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, r, 0, TAU); ctx.clip();
+  const spin = S.coverSpin;
+  if (spin) { ctx.translate(cx, cy); ctx.rotate(R.now * 0.45); ctx.translate(-cx, -cy); }   // a calm turn, about 4 rpm
   if (hasCover()) {
     const nw = coverImg.naturalWidth, nh = coverImg.naturalHeight, yt = R.np.source === 'yt' && nw / nh < 1.5;   // YouTube thumbnails carry black bars
     const side = Math.min(nw, yt ? nh * 0.75 : nh);
@@ -2052,6 +2171,16 @@ function coverDisc(cx, cy, r, pal) {
   const v = ctx.createRadialGradient(cx, cy, r * 0.62, cx, cy, r);
   v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.3)');
   ctx.fillStyle = v; ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+  if (spin) {                                                                    // like a record: faint grooves, a sheen and the hole
+    ctx.strokeStyle = 'rgba(0,0,0,.12)'; ctx.lineWidth = 1;
+    for (let k = 1; k < 6; k++) { ctx.beginPath(); ctx.arc(cx, cy, r * (0.3 + k * 0.13), 0, TAU); ctx.stroke(); }
+    ctx.restore(); ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, r, 0, TAU); ctx.clip();
+    const sh = ctx.createLinearGradient(cx - r, cy - r, cx + r, cy + r);
+    sh.addColorStop(0.3, 'rgba(255,255,255,0)'); sh.addColorStop(0.5, 'rgba(255,255,255,.12)'); sh.addColorStop(0.7, 'rgba(255,255,255,0)');
+    ctx.fillStyle = sh; ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+    ctx.fillStyle = 'rgba(8,6,12,.95)'; ctx.beginPath(); ctx.arc(cx, cy, r * 0.075, 0, TAU); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(cx, cy, r * 0.16, 0, TAU); ctx.stroke();
+  }
   ctx.restore();
   ctx.strokeStyle = 'rgba(255,255,255,.28)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(cx, cy, r + 1.5, 0, TAU); ctx.stroke();
 }
@@ -2762,7 +2891,7 @@ function drawMurmur(dt) {
 
 /* ---------------------------------------------------------------- Marbling */
 // Suminagashi: every hit drops ink into water. New drops push the old rings outward, and the mids stir the water.
-const MARB = { rings: [], last: 0, quiet: 0, frame: 0 };
+const MARB = { rings: [], last: 0, quiet: 0, frame: 0, clicks: [] };
 function marbDrop(x, y, r, cols) {
   const r2 = r * r;
   for (const ring of MARB.rings) {
@@ -2818,6 +2947,7 @@ function drawMarble(dt) {
     marbDrop(x, y, r, b === 0 ? [c, paper, c, paper, ink(mi)] : b === 1 ? [c, paper, c] : [c]);
   };
   if (!MARB.rings.length) for (let i = 0; i < 6; i++) dropFor(i % 3, W * (0.2 + Math.random() * 0.6), H * (0.2 + Math.random() * 0.6));
+  while (MARB.clicks.length) { const c = MARB.clicks.shift(); dropFor(MARB.frame++ % 2, c.x, c.y); }   // your click drops ink
   const k = (4 + A.soft[1] * 26) * dt * clamp(sp, 0, 3);
   if (k > 0.01) for (const ring of MARB.rings) for (let i = 0; i < ring.x.length; i++) {
     const x = ring.x[i], y = ring.y[i];
@@ -3188,7 +3318,7 @@ function drawAurora() {
 /* --------------------------------------------------------------- Contours */
 // A topographic map drawn with fine isolines (marching squares). The lows raise a hill in the centre,
 // the mids send rings outward, the highs add fine texture. Colours run from lows (valleys) to highs (peaks).
-const CON = { gw: 0, gh: 0, f: null };
+const CON = { gw: 0, gh: 0, f: null, drops: [] };
 const MS = [[], [[3, 2]], [[2, 1]], [[3, 1]], [[0, 1]], [[0, 3], [2, 1]], [[0, 2]], [[0, 3]], [[0, 3]], [[0, 2]], [[0, 1], [3, 2]], [[0, 1]], [[3, 1]], [[2, 1]], [[3, 2]], []];
 const MP = [0, 0];
 function msPt(e, v, a, b, c, d, x0, y0, cw, ch) {
@@ -3202,13 +3332,16 @@ function drawContours() {
   const gw = TOUCH ? 64 : 104, gh = Math.max(8, Math.round(gw * H / W));
   if (CON.gw !== gw || CON.gh !== gh) { CON.gw = gw; CON.gh = gh; CON.f = new Float32Array((gw + 1) * (gh + 1)); }
   const f = CON.f, t = A.t * 0.22, lo = A.soft[0], mi = A.soft[1], hi = Math.min(1, A.band[2]), sw = W / MIN, sh = H / MIN;
+  for (let k = CON.drops.length - 1; k >= 0; k--) { CON.drops[k].t += 1 / 60; if (CON.drops[k].t > 3) CON.drops.splice(k, 1); }   // droplets spread and settle
   let mn = Infinity, mx = -Infinity;
   for (let j = 0; j <= gh; j++) for (let i = 0; i <= gw; i++) {
     const X = (i / gw - 0.5) * sw * 2, Y = (j / gh - 0.5) * sh * 2, r = Math.hypot(X - C3.px * sw * 0.55, Y - C3.py * sh * 0.55);   // the hill follows the pointer
+    let drip = 0;
+    for (const d of CON.drops) { const dx = X - (d.x - 0.5) * sw * 2, dy = Y - (d.y - 0.5) * sh * 2, rr = Math.hypot(dx, dy), front = d.t * 1.1; drip += 0.35 * Math.sin((rr - front) * 14) * Math.exp(-Math.abs(rr - front) * 5) * Math.exp(-d.t * 1.4); }
     const v = 0.5 * Math.sin(X * 1.9 + t) * Math.cos(Y * 1.6 - t * 0.8) + 0.3 * Math.sin((X + Y) * 2.9 - t * 1.3) + 0.15 * Math.sin(X * 4.7 - Y * 3.9 + t * 1.7)
       + (0.5 + lo * 1.1) * Math.exp(-r * r * 1.6)
       + mi * 0.22 * Math.sin(r * 9 - A.ph[1] * 2.5) * Math.exp(-r * 0.9)
-      + hi * 0.04 * Math.sin(X * 23 + t * 4) * Math.sin(Y * 23 - t * 3);
+      + hi * 0.04 * Math.sin(X * 23 + t * 4) * Math.sin(Y * 23 - t * 3) + drip;
     f[j * (gw + 1) + i] = v;
     if (v < mn) mn = v; if (v > mx) mx = v;
   }
@@ -3352,7 +3485,7 @@ function monReadouts(pal, x, ys, big, align) {
   }
 }
 function drawMonitor(dt) {
-  const pal = P(), narrow = W < 700, plotW = narrow ? W * 0.94 : W * 0.78, x0 = W * 0.03, cols = Math.max(160, Math.round(plotW / 2));
+  const pal = P(), narrow = W < 700, plotW = narrow || !S.vizText ? W * 0.94 : W * 0.78, x0 = W * 0.03, cols = Math.max(160, Math.round(plotW / 2));
   monStep(dt, cols);
   monScreen(pal, x0, plotW);
   const laneH = H * 0.26, centres = [H * 0.24, H * 0.52, H * 0.8];
@@ -3361,15 +3494,16 @@ function drawMonitor(dt) {
     monTrace(b, centres[b], laneH * 0.48, x0, plotW, pal.band[b], 1.6);
     ctx.textAlign = 'left'; ctx.fillStyle = rgba(pal.band[b], 0.85);
     ctx.font = `600 ${narrow ? 11 : 12}px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`;
-    ctx.fillText(['LOWS · BEAT', 'MIDS · PULSE', 'HIGHS · SCOPE'][b], x0 + 6, centres[b] - laneH * 0.42);
+    if (S.vizText) ctx.fillText(['LOWS · BEAT', 'MIDS · PULSE', 'HIGHS · SCOPE'][b], x0 + 6, centres[b] - laneH * 0.42);
   }
+  if (!S.vizText) return;
   const big = narrow ? 26 : Math.round(clamp(MIN * 0.09, 34, 78));
   if (narrow) monReadouts(pal, W - 12, centres.map(c => c - laneH * 0.3), big, 'right');
   else monReadouts(pal, x0 + plotW + (W - x0 - plotW) / 2, centres.map(c => c + big * 0.35), big, 'center');
 }
 // Monitor · one screen: the three traces share a single screen, like a multi-channel scope; where they cross they glow
 function drawMonitorOne(dt) {
-  const pal = P(), narrow = W < 700, plotW = narrow ? W * 0.94 : W * 0.8, x0 = W * 0.03, cols = Math.max(160, Math.round(plotW / 2));
+  const pal = P(), narrow = W < 700, plotW = narrow || !S.vizText ? W * 0.94 : W * 0.8, x0 = W * 0.03, cols = Math.max(160, Math.round(plotW / 2));
   monStep(dt, cols);
   monScreen(pal, x0, plotW);
   const cy = H * 0.5, sc = H * 0.3;
@@ -3399,11 +3533,35 @@ function drawMonitorOne(dt) {
   if (last) { ctx.fillStyle = rgba(light(pal.band[last[2]], 0.7), 1); ctx.beginPath(); ctx.arc(last[0], last[1], 3.6, 0, TAU); ctx.fill(); }
   ctx.globalCompositeOperation = 'source-over';
   ctx.textAlign = 'left'; ctx.font = `600 ${narrow ? 11 : 12}px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`;
-  ['LOWS', 'MIDS', 'HIGHS'].forEach((t, b) => { ctx.fillStyle = rgba(pal.band[b], 0.85); ctx.fillText(t, x0 + 6 + b * 64, H * 0.12); });
+  if (S.vizText) ['LOWS', 'MIDS', 'HIGHS'].forEach((t, b) => { ctx.fillStyle = rgba(pal.band[b], 0.85); ctx.fillText(t, x0 + 6 + b * 64, H * 0.12); });
   const big = narrow ? 26 : Math.round(clamp(MIN * 0.09, 34, 78));
+  if (!S.vizText) return;
   if (narrow) monReadouts(pal, W - 12, [H * 0.12, H * 0.82, H * 0.9], big, 'right');
   else monReadouts(pal, x0 + plotW + (W - x0 - plotW) / 2, [H * 0.36, H * 0.56, H * 0.72], big, 'center');
 }
+
+/* -------------------------------------------------------------------- notes */
+// The main analyser's bins are ~23 Hz wide, too coarse to tell neighbouring notes apart. A second one with a 16384-point
+// FFT (~3 Hz per bin) is used only for pitch. noteLevels() fills NOTE.lin[midi] (the note's own energy) and NOTE.h[midi]
+// (plus its 2nd and 3rd harmonics, which helps bass notes) once per frame, only when a visual asks for them.
+const NOTE = { an: null, buf: null, lin: new Float32Array(128), h: new Float32Array(128), frame: -1, peak: 1e-3 };
+function noteLevels() {
+  if (NOTE.frame === frameNo) return NOTE;
+  NOTE.frame = frameNo;
+  if (!NOTE.an || !R.running) { NOTE.lin.fill(0); NOTE.h.fill(0); return NOTE; }
+  NOTE.an.getFloatFrequencyData(NOTE.buf);
+  const hz = actx.sampleRate / NOTE.an.fftSize, b = NOTE.buf, lin = NOTE.lin;
+  for (let n = 24; n < 116; n++) {
+    const f = noteHz(n), lo = Math.max(1, Math.floor(f * 0.9715 / hz)), hi = Math.min(b.length - 1, Math.ceil(f * 1.0293 / hz));   // ± half a semitone
+    let m = -200; for (let k = lo; k <= hi; k++) if (b[k] > m) m = b[k];
+    lin[n] = m > -160 ? Math.pow(10, m / 20) : 0;
+  }
+  let pk = 0;
+  for (let n = 24; n < 100; n++) { NOTE.h[n] = lin[n] + 0.5 * lin[n + 12] + 0.33 * lin[n + 19]; if (lin[n] > pk) pk = lin[n]; }
+  NOTE.peak = Math.max(pk, NOTE.peak * 0.996, 1e-5);
+  return NOTE;
+}
+const noteLevel = n => noteLevels().lin[n] / NOTE.peak;                          // 0 … ~1, relative to the loudest note lately
 
 /* -------------------------------------------------------------------- Synth */
 // An analog synth panel: a scope that keeps the waveform at a good size (it adjusts its own gain), and three knobs
@@ -3461,16 +3619,16 @@ function drawSynth(dt) {
   const pal = P();
   let ss = 0; for (let i = 0; i < NPTS; i++) ss += A.wavePts[i] * A.wavePts[i];
   const rms = Math.sqrt(ss / NPTS) || 0.001;
-  SYNW.g += (clamp(0.26 / rms, 1, 7) - SYNW.g) * Math.min(1, dt * 0.8);
+  SYNW.g += (clamp(0.32 / rms, 1, 10) - SYNW.g) * Math.min(1, dt * 1.2);
   if (!SYNW.cur || SYNW.cur.length !== NPTS) SYNW.cur = new Float32Array(NPTS);
-  const cur = SYNW.cur, k = Math.min(1, dt * 7);
+  const cur = SYNW.cur, k = Math.min(1, dt * 11);
   for (let i = 0; i < NPTS; i++) {
     const v = (A.wavePts[Math.max(0, i - 1)] + A.wavePts[i] * 2 + A.wavePts[Math.min(NPTS - 1, i + 1)]) / 4;   // softened along the line
     cur[i] += (clamp(v * SYNW.g, -1, 1) - cur[i]) * k;                                                   // and over time
   }
   const pts = Float32Array.from(cur);
   SYNW.hist.unshift(pts); if (SYNW.hist.length > 4) SYNW.hist.pop();
-  const x0 = W * 0.04, x1 = W * 0.96, cy = H / 2, amp = H * 0.2 * clamp(0.4 + S.sens * 0.6, 0.3, 1.9);
+  const x0 = W * 0.04, x1 = W * 0.96, cy = H / 2, amp = H * 0.24 * clamp(0.4 + S.sens * 0.6, 0.3, 1.9);
   const grad = a => {
     const g = ctx.createLinearGradient(x0, 0, x1, 0);
     [[0, pal.band[0]], [0.5, pal.band[1]], [1, pal.band[2]]].forEach(([t, c]) => g.addColorStop(t, rgba(light(c, 0.2), a)));
@@ -3508,7 +3666,7 @@ function drawPiano(dt) {
   ctx.fillStyle = fr; fillRR(x0, ky - 6, bw, keyH + 14, 12); ctx.restore();
   let mx = 0.05;
   for (let k = 0; k < nKeys; k++) {
-    const e = specAt(clamp(pOfF(noteHz(first + k)), 0, 1));
+    const e = noteLevel(first + k);
     SYN.v[k] += (e - SYN.v[k]) * Math.min(1, dt * (e > SYN.v[k] ? 22 : 5));
     mx = Math.max(mx, SYN.v[k]);
   }
@@ -3602,7 +3760,7 @@ function drawMeteors(dt, maxY, a = 1) {
 /* --------------------------------------------------------------------- Tide */
 // Calm: the sea. The far waves follow the highs, the near ones the lows. The sun shines by day (warm at dawn and
 // golden hour), the moon by night, from the local time or the weather.
-const TIDE = { t: 0, lv: [0, 0, 0] };
+const TIDE = { t: 0, lv: [0, 0, 0], rip: [] };
 function drawTide(dt) {
   const pal = P(), hz = H * 0.52, bg = pal.bgRgb, sk = skyNow(), night = isNight(sk), warm = sk === 'sunset';
   TIDE.t += dt * (0.35 + 0.45 * clamp(SPD, 0, 2.5));
@@ -3637,7 +3795,14 @@ function drawTide(dt) {
     path.lineTo(W, H); path.closePath();
     ctx.fillStyle = rgba(sea, 1); ctx.fill(path);
   }
-  ctx.globalCompositeOperation = 'lighter';                                     // the sun's or moon's path on the water
+  ctx.globalCompositeOperation = 'lighter';
+  for (let i = TIDE.rip.length - 1; i >= 0; i--) {                              // rings where you clicked the water
+    const r = TIDE.rip[i]; r.t += dt / 2.4;
+    if (r.t > 1 || r.y < hz) { TIDE.rip.splice(i, 1); continue; }
+    const persp = 0.2 + (r.y - hz) / (H - hz), rad = (8 + r.t * MIN * 0.16) * persp;
+    for (let k = 0; k < 3; k++) { const rr = rad * (1 - k * 0.22); if (rr <= 0) continue; ctx.strokeStyle = `rgba(255,255,255,${((1 - r.t) ** 2 * 0.28 * (1 - k * 0.3)).toFixed(3)})`; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(r.x, r.y, rr, rr * 0.22, 0, 0, TAU); ctx.stroke(); }
+  }
+  // the sun's or moon's path on the water
   const glint = night ? light(pal.band[1], 0.6) : warm ? [255, 190, 120] : [255, 246, 222], gk = sk === 'crescent' ? 0.45 : 1;
   for (let i = 0; i < 46; i++) {
     const y = hz + 4 + i * (H - hz) / 46, w = (5 + i * 2.2) * (0.55 + 0.45 * Math.sin(t * 2.4 + i * 1.7)) * (0.7 + TIDE.lv[2] * 1.6);
@@ -3773,8 +3938,9 @@ function drawVortex(dt) {
 //   s(x) = Σ sin(kx)/k            a sawtooth built from K sines, drawn by its rotating circles: its size and pace follow the bass,
 //                                 one cycle per beat, and K follows the highs.
 //   m_j(n) = argmax |X_j(p)|      four voices: the strongest note in each register, one step per beat. Scroll over it to look back.
-const EQ = { kick: -1, drive: 4, g: 2, th: 0, K: 8, A: 0.8, beat: 0, hist: [[], [], [], []], cur: [43, 55, 66, 76], acc: null, flash: 0, view: 0, viewT: 0, viewAt: 0, rect: null };
-const EQ_REG = [[36, 50], [48, 62], [60, 74], [72, 86]];                       // MIDI ranges of the four voices
+const EQ = { kick: -1, drive: 2, g: 2, th: 0, K: 8, A: 0.8, flash: 0, w: null, time: 0, view: 0, viewT: 0, viewAt: 0, rect: null, span: 10, maxBack: 0,
+  v: [0, 1, 2, 3].map(() => ({ cur: -1, cand: -1, candT: 0, pk: 1e-4, segs: [] })) };
+const EQ_REG = [[28, 47, true], [48, 59], [60, 71], [72, 90]];                 // the four voices: bass (with harmonics), low, middle, high
 const EQ_COL = [[143, 176, 255], [127, 216, 192], [200, 168, 240], [240, 160, 144]];
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 const noteName = n => NOTE_NAMES[((n % 12) + 12) % 12] + (Math.floor(n / 12) - 1);
@@ -3806,55 +3972,65 @@ function eqAxes(x0, y0, x1, yTop, yBot, labY, labX, size) {                   //
   ctx.textAlign = 'left'; ctx.fillText(labX, x1 + 4, y0 - 8);
 }
 function drawEquations(dt) {
-  const pal = P(), land = W >= H * 1.15, sp = clamp(SPD, 0.2, 2.5), per = A.bpm ? 60 / A.bpm : 0.5;
+  const pal = P(), land = W >= H * 1.15, sp = clamp(SPD, 0.2, 2.5), per = A.bpm ? 60 / A.bpm : 0.5, txt = S.vizText;
   const gold = mix([232, 186, 100], pal.band[1], 0.12), white = [240, 240, 245], lav = [196, 178, 236];
-  // ---- what the music does to the three equations
+  // ---- the music → the three equations
   if (A.kickN !== EQ.kick) { if (EQ.kick >= 0) { EQ.flash = 1; EQ.A += 0.12; } EQ.kick = A.kickN; }
-  EQ.drive += (0.8 + A.band[0] * 3.5 - EQ.drive) * Math.min(1, dt * 4);
+  EQ.drive += (0.8 + A.band[0] * 2.5 - EQ.drive) * Math.min(1, dt * 1.5);
   let ss = 0; for (let i = 0; i < NPTS; i++) ss += A.wavePts[i] * A.wavePts[i];
-  EQ.g += (clamp(0.35 / (Math.sqrt(ss / NPTS) || 0.001), 1, 14) - EQ.g) * Math.min(1, dt * 3);
-  EQ.th += dt * TAU / per * sp * (0.7 + A.band[0] * 0.6);                         // one sawtooth cycle per beat, pushed by the bass
-  EQ.K += (3 + A.band[2] * 13 - EQ.K) * Math.min(1, dt * 2);
-  EQ.A += (0.5 + A.band[0] * 0.62 - EQ.A) * Math.min(1, dt * 7);                   // the circles swell with the bass
-  if (EQ.viewT > 0 && performance.now() - EQ.viewAt > 8000) EQ.viewT = Math.max(0, EQ.viewT - dt * 24);   // drift back to now
-  EQ.view += (EQ.viewT - EQ.view) * Math.min(1, dt * 8);
-  EQ.flash = Math.max(0, EQ.flash - dt * 3);
-  if (!EQ.acc) EQ.acc = EQ_REG.map(([a, b]) => new Float32Array(b - a + 1));
-  EQ_REG.forEach(([a], j) => { const acc = EQ.acc[j]; for (let i = 0; i < acc.length; i++) acc[i] += specAt(clamp(pOfF(noteHz(a + i)), 0, 1)) * dt; });
-  EQ.beat += dt / per * sp;
-  if (EQ.beat >= 1) {                                                               // a new step: each voice takes its register's strongest note
-    EQ.beat %= 1;
-    EQ_REG.forEach(([a], j) => {
-      const acc = EQ.acc[j]; let bi = 0;
-      for (let i = 1; i < acc.length; i++) if (acc[i] > acc[bi]) bi = i;
-      const curI = EQ.cur[j] - a, total = acc.reduce((x, y) => x + y, 0);
-      if (total > 0.02 && (curI < 0 || curI >= acc.length || acc[bi] > acc[curI] * 1.25)) EQ.cur[j] = a + bi;
-      EQ.hist[j].push(EQ.cur[j]); if (EQ.hist[j].length > 400) EQ.hist[j].shift();
-      acc.fill(0);
-    });
+  EQ.g += (clamp(0.3 / (Math.sqrt(ss / NPTS) || 0.001), 1, 8) - EQ.g) * Math.min(1, dt * 0.8);
+  if (!EQ.w || EQ.w.length !== NPTS) EQ.w = new Float32Array(NPTS);
+  for (let i = 0; i < NPTS; i++) {                                               // the waveform, softened along its length and over time
+    const v = (A.wavePts[Math.max(0, i - 2)] + A.wavePts[Math.max(0, i - 1)] * 2 + A.wavePts[i] * 3 + A.wavePts[Math.min(NPTS - 1, i + 1)] * 2 + A.wavePts[Math.min(NPTS - 1, i + 2)]) / 9;
+    EQ.w[i] += (v - EQ.w[i]) * Math.min(1, dt * 5);
   }
-  // ---- layout: plots on the left with their equation beside them, or stacked with the equations under them
-  const x0 = land ? W * 0.07 : W * 0.1, x1 = land ? W * 0.62 : W * 0.92, size = Math.round(clamp(MIN * 0.034, 15, 30)), lab = Math.round(size * 0.62);
-  const top = H * (land ? 0.1 : 0.12), rowH = land ? H * 0.25 : H * 0.165, gap = land ? H * 0.04 : H * 0.03;
+  EQ.th += dt * TAU / per * sp * (0.7 + A.band[0] * 0.6);                        // one sawtooth cycle per beat, pushed by the bass
+  EQ.K += (3 + A.band[2] * 13 - EQ.K) * Math.min(1, dt * 2);
+  EQ.A += (0.5 + A.band[0] * 0.62 - EQ.A) * Math.min(1, dt * 7);                  // the circles swell with the bass
+  EQ.flash = Math.max(0, EQ.flash - dt * 3);
+  // ---- the notes: each voice follows the strongest note in its register, from the fine note analysis, in real time
+  EQ.time += dt;
+  const NL = noteLevels();
+  EQ_REG.forEach(([lo, hi, harm], j) => {
+    const V = EQ.v[j], src = harm ? NL.h : NL.lin;
+    let best = -1, bv = 0;
+    for (let n = lo; n <= hi; n++) if (src[n] > bv) { bv = src[n]; best = n; }
+    V.pk = Math.max(bv, V.pk * Math.pow(0.5, dt / 4), 1e-6);
+    const on = best >= 0 && bv > V.pk * 0.3 && bv > NOTE.peak * 0.04;
+    const last = V.segs[V.segs.length - 1];
+    if (!on) { V.cur = -1; V.cand = -1; return; }
+    if (best === V.cur && last) { last.t1 = EQ.time; return; }
+    if (V.cand === best) V.candT += dt; else { V.cand = best; V.candT = 0; }
+    if (V.candT > 0.06 && (V.cur < 0 || bv > src[V.cur] * 1.2)) {               // a new note: held for 60 ms and clearly stronger
+      V.cur = best; V.segs.push({ n: best, t0: EQ.time, t1: EQ.time });
+      while (V.segs.length && EQ.time - V.segs[0].t1 > 150) V.segs.shift();
+    } else if (V.cur >= 0 && last) last.t1 = EQ.time;
+  });
+  if (EQ.viewT > 0 && performance.now() - EQ.viewAt > 8000) EQ.viewT = Math.max(0, EQ.viewT - dt * 12);   // drift back to now
+  EQ.view += (EQ.viewT - EQ.view) * Math.min(1, dt * 8);
+  // ---- layout: plots with their equation small on the side (or under them on a phone); without text, plots take the width
+  const size = Math.round(clamp(MIN * 0.024, 12, 20)), lab = Math.round(clamp(size * 0.7, 10, 14));
+  const x0 = land ? W * 0.06 : W * 0.08, x1 = !txt ? W * 0.95 : land ? W * 0.7 : W * 0.93;
+  const top = H * (land ? 0.1 : 0.1), rowH = land || !txt ? H * 0.25 : H * 0.18, gap = land || !txt ? H * 0.045 : H * 0.03;
   const rows = [top, top + rowH + gap, top + (rowH + gap) * 2];
-  const eqX = land ? W * 0.66 : x0, eqY = land ? rows.map(r => r + rowH * 0.58) : [0, 1, 2].map(i => rows[2] + rowH + gap * 1.4 + size * 0.8 + i * size * 2.1);
+  const eqX = land ? W * 0.735 : x0, eqY = land ? rows.map(r => r + rowH * 0.56) : [0, 1, 2].map(i => rows[2] + rowH + gap * 1.2 + size * 0.8 + i * size * 2);
   ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-  // 1. the music itself, saturated
-  { const cy = rows[0] + rowH / 2, amp = rowH * 0.44, d = EQ.drive, nd = Math.tanh(d), path = new Path2D();
+  // 1. the music itself, saturated (calm: smoothed, slow gain)
+  { const cy = rows[0] + rowH / 2, amp = rowH * 0.42, d = EQ.drive, nd = Math.tanh(d), path = new Path2D();
     eqAxes(x0, cy, x1, rows[0], rows[0] + rowH, 'y', 't', lab);
     for (let i = 0; i < NPTS; i++) {
-      const u = i / (NPTS - 1), x = x0 + 8 + u * (x1 - x0 - 12), y = cy - Math.tanh(d * clamp(A.wavePts[i] * EQ.g, -1.5, 1.5)) / nd * amp * Math.pow(Math.sin(Math.PI * u), 0.25);
+      const u = i / (NPTS - 1), x = x0 + 8 + u * (x1 - x0 - 12), y = cy - Math.tanh(d * clamp(EQ.w[i] * EQ.g, -1.5, 1.5)) / nd * amp * Math.pow(Math.sin(Math.PI * u), 0.25);
       i ? path.lineTo(x, y) : path.moveTo(x, y);
     }
     ctx.globalCompositeOperation = 'lighter';
-    ctx.strokeStyle = rgba(white, 0.1 + EQ.flash * 0.12); ctx.lineWidth = 5; ctx.stroke(path);
-    ctx.strokeStyle = rgba(white, 0.92); ctx.lineWidth = 1.4; ctx.stroke(path);
+    ctx.strokeStyle = rgba(white, 0.08 + EQ.flash * 0.06); ctx.lineWidth = 5; ctx.stroke(path);
+    ctx.strokeStyle = rgba(white, 0.9); ctx.lineWidth = 1.3; ctx.stroke(path);
   }
-  // 2. the sawtooth and its circles
-  { const cy = rows[1] + rowH / 2, R = rowH * 0.36 * EQ.A, cx = x0 + R * 1.25, ax = cx + R * 2.3, K = Math.max(1, Math.round(EQ.K)), scale = R / (Math.PI / 2);
+  // 2. the sawtooth and its circles (they swell with the bass)
+  { const cy = rows[1] + rowH / 2, Rr = rowH * 0.36 * EQ.A, cx = x0 + Rr * 1.25, ax = cx + Rr * 2.3, K = Math.max(1, Math.round(EQ.K)), scale = Rr / (Math.PI / 2);
     let tx = cx, ty = cy;
     ctx.strokeStyle = rgba(gold, 0.45); ctx.lineWidth = 1;
-    for (let k = 1; k <= K; k++) {                                                   // each sine is a circle turning k times as fast
+    for (let k = 1; k <= K; k++) {
       const r = scale / k, nx = tx + Math.cos(k * EQ.th) * r, ny = ty - Math.sin(k * EQ.th) * r;
       ctx.beginPath(); ctx.arc(tx, ty, r, 0, TAU); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(nx, ny); ctx.stroke();
@@ -3863,7 +4039,7 @@ function drawEquations(dt) {
     eqAxes(ax, cy, x1, rows[1], rows[1] + rowH, 's', 'x', lab);
     ctx.setLineDash([3, 4]); ctx.strokeStyle = rgba(gold, 0.5); ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(ax, ty); ctx.stroke(); ctx.setLineDash([]);
     const wave = new Path2D(), N = Math.max(160, Math.round((x1 - ax) / 2)), span = 3.2 * TAU;
-    for (let i = 0; i <= N; i++) {                                                   // the wave so far, newest at the axis
+    for (let i = 0; i <= N; i++) {
       const u = i / N, th = EQ.th - u * span; let v = 0;
       for (let k = 1; k <= K; k++) v += Math.sin(k * th) / k;
       const x = ax + u * (x1 - ax), y = cy - v * scale;
@@ -3874,47 +4050,48 @@ function drawEquations(dt) {
     ctx.strokeStyle = rgba(light(gold, 0.15), 0.95); ctx.lineWidth = 1.4; ctx.stroke(wave);
     eqDot(ax, ty, gold, 3.2);
   }
-  // 3. the four voices (scroll over them to look back)
-  { const y0 = rows[2] + rowH, yt = rows[2], lo = 34, hi = 88, py = m => y0 - (m - lo) / (hi - lo) * (rowH - 6), stepW = (x1 - x0 - 40) / 16, xr = x1 - 30;
-    const maxBack = Math.max(0, EQ.hist[0].length - 15), vo = Math.min(EQ.view, maxBack) * stepW;
-    EQ.rect = [x0, yt - 10, x1 - x0, rowH + 20]; EQ.stepW = stepW; EQ.maxBack = maxBack;
-    eqAxes(x0, y0, x1, yt, y0, 'm', '', lab);
+  // 3. the notes of four voices, as a melody line in time (scroll over it to look back)
+  { const y0 = rows[2] + rowH, yt = rows[2], lo = 28, hi = 90, py = m => y0 - (m - lo) / (hi - lo) * (rowH - 6), xr = x1 - 26, plotW = xr - x0 - 6;
+    const span = EQ.span, oldest = Math.min(...EQ.v.map(V => (V.segs[0] ? V.segs[0].t0 : EQ.time))), maxBack = Math.max(0, EQ.time - oldest - span);
+    EQ.rect = [x0, yt - 10, x1 - x0, rowH + 20]; EQ.maxBack = maxBack;
+    const now = EQ.time - Math.min(EQ.view, maxBack), xt = t => xr - (now - t) / span * plotW;
+    eqAxes(x0, y0, x1, yt, y0, 'm', 't', lab);
     ctx.save(); ctx.beginPath(); ctx.rect(x0 + 2, yt - 8, xr - x0 + 4, rowH + 16); ctx.clip();
-    ctx.strokeStyle = 'rgba(255,255,255,.07)'; ctx.lineWidth = 1; ctx.beginPath();
-    const off = Math.floor(EQ.view);
-    for (let i = off; i < off + 20; i++) { const x = xr - (i + EQ.beat) * stepW + vo; if (x > x0 + 4 && x <= xr && i % 4 === 0) { ctx.moveTo(x, yt); ctx.lineTo(x, y0); } }
-    ctx.stroke();
-    const labels = [];
-    for (let j = 0; j < 4; j++) {
-      const h = EQ.hist[j], c = EQ_COL[j], path = new Path2D();
-      let started = false;
-      for (let i = h.length - 1, k = 0; i >= 0; i--, k++) {                          // newest on the right, stepping left
-        const xa = Math.min(xr, (k === 0 ? xr : xr - (k - 1 + EQ.beat) * stepW) + vo), xb = Math.max(x0 + 6, xr - (k + EQ.beat) * stepW + vo), y = py(h[i]);
-        if (xb > xr) continue;
-        if (xa <= x0 + 6) break;
-        if (!started) { path.moveTo(xa, y); started = true; } else path.lineTo(xa, y);
-        path.lineTo(xb, y);
-      }
-      const back = Math.round(EQ.view), shown = h.length ? h[Math.max(0, h.length - 1 - back)] : EQ.cur[j], yc = py(shown);
-      if (!started) { path.moveTo(xr, yc); path.lineTo(x0 + 6, yc); }
-      ctx.globalCompositeOperation = 'lighter';
-      ctx.strokeStyle = rgba(c, 0.14); ctx.lineWidth = 4; ctx.stroke(path);
-      ctx.strokeStyle = rgba(c, 0.9); ctx.lineWidth = 1.3; ctx.stroke(path);
-      eqDot(xr, yc, c, 2.6);
-      labels.push([yc, noteName(shown)]);
+    if (A.bpm) {                                                                 // a faint line every bar
+      const bar = 240 / A.bpm; ctx.strokeStyle = 'rgba(255,255,255,.07)'; ctx.lineWidth = 1; ctx.beginPath();
+      for (let t = Math.floor((now - span) / bar) * bar; t <= now; t += bar) { const x = xt(t); ctx.moveTo(x, yt); ctx.lineTo(x, y0); }
+      ctx.stroke();
     }
+    const labels = [];
+    ctx.globalCompositeOperation = 'lighter';
+    EQ.v.forEach((V, j) => {
+      const c = EQ_COL[j], path = new Path2D();
+      let prev = null;
+      for (const sg of V.segs) {
+        if (sg.t1 < now - span || sg.t0 > now) { prev = sg; continue; }
+        const xa = xt(Math.max(sg.t0, now - span)), xb = xt(Math.min(sg.t1, now)), y = py(sg.n);
+        if (prev && sg.t0 - prev.t1 < 0.2 && prev.t1 >= now - span) { path.moveTo(xt(prev.t1), py(prev.n)); path.lineTo(xa, y); }   // legato: join the notes
+        path.moveTo(xa, y); path.lineTo(Math.max(xa + 1.5, xb), y);
+        prev = sg;
+      }
+      ctx.strokeStyle = rgba(c, 0.14); ctx.lineWidth = 5; ctx.stroke(path);
+      ctx.strokeStyle = rgba(c, 0.92); ctx.lineWidth = 1.6; ctx.stroke(path);
+      const at = V.segs.slice().reverse().find(sg => sg.t0 <= now);
+      if (at && now - at.t1 < 0.25) { eqDot(Math.min(xr, xt(at.t1)), py(at.n), c, 2.6); labels.push([py(at.n), noteName(at.n), c]); }
+    });
     ctx.restore();
-    ctx.globalCompositeOperation = 'source-over'; ctx.font = `italic ${Math.round(lab * 0.85)}px ${SERIF}`; ctx.textAlign = 'right'; ctx.fillStyle = 'rgba(255,255,255,.38)';
-    ctx.fillText(EQ.view > 0.5 ? `${Math.round(EQ.view)} beats ago · scroll back to now` : maxBack > 0 ? 'scroll to look back' : '', x1, yt - 4);
     labels.sort((a, b) => a[0] - b[0]);
-    for (let i = 1; i < labels.length; i++) labels[i][0] = Math.max(labels[i][0], labels[i - 1][0] + lab * 1.05);   // keep the names apart
-    ctx.font = `italic ${lab}px ${SERIF}`; ctx.textAlign = 'right'; ctx.fillStyle = 'rgba(255,255,255,.5)';
-    for (const [y, t] of labels) ctx.fillText(t, x0 - 8, Math.min(y0, y) + lab * 0.35);
+    for (let i = 1; i < labels.length; i++) labels[i][0] = Math.max(labels[i][0], labels[i - 1][0] + lab * 1.05);
+    ctx.globalCompositeOperation = 'source-over'; ctx.font = `italic ${lab}px ${SERIF}`; ctx.textAlign = 'right';
+    for (const [y, t, c] of labels) { ctx.fillStyle = rgba(light(c, 0.3), 0.75); ctx.fillText(t, x0 - 8, Math.min(y0, y) + lab * 0.35); }
+    ctx.font = `italic ${Math.round(lab * 0.9)}px ${SERIF}`; ctx.fillStyle = 'rgba(255,255,255,.36)';
+    ctx.fillText(EQ.view > 0.5 ? `${Math.round(Math.min(EQ.view, maxBack))} s ago · scroll back to now` : maxBack > 0 ? 'scroll to look back' : '', x1, yt - 4);
   }
-  // ---- the equations, with their live values
+  if (!txt) return;
+  // ---- the equations, small, with their live values
   ctx.globalCompositeOperation = 'source-over';
-  eqParts([['y', 'i'], ['(', 'r'], ['t', 'i'], [') = tanh(', 'r'], [EQ.drive.toFixed(1), 'r'], [' ', 'r'], ['x', 'i'], ['(', 'r'], ['t', 'i'], [')', 'r'], [')', 'r']], eqX, eqY[0], size, rgba(white, 0.95));
-  { let x = eqParts([['s', 'i'], ['(', 'r'], ['x', 'i'], [') = ', 'r']], eqX, eqY[1], size, rgba(gold, 0.95));
+  eqParts([['y', 'i'], ['(', 'r'], ['t', 'i'], [') = tanh(', 'r'], [EQ.drive.toFixed(1), 'r'], [' ', 'r'], ['x', 'i'], ['(', 'r'], ['t', 'i'], [')', 'r'], [')', 'r']], eqX, eqY[0], size, rgba(white, 0.85));
+  { let x = eqParts([['s', 'i'], ['(', 'r'], ['x', 'i'], [') = ', 'r']], eqX, eqY[1], size, rgba(gold, 0.85));
     const K = String(Math.max(1, Math.round(EQ.K)));
     ctx.font = `${size * 1.45}px ${SERIF}`; const sw = ctx.measureText('Σ').width;
     ctx.fillText('Σ', x, eqY[1] + size * 0.18);
@@ -3927,7 +4104,120 @@ function drawEquations(dt) {
     ctx.fillRect(x - 2, eqY[1] - size * 0.28, nw + 4, 1.2);
     ctx.font = `italic ${size * 0.8}px ${SERIF}`; ctx.textAlign = 'center'; ctx.fillText('k', x + nw / 2, eqY[1] + size * 0.5); ctx.textAlign = 'left';
   }
-  eqParts([['m', 'i'], ['j', 'subi'], ['(', 'r'], ['n', 'i'], [') = arg max', 'r'], ['p', 'subi'], [' |', 'r'], ['X', 'i'], ['j', 'subi'], ['(', 'r'], ['p', 'i'], [')|', 'r']], eqX, eqY[2], size, rgba(lav, 0.95));
+  eqParts([['m', 'i'], ['j', 'subi'], ['(', 'r'], ['t', 'i'], [') = arg max', 'r'], ['n', 'subi'], [' |', 'r'], ['X', 'i'], ['(', 'r'], ['f', 'i'], ['n', 'subi'], [')|', 'r']], eqX, eqY[2], size, rgba(lav, 0.85));
+}
+
+/* ------------------------------------------------- media player visualizations */
+// Original designs in the spirit of early-2000s player visualizations.
+// Scope: the waveform as a phosphor line; the visual's trail gives the afterglow.
+const SCO = { w: null, g: 2 };
+function drawScope(dt) {
+  const pal = P();
+  if (!SCO.w || SCO.w.length !== NPTS) SCO.w = new Float32Array(NPTS);
+  let ss = 0; for (let i = 0; i < NPTS; i++) ss += A.wavePts[i] * A.wavePts[i];
+  SCO.g += (clamp(0.34 / (Math.sqrt(ss / NPTS) || 0.001), 1, 10) - SCO.g) * Math.min(1, dt * 1.5);
+  const cy = H / 2, amp = H * 0.3, path = new Path2D();
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.strokeStyle = rgba(pal.band[1], 0.05); ctx.lineWidth = 1; ctx.beginPath();
+  for (let k = 1; k < 10; k++) { ctx.moveTo(W * k / 10, H * 0.12); ctx.lineTo(W * k / 10, H * 0.88); }
+  for (let k = 1; k < 6; k++) { ctx.moveTo(0, H * (0.12 + k * 0.76 / 6)); ctx.lineTo(W, H * (0.12 + k * 0.76 / 6)); }
+  ctx.stroke();
+  for (let i = 0; i < NPTS; i++) {
+    SCO.w[i] += (clamp(A.wavePts[i] * SCO.g, -1.2, 1.2) - SCO.w[i]) * Math.min(1, dt * 16);
+    const x = i / (NPTS - 1) * W, y = cy + SCO.w[i] * amp;
+    i ? path.lineTo(x, y) : path.moveTo(x, y);
+  }
+  const c = light(pal.band[1], 0.2);
+  ctx.strokeStyle = rgba(c, 0.08); ctx.lineWidth = 14; ctx.stroke(path);
+  ctx.strokeStyle = rgba(c, 0.25); ctx.lineWidth = 5; ctx.stroke(path);
+  ctx.strokeStyle = rgba(light(c, 0.6), 0.95); ctx.lineWidth = 1.8; ctx.stroke(path);
+}
+// Flames: a small canvas fed with the spectrum at the bottom; each frame the picture moves up, flickers and fades.
+const FLM = { cv: null, c: null, w: 0, h: 0, t: 0 };
+function drawFlames(dt) {
+  const pal = P(), w = Math.ceil(W / 4), h = Math.ceil(H / 4);
+  if (!FLM.cv || FLM.w !== w || FLM.h !== h) { FLM.cv = document.createElement('canvas'); FLM.cv.width = w; FLM.cv.height = h; FLM.c = FLM.cv.getContext('2d'); FLM.w = w; FLM.h = h; FLM.c.fillStyle = '#000'; FLM.c.fillRect(0, 0, w, h); }
+  const g = FLM.c, sp = clamp(SPD, 0.2, 2.5);
+  FLM.t += dt * sp;
+  g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+  g.drawImage(FLM.cv, Math.sin(FLM.t * 7) * 0.6, -2.2 * sp, w, h + 0.5);          // rise and flicker
+  g.fillStyle = `rgba(0,0,0,${(0.09 * sp).toFixed(3)})`; g.fillRect(0, 0, w, h); // and fade
+  const N = 72, cw = w / N;
+  for (let i = 0; i < N; i++) {
+    const p = Math.abs(i / (N - 1) * 2 - 1), v = Math.min(1.3, 0.08 + specAt(0.03 + p * 0.85) * 1.1);   // lows in the middle, highs at the sides
+    const fh = v * h * 0.42 * (0.85 + 0.15 * Math.sin(FLM.t * 9 + i)), col = mix(pal.band[0], pal.band[2], p), gr = g.createLinearGradient(0, h, 0, h - fh);
+    gr.addColorStop(0, rgba(light(col, 0.8), 0.95)); gr.addColorStop(0.4, rgba(light(col, 0.25), 0.7)); gr.addColorStop(1, rgba(col, 0));
+    g.fillStyle = gr; g.fillRect(i * cw - cw * 0.3, h - fh, cw * 1.6, fh);
+  }
+  ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+  ctx.imageSmoothingEnabled = true; ctx.drawImage(FLM.cv, 0, 0, W, H);
+  ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.45; ctx.drawImage(FLM.cv, 0, 0, W, H); ctx.globalAlpha = 1;
+}
+// Swirl: coloured smoke turning round the middle (feedback: each frame is the last one, turned and zoomed a little).
+const SWL = { a: null, b: null, w: 0, h: 0, t: 0 };
+function drawSwirl(dt) {
+  const pal = P(), w = Math.max(160, Math.round(W / 3)), h = Math.max(100, Math.round(H / 3)), sp = clamp(SPD, 0.1, 2.5);
+  if (!SWL.a || SWL.w !== w || SWL.h !== h) { SWL.w = w; SWL.h = h; [SWL.a, SWL.b] = [0, 1].map(() => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }); }
+  const src = SWL.a, dst = SWL.b, d = dst.getContext('2d');
+  SWL.t += dt * sp;
+  d.globalCompositeOperation = 'source-over'; d.globalAlpha = 1; d.fillStyle = '#000'; d.fillRect(0, 0, w, h);
+  const zz = 1.006 + A.band[0] * 0.02 + A.beat * 0.01;
+  d.save(); d.translate(w / 2, h / 2); d.rotate((0.006 + A.band[1] * 0.02) * sp); d.scale(zz, zz); d.globalAlpha = 0.975; d.drawImage(src, -w / 2, -h / 2); d.restore();
+  d.globalCompositeOperation = 'lighter';
+  for (let q = 0; q < 6; q++) {                                                  // six soft lights orbiting, two per band
+    const b = q % 3, a = SWL.t * (0.4 + q * 0.13) + q * TAU / 6, r = Math.min(w, h) * (0.1 + q * 0.045), x = w / 2 + Math.cos(a) * r, y = h / 2 + Math.sin(a * 1.3) * r * 0.8;
+    const rad = Math.min(w, h) * (0.025 + Math.min(1.2, A.band[b]) * 0.04), gr = d.createRadialGradient(x, y, 0, x, y, rad);
+    gr.addColorStop(0, rgba(light(pal.band[b], 0.2), 0.16 + A.band[b] * 0.2)); gr.addColorStop(1, rgba(pal.band[b], 0));
+    d.fillStyle = gr; d.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+  }
+  SWL.a = dst; SWL.b = src;
+  ctx.globalCompositeOperation = 'source-over'; ctx.imageSmoothingEnabled = true; ctx.drawImage(dst, 0, 0, W, H);
+}
+// Kaleido: one wedge drawn from the waveform and spectrum, repeated and mirrored twelve times.
+const KAL = { rot: 0 };
+function drawKaleido(dt) {
+  const pal = P(), cx = W / 2, cy = H / 2, Rm = Math.hypot(W, H) * 0.5, n = 12;
+  KAL.rot += dt * (0.08 + A.band[1] * 0.25) * clamp(SPD, 0, 2.5);
+  const wedge = new Path2D(), petal = new Path2D(), dots = [];
+  for (let i = 0; i <= 48; i++) {
+    const u = i / 48, r = u * Rm, a = A.wavePts[Math.floor(u * (NPTS - 1))] * 1.6 * (0.5 + A.band[1]) + Math.sin(u * 9 + KAL.rot * 3) * 0.12;
+    const x = Math.cos(a) * r, y = Math.sin(a) * r * 0.5;
+    i ? wedge.lineTo(x, y) : wedge.moveTo(x, y);
+    if (i % 6 === 3) dots.push([x, y + specAt(u) * MIN * 0.05, specAt(u), u]);
+  }
+  const pr = MIN * (0.16 + A.band[0] * 0.12);                                   // a petal that swells with the lows
+  petal.moveTo(0, 0); petal.quadraticCurveTo(pr * 0.9, pr * (0.22 + A.band[2] * 0.2), pr * 1.6, 0); petal.quadraticCurveTo(pr * 0.9, -pr * 0.05, 0, 0);
+  ctx.globalCompositeOperation = 'lighter';
+  for (let k = 0; k < n; k++) {
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(KAL.rot + k * TAU / n); if (k % 2) ctx.scale(1, -1);
+    const c = pal.band[k % 3];
+    ctx.strokeStyle = rgba(light(c, 0.2), 0.5); ctx.lineWidth = 1.4; ctx.stroke(wedge);
+    ctx.fillStyle = rgba(pal.band[(k + 1) % 3], 0.08 + A.band[0] * 0.1); ctx.fill(petal);
+    for (const [x, y, v, u] of dots) { if (v < 0.08) continue; ctx.fillStyle = rgba(bandCol(u), 0.25 + v * 0.5); ctx.beginPath(); ctx.arc(x, y, 1 + v * 5, 0, TAU); ctx.fill(); }
+    ctx.restore();
+  }
+}
+// Starburst: a spike per frequency from the middle, turning slowly; kicks send rings out.
+const STB = { rot: 0, rings: [], kick: -1 };
+function drawStarburst(dt) {
+  const pal = P(), cx = W / 2, cy = H / 2, N = TOUCH ? 90 : 140, R0 = MIN * 0.07;
+  STB.rot += dt * 0.12 * clamp(SPD, 0, 2.5);
+  if (A.kickN !== STB.kick) { if (STB.kick >= 0) STB.rings.push(0); STB.kick = A.kickN; if (STB.rings.length > 6) STB.rings.shift(); }
+  ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
+  for (let i = 0; i < N; i++) {
+    const u = i / N, f = (u * 3) % 1, p = f < 0.5 ? f * 2 : (1 - f) * 2, v = Math.min(1.3, specAt(0.03 + p * 0.9)), a = u * TAU + STB.rot;   // three lobes
+    const r1 = R0 + v * MIN * 0.1, r2 = R0 + v * MIN * 0.42 + 4, c = bandCol(p);
+    ctx.strokeStyle = rgba(light(c, 0.2), 0.25 + v * 0.6); ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1); ctx.lineTo(cx + Math.cos(a) * r2, cy + Math.sin(a) * r2); ctx.stroke();
+  }
+  for (let i = STB.rings.length - 1; i >= 0; i--) {
+    STB.rings[i] += dt * 0.8; const t = STB.rings[i];
+    if (t > 1) { STB.rings.splice(i, 1); continue; }
+    ctx.strokeStyle = rgba(pal.band[0], (1 - t) ** 2 * 0.6); ctx.lineWidth = 1 + (1 - t) * 4; ctx.beginPath(); ctx.arc(cx, cy, R0 + t * MIN * 0.55, 0, TAU); ctx.stroke();
+  }
+  const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, R0 * 2.5);
+  g.addColorStop(0, rgba(light(pal.band[0], 0.6), 0.5 + A.band[0] * 0.4)); g.addColorStop(1, rgba(pal.band[0], 0));
+  ctx.fillStyle = g; ctx.fillRect(cx - R0 * 2.5, cy - R0 * 2.5, R0 * 5, R0 * 5);
 }
 
 /* ------------------------------------------------------------- Piano lights */
@@ -3963,7 +4253,7 @@ function drawPianoLights(dt) {
   }
   let mx = 0.06;
   for (let k = 0; k < nKeys; k++) {
-    const e = specAt(clamp(pOfF(noteHz(first + k)), 0, 1)) * (0.62 + 0.38 * Math.min(1, k / 14));   // the kick's octave counts less
+    const e = noteLevel(first + k) * (0.75 + 0.25 * Math.min(1, k / 12));     // the fine note analysis; the kick's octave counts a little less
     PL.v[k] += (e - PL.v[k]) * Math.min(1, dt * (e > PL.v[k] ? 26 : 7));
     mx = Math.max(mx, PL.v[k]);
   }
@@ -4119,24 +4409,30 @@ function drawNorth(dt) {
   skyGrad([[0, night], [0.55, mix(night, dusk, 0.6)], [0.7, dusk], [1, mix(night, BLACK, 0.4)]]);
   drawStars(0.6, 0.85);
   drawMeteors(dt, 0.45, 0.9);
-  // the aurora, painted small and scaled up so it's soft
-  const k = 5, w = Math.ceil(W / k), h = Math.ceil(hz / k);
+  // the aurora as it really looks: curtains with a bright green lower edge and fine rays that fade upward through teal
+  // into a faint violet top, a thin pink fringe along the bottom, folding and drifting slowly. Its own natural colours;
+  // the music brightens it and lifts the rays a little.
+  const k = 4, w = Math.ceil(W / k), h = Math.ceil(hz / k);
   if (!NORTH.cv || NORTH.w !== w || NORTH.h !== h) { NORTH.cv = document.createElement('canvas'); NORTH.cv.width = w; NORTH.cv.height = h; NORTH.c = NORTH.cv.getContext('2d'); NORTH.w = w; NORTH.h = h; }
-  const g = NORTH.c, t = NORTH.t;
-  g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, w, h); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
-  for (const [b, base, amp] of [[0, 0.52, 0.34], [1, 0.4, 0.24]]) {
-    const c = light(pal.band[b], 0.15), lift = 0.7 + so[b === 0 ? 1 : 2] * 0.5;
-    for (let i = 0; i < 160; i++) {
-      const u = i / 159, x = u * w, fold = Math.sin(u * 4.2 + t * (b ? 0.8 : 0.6) + b) * 0.6 + Math.sin(u * 11 - t * 0.9) * 0.2;
-      const rays = 0.55 + 0.45 * Math.sin(i * 1.7 + t * 0.6) * Math.sin(i * 0.53 - t * 0.4);   // the fine rays of a curtain
-      const yb = h * (base + Math.sin(u * 2.4 + t * 0.4 + b * 2) * 0.12 + fold * 0.03), ht = h * amp * lift * rays * (0.55 + 0.45 * Math.sin(u * 9 + t * 1.3 + b)) * Math.pow(Math.sin(Math.PI * u), 0.4);
-      const gr = g.createLinearGradient(0, yb, 0, yb - ht);
-      gr.addColorStop(0, rgba(c, 0.0)); gr.addColorStop(0.1, rgba(c, 0.5)); gr.addColorStop(1, rgba(c, 0));
-      g.strokeStyle = gr; g.lineWidth = Math.max(1, w / 160 * 1.3); g.beginPath(); g.moveTo(x, yb); g.lineTo(x + fold * 3, yb - ht); g.stroke();
+  const g = NORTH.c, t = NORTH.t, GREEN = [100, 255, 160], TEAL = [70, 215, 205], VIOLET = [165, 105, 255], PINK = [255, 85, 165];
+  g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, w, h); g.globalCompositeOperation = 'lighter';
+  const lv = 0.72 + so[1] * 0.35 + so[2] * 0.2;
+  for (const cu of [{ base: 0.64, amp: 0.46, sp: 0.45, ph: 0, a: 1 }, { base: 0.5, amp: 0.32, sp: 0.3, ph: 2.3, a: 0.55 }]) {
+    for (let x = 0; x < w; x++) {
+      const u = x / w;
+      const edge = h * (cu.base + 0.08 * Math.sin(u * 3.1 + t * cu.sp + cu.ph) + 0.03 * Math.sin(u * 8.7 - t * cu.sp * 1.7 + cu.ph * 2));
+      const ray = Math.pow(0.5 + 0.5 * Math.sin(u * 53 + t * 1.9 + cu.ph) * Math.sin(u * 21 - t * 0.9 + cu.ph), 1.4);
+      const env = Math.pow(Math.sin(Math.PI * clamp((u - 0.03) / 0.94, 0, 1)), 0.55);
+      const a = cu.a * env * (0.35 + 0.65 * ray) * lv, ht = h * cu.amp * (0.55 + 0.45 * ray) * (0.9 + so[2] * 0.2);
+      if (a < 0.02) continue;
+      const gr = g.createLinearGradient(0, edge + 2, 0, edge - ht);
+      gr.addColorStop(0, rgba(PINK, 0)); gr.addColorStop(0.03, rgba(PINK, 0.3 * a)); gr.addColorStop(0.09, rgba(GREEN, 0.95 * a));
+      gr.addColorStop(0.32, rgba(GREEN, 0.42 * a)); gr.addColorStop(0.62, rgba(TEAL, 0.15 * a)); gr.addColorStop(0.86, rgba(VIOLET, 0.08 * a)); gr.addColorStop(1, rgba(VIOLET, 0));
+      g.fillStyle = gr; g.fillRect(x, edge - ht, 1.4, ht + 2);
     }
   }
   ctx.globalCompositeOperation = 'lighter'; ctx.imageSmoothingEnabled = true;
-  ctx.globalAlpha = 0.85; ctx.drawImage(NORTH.cv, 0, 0, W, hz); ctx.globalAlpha = 1;
+  ctx.globalAlpha = 0.9; ctx.drawImage(NORTH.cv, 0, 0, W, hz); ctx.globalAlpha = 1;
   // mountains: far, hazy and snow-capped; near, darker
   ctx.globalCompositeOperation = 'source-over';
   const ridge = (list, baseY, col, snow) => {
@@ -4187,10 +4483,10 @@ const MODES = [
   { centre: true, cover: true, id: 'pulse',     name: 'Pulse',     g: ['electronic', 'techno', 'hiphop', 'rock', 'pop'], trail: 0.4,  draw: drawPulse,   tip: 'A heart of light: the orb swells with the lows, kicks send shockwaves, the mids ring around it' },
   { id: 'mirror',    name: 'Wireframe', g: ['electronic', 'techno', 'rock'],                  trail: 0.5,  draw: drawMirror,  tip: 'A jagged wireframe mountain of the spectrum' },
   { id: 'bars',      name: 'Analyser',  g: ['electronic', 'hiphop', 'rock', 'pop'], trail: 0.85, draw: drawBars,    tip: 'A studio-style spectrum analyser: a smooth curve with a peak line over a frequency grid' },
-  { id: 'monitor',   name: 'Monitor',   g: ['electronic', 'techno', 'retro'],               trail: 1, draw: drawMonitor,  tip: 'A patient monitor and synth scope: a heartbeat on every kick, a pulse wave for the mids, the raw waveform for the highs' },
-  { id: 'monitor2',  name: 'Monitor · one line', g: ['electronic', 'techno', 'retro'],    trail: 1, draw: drawMonitorOne, tip: 'One trace that combines lows, mids and highs, coloured by whichever leads, over the three single traces' },
-  { id: 'synth',     name: 'Synth',     g: ['electronic', 'retro', 'techno'],               trail: 1, draw: drawSynth,    tip: 'The waveform as a big glowing scope trace, with fading echoes' },
-  { id: 'equations', name: 'Equations', g: ['electronic', 'techno'],                       trail: 1, noBurst: true, draw: drawEquations, tip: 'The music as maths: its waveform through tanh, a sawtooth of rotating circles that swells with the bass, and the notes of four voices (scroll over them to look back)' },
+  { id: 'monitor',   name: 'Monitor',   g: ['electronic', 'techno'],               trail: 1, draw: drawMonitor,  tip: 'A patient monitor and synth scope: a heartbeat on every kick, a pulse wave for the mids, the raw waveform for the highs' },
+  { id: 'monitor2',  name: 'Monitor · one line', g: ['electronic', 'techno'],    trail: 1, draw: drawMonitorOne, tip: 'One trace that combines lows, mids and highs, coloured by whichever leads, over the three single traces' },
+  { id: 'synth',     name: 'Synth',     g: ['electronic', 'techno'],               trail: 1, draw: drawSynth,    tip: 'The waveform as a big glowing scope trace, with fading echoes' },
+  { id: 'equations', name: 'Equations', g: ['electronic', 'techno'],                       trail: 1, noBurst: true, draw: drawEquations, tip: 'The music as maths: its waveform through tanh, a sawtooth of rotating circles that swells with the bass, and the melody of four voices from a fine note analysis (scroll over it to look back)' },
   { id: 'piano',     name: 'Piano',     g: ['indie', 'pop', 'calm', 'electronic'],          trail: 1, draw: drawPiano,    tip: 'A sleek keyboard whose keys light with the notes in the music, under a slim synth panel' },
   { centre: true, cover: true, id: 'halo',      name: 'Halo',      g: ['electronic', 'techno', 'hiphop', 'pop', 'calm', 'lyrics'],  trail: 0.5,  draw: drawHalo,    tip: 'The song in the middle (cover, title, artist), ringed by silk lines that breathe with the music' },
   { centre: true, cover: true, id: 'orbit',     name: 'Orbit',     g: ['electronic', 'techno', 'ambient'],               trail: 0.28, draw: drawOrbit,   tip: 'Circular strings that pulse on the kick' },
@@ -4215,6 +4511,11 @@ const MODES = [
   { id: 'plasma',    name: 'Plasma',    g: ['retro', 'electronic', 'pop'],          draw: drawPlasma,   tip: 'A kaleidoscopic plasma: the lows zoom, the mids twist' },
   { id: 'spectrum',  name: 'LED spectrum', g: ['retro', 'rock', 'pop', 'hiphop'],   trail: 1, draw: drawSpectrum, tip: 'A classic LED analyser with peak holds, under a scope line' },
   { centre: true, id: 'vortex',    name: 'Vortex',    g: ['retro', 'electronic', 'techno'],       draw: drawVortex,   tip: 'A swirling feedback tunnel around the waveform' },
+  { id: 'scope', noBurst: true,     name: 'Scope',     g: ['retro'], trail: 0.2, draw: drawScope, tip: 'A classic oscilloscope: the waveform as a bright phosphor line that leaves a short afterglow' },
+  { id: 'flames', noBurst: true,    name: 'Flames',    g: ['retro'], draw: drawFlames, tip: 'The spectrum as a wall of flames: each frequency feeds a flame that rises and fades' },
+  { id: 'swirl', noBurst: true,     name: 'Swirl',     g: ['retro'], draw: drawSwirl, tip: 'Soft coloured smoke swirling round the middle; the lows push it out, the mids turn it' },
+  { id: 'kaleido', noBurst: true,   name: 'Kaleido',   g: ['retro'], trail: 0.14, draw: drawKaleido, tip: 'A twelve-fold kaleidoscope drawn from the waveform and the spectrum' },
+  { id: 'starburst', noBurst: true, name: 'Starburst', g: ['retro'], trail: 0.26, draw: drawStarburst, tip: 'Spikes bursting from the middle, one per frequency; kicks send rings out' },
   { id: 'keys',      name: 'Piano lights', g: ['indie', 'pop', 'calm', 'electronic', 'lyrics'], pal: 'Ice', draw: drawPianoLights, tip: 'Every note you hear lights its key and sends a column of light up into an aurora sky, with its name on top' },
   { id: 'lyricprint', ownLyrics: true, name: 'Lyric print', g: ['indie', 'pop', 'hiphop', 'rock', 'lyrics'], draw: drawLyricPoster, tip: 'The line being sung, printed big as a two-colour risograph; without lyrics, the song\'s title' },
   { id: 'north',     name: 'Northern lights', g: ['calm', 'ambient', 'indie', 'lyrics'], pal: 'Aurora', draw: drawNorth, tip: 'A pine forest under snowy mountains and the northern lights, mirrored in a lake' },
@@ -4478,6 +4779,9 @@ function applyOverlays() {
   const run = R.running, cards = run && S.study.on && !!R.studyCards;
   $('#legend').classList.toggle('off', !S.legend);
   $('#np').hidden = !(run && S.nowPlaying && R.np);
+  const ext = !R.np || R.np.source === 'ext';                                    // music from another tab or the room, with no song name to go on
+  $('#askNp').hidden = !(run && S.nowPlaying && (R.srcKind === 'tab' || R.srcKind === 'mic') && ext && !spTok() && !R.askOff && R.player !== MINI_PLAYER);
+  if (!R.np) $('#askNp').classList.remove('mini');
   $('#np').classList.toggle('compact', S.npStyle === 'text');
   $('.npStyleBtn').textContent = S.npStyle === 'text' ? 'Full card' : 'Text only';
   $('#wx').hidden = !(run && S.weather && S.showWx && (WX.data || WX.err || WX.loading));
@@ -4489,6 +4793,7 @@ function applyOverlays() {
   $('.ssCfg').hidden = S.strip.clock && S.strip.wx;               // ⋯ only once you've closed the time or the weather
   $$('.ssOpts [data-ss]').forEach(b => { b.hidden = !!S.strip[b.dataset.ss]; });
   $('#stStrip').classList.toggle('big', !!S.bigTimer);
+  if (!$('#stStrip').hidden) placeStrip();
   for (const [sel, k] of [['#legend', 'legend'], ['#np', 'np'], ['#wx', 'wx'], ['#stStrip', 'study']]) {
     const el = $(sel), on = !!S.pins[k], b = el.querySelector('.pin');
     el.classList.toggle('pinned', on);
@@ -4583,11 +4888,12 @@ function toggleMute() { const cur = +$('#vol').value; if (cur > 0) { R.unmute = 
 // Synced lyrics from LRCLIB (a free, open lyrics database) when it has the song.
 const LY = { key: '', lines: null, idx: -2, state: 'nosong' };   // state: nosong | demo | loading | found | missing
 const LY_SAY = { nosong: 'Lyrics need the song’s name: open a tagged file or connect Spotify.', demo: 'The demo tracks have no lyrics.',
+  ext: 'Lyrics follow the song’s position, which Pulsewave can’t read from another tab. Play the link from Recommended → Your link to get them.',
   loading: 'Looking for lyrics…', missing: 'No lyrics found for this song.', found: 'Lyrics on.' };
 async function loadLyrics(np) {
   LY.lines = null; LY.idx = -2; for (const id of ['#lyPrev', '#lyCur', '#lyNext', '#lyNext2']) $(id).textContent = '';
   const key = np ? `${np.artist}|${np.title}` : ''; LY.key = key;
-  LY.state = !np || !np.title || !np.artist ? 'nosong' : np.source === 'demo' ? 'demo' : 'loading';
+  LY.state = !np || !np.title || !np.artist ? (np && np.source === 'ext' ? 'ext' : 'nosong') : np.source === 'demo' ? 'demo' : np.source === 'ext' ? 'ext' : 'loading';
   applyOverlays();
   if (LY.state !== 'loading') return;
   try {
@@ -5077,26 +5383,34 @@ function endTimers() {
 }
 // The timer, big behind the visuals: double-click it in the strip; it glides from there to the middle and back.
 const BT = { k: 0, from: null };
+// Where the big timer looks best on each visual: in front, over an object in the middle or in an empty sky (with its height),
+// or behind the lines of line visuals. Anything not listed: behind, in the middle.
+const TIMER_SPOT = {};
+for (const id of ['sphere', 'halo', 'pulse', 'orbit', 'vinyl', 'breathe', 'vortex', 'plasma', 'lava', 'marble', 'bloom', 'rain', 'cassette', 'swirl', 'kaleido', 'starburst']) TIMER_SPOT[id] = ['front', 0.5];
+for (const id of ['tide', 'daydream', 'fireflies', 'campfire', 'north', 'murmur', 'keys']) TIMER_SPOT[id] = ['front', 0.19, 0.75];   // up in the sky, a bit smaller
+for (const id of ['poster', 'lyricprint']) TIMER_SPOT[id] = ['front', 0.18];
 function drawBigTimer(dt) {
   const live = ST.tmRun || (ST.tmLeft > 0 && ST.tmLeft < S.study.timerMin * 60 - 0.5);
   if (S.bigTimer && !live && !timerJustDone()) S.bigTimer = false;
   const want = S.bigTimer && R.running && !(S.study.on && R.studyCards);
   BT.k += ((want ? 1 : 0) - BT.k) * Math.min(1, dt * 3.2);
   if (BT.k < 0.005) return;
+  const spot = TIMER_SPOT[S.mode] || ['behind', 0.5], front = spot[0] === 'front';
   const e = BT.k * BT.k * (3 - 2 * BT.k), f = BT.from || [W / 2, 30, 22];
-  const big = clamp(MIN * 0.26, 70, 300), cx = f[0] + (W / 2 - f[0]) * e, cy = f[1] + (H / 2 - f[1]) * e, size = f[2] + (big - f[2]) * e;
+  const big = (front ? clamp(MIN * 0.17, 52, 200) : clamp(MIN * 0.22, 64, 250)) * (spot[2] || 1), cx = f[0] + (W / 2 - f[0]) * e, cy = f[1] + (H * spot[1] - f[1]) * e, size = f[2] + (big - f[2]) * e;
   const total = S.study.timerMin * 60, txt = fmtClock(Math.ceil(Math.max(0, ST.tmLeft))), pal = P(), self = curMode().bg === 'self';
   ctx.save(); ctx.globalAlpha = e; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.font = `200 ${size}px ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`;
-  if (curMode().centre) {                                                      // a visual with an object in the middle: the timer sits in front
-    ctx.globalCompositeOperation = 'source-over';
-    ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = size * 0.14; ctx.fillStyle = 'rgba(255,255,255,.96)'; ctx.fillText(txt, cx, cy);
-    ctx.shadowColor = rgba(pal.band[1], 0.7); ctx.shadowBlur = size * 0.3; ctx.globalAlpha = e * 0.5; ctx.fillText(txt, cx, cy); ctx.globalAlpha = e;
-    ctx.shadowBlur = 0;
+  if (front) {                                                                   // in front: soft, with a gentle shadow so it reads on anything
+    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = e * 0.8;
+    ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = size * 0.12; ctx.fillStyle = 'rgba(255,255,255,.95)'; ctx.fillText(txt, cx, cy);
+    ctx.shadowBlur = 0; ctx.globalAlpha = e;
   } else {
+    ctx.globalAlpha = e * 0.78;
     ctx.globalCompositeOperation = self ? 'soft-light' : 'destination-over';      // behind the visual (blended into scenes)
-    ctx.shadowColor = rgba(pal.band[1], 0.85); ctx.shadowBlur = size * 0.22; ctx.fillStyle = 'rgba(255,255,255,.92)'; ctx.fillText(txt, cx, cy);
-    ctx.globalCompositeOperation = 'lighter'; ctx.shadowBlur = 0; ctx.fillStyle = 'rgba(255,255,255,.22)'; ctx.fillText(txt, cx, cy);   // and always readable
+    ctx.shadowColor = rgba(pal.band[1], 0.7); ctx.shadowBlur = size * 0.2; ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.fillText(txt, cx, cy);
+    ctx.globalCompositeOperation = 'lighter'; ctx.shadowBlur = 0; ctx.fillStyle = 'rgba(255,255,255,.16)'; ctx.fillText(txt, cx, cy);   // and always readable
+    ctx.globalAlpha = e;
   }
   ctx.font = `600 ${Math.max(11, size * 0.11)}px ${SANS}`; ctx.fillStyle = 'rgba(255,255,255,.55)';
   ctx.fillText((S.study.label || 'Focus').toUpperCase(), cx, cy - size * 0.62);
@@ -5207,7 +5521,8 @@ const VIS = {
   tide: { e: 0.2, t: [50, 100], d: 0.1, m: 0.8 },     breathe: { e: 0.15, t: [50, 95], d: 0.1, m: 0.6 },  plasma: { e: 0.7, t: [110, 140], d: 0.6, m: 0.4 },
   spectrum: { e: 0.7, t: [90, 140], d: 0.5, m: 0.5 }, vortex: { e: 0.75, t: [115, 145], d: 0.8, m: 0.3 },
   monitor2: { e: 0.65, t: [110, 150], d: 0.9, m: 0.3 }, synth: { e: 0.6, t: [100, 145], d: 0.7, m: 0.4 }, piano: { e: 0.4, t: [60, 130], d: 0.3, m: 0.9 }, equations: { e: 0.6, t: [110, 150], d: 0.9, m: 0.4 },
-  keys: { e: 0.4, t: [60, 130], d: 0.2, m: 0.95 }, lyricprint: { e: 0.6, t: [80, 140], d: 0.4, m: 0.8 }, north: { e: 0.15, t: [50, 100], d: 0.1, m: 0.7 },
+  keys: { e: 0.4, t: [60, 130], d: 0.2, m: 0.95 }, scope: { e: 0.6, t: [100, 145], d: 0.6, m: 0.4 }, flames: { e: 0.8, t: [110, 150], d: 0.8, m: 0.3 },
+  swirl: { e: 0.4, t: [70, 125], d: 0.3, m: 0.6 }, kaleido: { e: 0.65, t: [100, 140], d: 0.6, m: 0.5 }, starburst: { e: 0.8, t: [115, 150], d: 0.9, m: 0.2 }, lyricprint: { e: 0.6, t: [80, 140], d: 0.4, m: 0.8 }, north: { e: 0.15, t: [50, 100], d: 0.1, m: 0.7 },
 };
 const AUTO_POOLS = { techno: ['Mono', 'Acid', 'Cobalt', 'Ice'], electronic: ['Neon', 'Cobalt', 'Toxic', 'Ice', 'Aurora'], hiphop: ['Ember', 'Sunset', 'Lo-fi', 'Cobalt'],
   rock: ['Sunset', 'Ember', 'Toxic'], indie: ['Film', 'Dusk', 'Lo-fi', 'Forest'], ambient: ['Dusk', 'Ice', 'Forest', 'Cobalt'], pop: ['Toxic', 'Neon', 'Lo-fi', 'Sunset'] };
@@ -5349,6 +5664,7 @@ function syncAutoUI() {               // move the sliders as Auto turns them
 /* ================================================================= loop */
 let lastT = performance.now(), frameNo = 0, lastHitN = 0;
 const lgBars = $$('#legend u');
+function drawFault(e) { if (!R.faults) R.faults = 0; if (R.faults++ < 3) console.error(e); ctx.restore && ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; }
 function frame(nowMs) {
   const dt = Math.min(0.05, (nowMs - lastT) / 1000) || 0.016; lastT = nowMs;
   R.speedMul = S.study.on && S.study.calm ? 0.6 : 1;
@@ -5357,7 +5673,10 @@ function frame(nowMs) {
   R.now = now;
   // colours glide to the new cover / weather / palette
   const tp = targetPal();
-  if (tp !== R.palTo) { R.palFrom = R.shown || tp; R.palTo = tp; R.palT = 0; }
+  if (S.colorAuto) {                                                             // auto colours: one slow, continuous gradient through the palettes
+    R.shown = tp; R.palTo = tp; R.palT = 1; R.palFrom = tp;
+    if (frameNo % 6 === 0) applyColors();
+  } else if (tp !== R.palTo) { R.palFrom = R.shown || tp; R.palTo = tp; R.palT = 0; }
   if (R.palT < 1) {
     R.palT = Math.min(1, R.palT + dt / (S.colorAuto ? clamp(S.colorCycle * 0.55, 0.35, 3) : S.colorSrc === 'palette' || S.colorSrc === 'custom' ? 0.5 : 2.2));
     const e = R.palT * R.palT * (3 - 2 * R.palT);
@@ -5372,11 +5691,7 @@ function frame(nowMs) {
   stepField(dt * clamp(sp, 0.2, 3));
 
   if (S.adapt && R.running) autoStep(dt);
-  if (S.colorAuto && R.running && (R.colT = (R.colT || 0) + dt) > S.colorCycle) {     // colours change on their own, smoothly
-    R.colT = 0; S.colorSrc = 'palette';
-    R.pal = (R.pal + 1) % PALETTES.length;
-    if (frameNo % 3 === 0) applyColors();
-  }
+
   // optional: move to the next visual in the genre every ~30 s, on a hit
   if (S.cycle && R.running && !S.adapt) {
     R.cycleT = (R.cycleT || 0) + dt;
@@ -5390,14 +5705,16 @@ function frame(nowMs) {
   background(mode);
   ctx.globalCompositeOperation = 'lighter';
   ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-  mode.draw(dt);
+  try { mode.draw(dt); } catch (e) { drawFault(e); }                            // one visual's bug never freezes the app
   ctx.globalCompositeOperation = 'lighter';
   if (S.particles && !mode.noBurst && !prof().calm && R.running && A.band[2] > 0.55 && Math.random() < A.band[2] * 0.5) burst(1, 0.4);
   if (!mode.noBurst) drawParticles(dt);
-  stepC3(dt);
-  if (S.cursor) { cursorTrail(); drawCursorFx(dt); }
-  drawSmartLyrics();
-  drawBigTimer(dt);
+  try {
+    stepC3(dt);
+    if (S.cursor) cursorTrail(dt);
+    drawSmartLyrics();
+    drawBigTimer(dt);
+  } catch (e) { drawFault(e); }
   ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
 
   tickLyrics();
@@ -5441,6 +5758,20 @@ function backToSplash(msg) {
   applyOverlays();
 }
 
+// Rows wider than the screen get arrows at their ends that scroll them, and fade at the edges where more is hidden.
+function rowArrows(sel) {
+  const row = $(sel), wrap = document.createElement('div');
+  wrap.className = 'rowWrap'; row.parentNode.insertBefore(wrap, row);
+  const mk = d => { const b = document.createElement('button'); b.className = 'rowArrow'; b.type = 'button'; b.textContent = d < 0 ? '‹' : '›';
+    b.setAttribute('aria-label', d < 0 ? 'Scroll left' : 'Scroll right'); b.title = d < 0 ? 'More to the left' : 'More to the right';
+    b.addEventListener('click', e => { e.stopPropagation(); row.scrollBy({ left: d * row.clientWidth * 0.7 }); wake(); }); return b; };
+  const L = mk(-1), Rt = mk(1);
+  wrap.append(L, row, Rt);
+  const upd = () => { const l = row.scrollLeft > 2, r = row.scrollLeft + row.clientWidth < row.scrollWidth - 2; L.hidden = !l; Rt.hidden = !r; wrap.classList.toggle('l', l); wrap.classList.toggle('r', r); };
+  row.addEventListener('scroll', upd, { passive: true }); addEventListener('resize', upd);
+  return upd;
+}
+const ROW_UPD = [];
 function renderChips() {
   const g = GENRES.map(x => `<button role="tab" data-genre="${x.id}" title="${x.note}">${x.name}</button>`).join('');
   $('#genres').innerHTML = g;
@@ -5507,9 +5838,11 @@ function setGenre(id) {
 function setMode(id) {
   if (!MODE_BY_ID[id]) return;
   takeControl();
+  const prevMode = S.mode;
   S.mode = id; S.modeBy[S.genre] = id;
   R.particles.length = 0; R.cycleT = 0;
-  C3.yaw = C3.pitch = C3.vyaw = C3.vpitch = 0; TRAIL.length = 0;              // a new visual starts in its default view
+  if (prevMode === 'tide' && id !== 'tide' && S.sens !== 1) S.sens = 1;           // leaving Tide puts Sensitivity back to 1×
+  resetView();                                                                   // a new visual starts in its default view
   applyUI(); save();
 }
 function stepMode(dir) {
@@ -5522,6 +5855,7 @@ function setSpeed(v) { takeControl(); S.speed = clamp(Math.round(v * 20) / 20, 0
 function toggleKey(k) {
   if (k === 'lyricsOn') return toggleLyrics();
   S[k] = !S[k];
+  if (k === 'cursor' && !S.cursor) resetView();                                  // off: every visual back to its default view
   if (k === 'tipsOff' && !S.tipsOff) { S.tipsSeen = []; tipUse = 0; toast('Tips are on again.'); }
   applyUI(); save();
 }
@@ -5543,6 +5877,9 @@ function applyUI() {
   const fav = S.favs.includes(S.mode);
   $('#favBtn').textContent = fav ? '★' : '☆'; $('#favBtn').classList.toggle('on', fav); $('#favBtn').setAttribute('aria-pressed', fav);
   $('#favBtn').title = (fav ? `Remove ${curMode().name} from favourites` : `Add ${curMode().name} to favourites`) + ' (X)';
+  $$('#trailOpts [data-trail]').forEach(b => b.classList.toggle('on', b.dataset.trail === S.trail));
+  $('#trailRow').hidden = !S.cursor;
+  for (const f of ROW_UPD) f();
   const skyOn = S.mode === 'tide' || S.mode === 'daydream';
   $('#skyBtn').hidden = !skyOn;
   if (skyOn) {
@@ -5636,7 +5973,7 @@ $('#popRec').addEventListener('click', e => {
 $('#popRec').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'recUrl') playLink(e.target.value); });
 function playLink(url) {
   url = (url || '').trim();
-  const m = url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|live\/|embed\/|shorts\/))([A-Za-z0-9_-]{11})/);
+  const m = url.match(YT_ID_RE);
   if (m) return miniPlay({ kind: 'yt', id: m[1], title: 'YouTube', artist: '' });
   if (/^https:\/\/(on\.)?soundcloud\.com\//.test(url)) return miniPlay({ kind: 'sc', url, title: 'SoundCloud', artist: '' });
   toast('Paste a YouTube or SoundCloud link.');
@@ -5688,6 +6025,29 @@ addEventListener('message', e => {
     }
   }
 });
+const YT_ID_RE = /(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|live\/|embed\/|shorts\/)|music\.youtube\.com\/watch\?(?:.*&)?v=)([A-Za-z0-9_-]{11})/;
+async function ytTitle(id) {                                                     // YouTube's oEmbed: title and channel, no key needed
+  try {
+    const r = await fetch('https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent('https://www.youtube.com/watch?v=' + id));
+    if (!r.ok) return null;
+    const j = await r.json(), t = parseVideoTitle(j.title, j.author_name);
+    return { ...t, raw: capText(j.title, 200), author: capText(j.author_name, 100) };
+  } catch (e) { return null; }
+}
+// Music playing in another tab: the page can't see what it is, so you can tell it (a YouTube link, or "Artist - Song").
+async function askNowPlaying(v) {
+  v = String(v || '').trim().slice(0, 300); if (!v) return;
+  const m = v.match(YT_ID_RE);
+  if (m) {
+    const t = await ytTitle(m[1]);
+    if (!t) { toast('YouTube didn’t give the title for that link.'); return; }
+    setNowPlaying({ title: t.title, artist: t.artist, album: '', cover: `https://i.ytimg.com/vi/${m[1]}/hqdefault.jpg`, source: 'ext' });
+  } else {
+    const mm = v.match(/^(.+?)\s+[-–—]\s+(.+)$/);
+    setNowPlaying({ title: mm ? mm[2] : v, artist: mm ? mm[1] : '', album: '', cover: null, source: 'ext' });
+  }
+  $('#askNp').classList.add('mini'); applyOverlays();
+}
 function ytHandshake(el) {                                                       // ask the YouTube player to report what it's doing
   let n = 0;
   const t = setInterval(() => {
@@ -5723,6 +6083,11 @@ function miniPlay(it) {
   $('#miniTitle').textContent = it.title + (it.artist ? ' · ' + it.artist : '');
   R.player = MINI_PLAYER;
   setNowPlaying({ title: it.title, artist: it.artist, album: '', cover: it.kind === 'yt' ? `https://i.ytimg.com/vi/${it.id}/hqdefault.jpg` : null, source: it.kind });
+  if (it.kind === 'yt' && it.title === 'YouTube') ytTitle(it.id).then(t => {      // a pasted link: ask YouTube for its title
+    if (!t || !MINI.on || MINI.kind !== 'yt') return;
+    $('#miniTitle').textContent = t.raw + (t.author ? ' · ' + t.author : '');
+    setNowPlaying({ title: t.title, artist: t.artist, album: '', cover: `https://i.ytimg.com/vi/${it.id}/hqdefault.jpg`, source: 'yt' });
+  });
   if (it.kind === 'sc') {                                                    // title and artwork from SoundCloud
     fetch('https://soundcloud.com/oembed?format=json&url=' + encodeURIComponent(it.url)).then(r => (r.ok ? r.json() : null)).then(j => {
       if (!j || !MINI.on) return;
@@ -5828,6 +6193,13 @@ for (const id of ['#genres', '#splashGenres']) $(id).addEventListener('click', e
 });
 $('#modes').addEventListener('click', e => { const b = e.target.closest('button[data-mode]'); if (b) setMode(b.dataset.mode); });
 $('#favBtn').addEventListener('click', toggleFav);
+{ // the opening logo: gone after 7 s, or straight away on a click or a key
+  const intro = $('#intro'), skip = () => { if (!intro.isConnected) return; intro.classList.add('out'); setTimeout(() => intro.remove(), 500); removeEventListener('keydown', skip, true); };
+  intro.addEventListener('click', skip); addEventListener('keydown', skip, true); setTimeout(() => intro.remove(), 7300);
+}
+$('#trailOpts').innerHTML = TRAILS.map(([id, n]) => `<button data-trail="${id}">${n}</button>`).join('');
+$('#trailOpts').addEventListener('click', e => { const b = e.target.closest('[data-trail]'); if (!b) return; S.trail = b.dataset.trail; PFX.list.length = 0; if (PFX.c) PFX.c.clearRect(0, 0, PFX.w, PFX.h); applyUI(); save(); toast('Pointer trail: ' + TRAILS.find(t => t[0] === S.trail)[1] + (S.cursor ? '' : '. Turn on Cursor interaction to see it.')); });
+ROW_UPD.push(rowArrows('#genres'), rowArrows('#modes'));
 for (const [id, d] of [['#visPrev', -1], ['#visNext', 1]]) $(id).addEventListener('click', e => { e.stopPropagation(); stepMode(d); wake(); });
 $('#skyOpts').addEventListener('click', e => {
   const b = e.target.closest('[data-sky]'); if (!b) return;
@@ -6008,6 +6380,32 @@ $('#stStrip').addEventListener('click', e => {
   } else if (o) { S.strip[o.dataset.ss] = !S.strip[o.dataset.ss]; if (o.dataset.ss === 'wx' && S.strip.wx) wxRefresh(false); applyOverlays(); tickStudy(); save(); }
 });
 $('#stMusic').addEventListener('click', () => { wake(); showPop('popRec'); });
+$('#askNpGo').addEventListener('click', () => askNowPlaying($('#askNpIn').value));
+$('#askNpIn').addEventListener('keydown', e => { if (e.key === 'Enter') askNowPlaying(e.target.value); });
+$('#askNp .askOpen').addEventListener('click', () => { $('#askNp').classList.remove('mini'); $('#askNpIn').focus(); $('#askNpIn').select(); });
+$('#askNp [data-ask="close"]').addEventListener('click', () => { R.askOff = true; applyOverlays(); });
+function placeStrip() {
+  const el = $('#stStrip'), p = S.stripPos;
+  el.classList.toggle('placed', !!p);
+  if (!p) { el.style.left = ''; el.style.top = ''; return; }
+  const r = el.getBoundingClientRect();
+  el.style.left = clamp(p.x * innerWidth, 6, Math.max(6, innerWidth - r.width - 6)) + 'px';
+  el.style.top = clamp(p.y * innerHeight, 6, Math.max(6, innerHeight - r.height - 6)) + 'px';
+}
+$('#stStrip').addEventListener('pointerdown', e => {
+  if (e.target.closest('button, input')) return;
+  const el = $('#stStrip'), r = el.getBoundingClientRect(), sx = e.clientX, sy = e.clientY;
+  let moved = false;
+  const move = ev => {
+    if (!moved && Math.hypot(ev.clientX - sx, ev.clientY - sy) < 5) return;
+    moved = true; el.classList.add('dragging');
+    S.stripPos = { x: (r.left + ev.clientX - sx) / innerWidth, y: (r.top + ev.clientY - sy) / innerHeight }; placeStrip(); wake();
+  };
+  const up = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); el.classList.remove('dragging'); if (moved) save(); };
+  addEventListener('pointermove', move); addEventListener('pointerup', up);
+});
+$('.ssGrip').addEventListener('dblclick', () => { S.stripPos = null; placeStrip(); save(); toast('The strip is back at the top.'); });
+addEventListener('resize', placeStrip);
 $('#ssTm').addEventListener('dblclick', e => {
   if (e.target.closest('button')) return;
   const r = $('#ssTmT').getBoundingClientRect();
@@ -6023,7 +6421,7 @@ document.addEventListener('pointermove', e => {
   wake();
 });
 canvas.addEventListener('pointerdown', e => {
-  if (S.cursor && R.running) { PTR.down = true; PTR.t = -9; ptrMove(e); if (!IS_3D[S.mode]) ripple(e.clientX - (R.cvX || 0), e.clientY - (R.cvY || 0), 1); }   // no rings on 3D visuals
+  if (S.cursor && R.running) { PTR.down = true; PTR.t = -9; ptrMove(e); visualClick(e.clientX - (R.cvX || 0), e.clientY - (R.cvY || 0)); }
   if (!R.running) return;
   const ly = $('#lyrics');
   if (!ly.hidden && ['behind', 'react', 'smart'].includes(S.lyStyle) && LY.lines) {
@@ -6046,7 +6444,7 @@ canvas.addEventListener('wheel', e => {
   const r = EQ.rect, x = e.clientX - (R.cvX || 0), y = e.clientY - (R.cvY || 0);
   if (S.mode === 'equations' && r && x > r[0] && x < r[0] + r[2] && y > r[1] && y < r[1] + r[3]) {   // Equations: scroll the notes sideways
     const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
-    EQ.viewT = clamp(EQ.viewT + d / 40, 0, EQ.maxBack || 0); EQ.viewAt = performance.now(); return;
+    EQ.viewT = clamp(EQ.viewT + d / 60, 0, EQ.maxBack || 0); EQ.viewAt = performance.now(); return;
   }
   setSens(S.sens + (e.deltaY < 0 ? 0.05 : -0.05)); wake();
 }, { passive: false });
@@ -6137,8 +6535,11 @@ addEventListener('keydown', e => {
     setGenre(gs[(i + (e.shiftKey ? -1 : 1) + gs.length) % gs.length].id);
   }
   else if (k === 'x' || k === '*') toggleFav();
-  else if (k === 'p' || k === 'arrowright') cycleColours(1);
-  else if (k === 'arrowleft') cycleColours(-1);
+  else if (k === 'arrowright') { stepMode(1); e.preventDefault(); }
+  else if (k === 'arrowleft') { stepMode(-1); e.preventDefault(); }
+  else if (IS_3D[S.mode] && 'wasd'.includes(k) && k.length === 1) { KEY3D.add(k); e.preventDefault(); }   // WASD turn the 3D visual on screen
+  else if (k === 'p' || k === 'arrowup') { cycleColours(1); e.preventDefault(); }
+  else if (k === 'arrowdown') { cycleColours(-1); e.preventDefault(); }
   else if (k === 'k') toggleKey('labels');
   else if (k === 'i') toggleKey('nowPlaying');
   else if (k === 'y') toggleLyrics();
@@ -6148,8 +6549,7 @@ addEventListener('keydown', e => {
   else if (k === '+' || k === '=') setVolume(+$('#vol').value + 0.05);
   else if (k === '-' || k === '_') setVolume(+$('#vol').value - 0.05);
   else if (k === 'escape') closePops();
-  else if (k === 'arrowup') { stepMode(-1); e.preventDefault(); }
-  else if (k === 'arrowdown') { stepMode(1); e.preventDefault(); }
+  else if (k === 'j') toggleKey('vizText');
   else if (k === ']') setSpeed(S.speed + 0.1);
   else if (k === '[') setSpeed(S.speed - 0.1);
   else if (k === 'f') fullscreen();

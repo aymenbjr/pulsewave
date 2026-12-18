@@ -24,7 +24,7 @@ POLICY = [
     "img-src 'self' data: blob: https:",                      # album covers come from many image hosts
     "media-src 'self' blob: data:",                           # your own files and the demos
     "connect-src 'self' https://api.spotify.com https://accounts.spotify.com https://lrclib.net"
-    " https://api.open-meteo.com https://geocoding-api.open-meteo.com https://nominatim.openstreetmap.org https://soundcloud.com",
+    " https://api.open-meteo.com https://geocoding-api.open-meteo.com https://nominatim.openstreetmap.org https://soundcloud.com https://www.youtube.com",
     "frame-src https://www.youtube-nocookie.com https://w.soundcloud.com",
     "font-src 'self' data:",
     "manifest-src 'self'",
