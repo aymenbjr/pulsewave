@@ -130,8 +130,8 @@ swap("  if (!b || !POP_FOR[b.id] || !(TOUCH || MENU_BTNS.includes(b.id))) return
      "  if (!b || !POP_FOR[b.id] || !(TOUCH || TVK.keys || MENU_BTNS.includes(b.id))) return;")
 swap("  if (TOUCH && !$('#' + POP_FOR[b.id]).hidden) closePops(); else showPop(POP_FOR[b.id]);",
      "  if ((TOUCH || TVK.keys) && !$('#' + POP_FOR[b.id]).hidden) closePops(); else { showPop(POP_FOR[b.id]); if (TVK.keys) tvFocusFirst('#' + POP_FOR[b.id]); }")
-swap("performance.now() - R.lastMove > 3000 && !(!TOUCH && $('#hud').matches(':hover'))",
-     "performance.now() - R.lastMove > (TVK.keys && document.activeElement && document.activeElement.closest && document.activeElement.closest('#hud') ? 9000 : 3000) && !(!TOUCH && $('#hud').matches(':hover'))")
+swap("performance.now() - R.lastMove > 5000 && !(!TOUCH && $('#hud').matches(':hover'))",
+     "performance.now() - R.lastMove > (TVK.keys && document.activeElement && document.activeElement.closest && document.activeElement.closest('#hud') ? 9000 : 5000) && !(!TOUCH && $('#hud').matches(':hover'))")
 i = page.index("const TIPS = [")
 j = page.index("];", i) + 2
 page = page[:i] + """const TIPS = [[3, 'ok', 'Press OK to show the controls, BACK to hide them.'],
