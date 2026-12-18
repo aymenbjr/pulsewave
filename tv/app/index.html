@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-4U9WYX7R4389p8K+0eBJpAHpnD0hrxhAjbyk65V0wrk='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: data: https://ice1.somafm.com https://ice2.somafm.com https://ice4.somafm.com https://ice6.somafm.com; connect-src https://somafm.com https://lrclib.net https://api.open-meteo.com https://geocoding-api.open-meteo.com https://nominatim.openstreetmap.org ws:; font-src 'self' data:; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-kLVvly97JBZ/IdHuUM83Tu+2SpbklrvQkpUtUZU8CfI='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: data: https://ice1.somafm.com https://ice2.somafm.com https://ice4.somafm.com https://ice6.somafm.com; connect-src https://somafm.com https://lrclib.net https://api.open-meteo.com https://geocoding-api.open-meteo.com https://nominatim.openstreetmap.org ws:; font-src 'self' data:; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -90,6 +90,16 @@
     display: flex; flex-direction: column; align-items: center; gap: 8px; transition: opacity .4s, transform .4s;
     width: max-content; max-width: calc(100vw - 20px); }
   #hud.hidden { opacity: 0; transform: translate(-50%, 12px); pointer-events: none; }
+  /* minimised: a small pill at the bottom right with the current category and visual */
+  #hudMin svg, #hmOpen svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; display: block; margin: auto; }
+  #hudMini { display: flex; align-items: center; gap: 4px; padding: 5px 6px; background: var(--glass); border: 1px solid var(--line); border-radius: 999px; backdrop-filter: blur(10px);
+    animation: hmIn .45s cubic-bezier(.34,1.32,.64,1); }
+  @keyframes hmIn { from { opacity: 0; transform: translateX(30px) scale(.9); } }
+  #hudMini[hidden] { display: none; }
+  #hmLabel { border: 0; background: transparent; font-weight: 600; padding: 5px 10px; white-space: nowrap; }
+  body.hud-mini #hud { left: auto; right: calc(12px + env(safe-area-inset-right)); transform: none; align-items: flex-end; }
+  body.hud-mini #hud.hidden { transform: translateY(12px); }
+  body.hud-mini #hud > :not(#hudMini):not(.pop) { display: none !important; }
   /* the gaps between the control bars and overlay cards belong to the visual: a tap there closes menus and hides everything */
   #hud, #ovr { pointer-events: none; } #hud > *, #ovr > * { pointer-events: auto; }
   #hud.hidden *, body.idle .fade:not(.pinned) * { pointer-events: none !important; }
@@ -263,6 +273,13 @@
   #np.min .npi, #np.min .npMinBtn, #np.min .npGrip, #np.min .pin, #np.min .x { display: none; }
   #np.min #npCover { width: 40px !important; height: 40px !important; border-radius: 50% !important; opacity: 1 !important; }
   #np.min.nocover::before { content: '♪'; display: grid; place-items: center; width: 40px; height: 40px; font-size: 18px; }
+  /* while dragging: dashed lines at the centre of the screen and a ring where the item started; it snaps to them */
+  .guide { position: fixed; z-index: 6; pointer-events: none; display: none; }
+  .guide.on { display: block; }
+  #guideX { top: 0; bottom: 0; width: 0; border-left: 1px dashed rgba(185,166,255,.8); }
+  #guideY { left: 0; right: 0; height: 0; border-top: 1px dashed rgba(185,166,255,.8); }
+  #guideO { width: 26px; height: 26px; margin: -13px 0 0 -13px; border: 1.5px dashed rgba(255,255,255,.6); border-radius: 50%; transition: background .15s, border-color .15s; }
+  #guideO.hit { border-color: #b9a6ff; border-style: solid; background: rgba(185,166,255,.22); }
   /* the big time, timer and stopwatch: an invisible handle over each, to drag it; hovering shows ⤡ to send it back to the strip */
   .bigBox { position: fixed; z-index: 2; border-radius: 24px; cursor: grab; touch-action: none; transition: background .3s ease, box-shadow .3s ease; }
   .bigBox[hidden] { display: none; }
@@ -595,6 +612,11 @@
   body.skin-y2k #genres { border-bottom-color: rgba(30,70,140,.25); }
   body.skin-y2k #favBtn { color: #3b5f99; } body.skin-y2k #favBtn.on { color: #e09b00; }
   body.skin-y2k input[type=range] { accent-color: #2a86e2; }
+  body.skin-mp #stStrip, body.skin-mp #stStrip.placed { top: calc(max(10px, 2.5vmin) + 5px) !important; left: 50% !important; transform: translateX(-50%) !important; height: 28px;
+    padding: 0 14px !important; border-radius: 5px !important; gap: 16px; background: linear-gradient(#4a5466, #232833 52%, #12151b) !important; border: 1px solid #000 !important;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.18) !important; font-family: Tahoma, Verdana, "Segoe UI", sans-serif; color: #e6eeff; }
+  body.skin-mp #stStrip .ss { font-size: 14px; font-weight: 400; } body.skin-mp #stStrip .ss small { font-size: 10.5px; color: #9fb3d6; }
+  body.skin-mp #stStrip .pin, body.skin-mp .ssGrip { display: none !important; }
   body.skin-y2k #legend, body.skin-y2k #np, body.skin-y2k #wx, body.skin-y2k #stStrip { background: linear-gradient(rgba(40,80,150,.7), rgba(8,22,58,.78));
     border-color: rgba(140,180,240,.55); box-shadow: inset 0 1px 0 rgba(255,255,255,.35); }
   body.skin-y2k #hud .keys { color: #cfe0ff; }
@@ -640,6 +662,7 @@
 </div>
 
 <button id="discBtn" type="button" tabindex="-1"></button>
+<div id="guideX" class="guide"></div><div id="guideY" class="guide"></div><div id="guideO" class="guide"></div>
 <div class="bigBox" data-big="clock" hidden><button class="bigMin" type="button" title="Back to the strip" aria-label="Put the time back in the strip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 10h-5V5M14 10l6-6M5 14h5v5M10 14l-6 6"/></svg></button></div>
 <div class="bigBox" data-big="tm" hidden><button class="bigMin" type="button" title="Back to the strip" aria-label="Put the timer back in the strip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 10h-5V5M14 10l6-6M5 14h5v5M10 14l-6 6"/></svg></button></div>
 <div class="bigBox" data-big="sw" hidden><button class="bigMin" type="button" title="Back to the strip" aria-label="Put the stopwatch back in the strip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 10h-5V5M14 10l6-6M5 14h5v5M10 14l-6 6"/></svg></button></div>
@@ -824,6 +847,7 @@
 <button id="visPrev" class="visArrow" aria-label="Previous visual" title="Previous visual (←)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
 <button id="visNext" class="visArrow" aria-label="Next visual" title="Next visual (→)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
 <div id="hud" class="hidden">
+  <div id="hudMini" hidden><button id="hmPrev" class="ico" aria-label="Previous visual" title="Previous visual">‹</button><button id="hmLabel" title="Show all the controls"></button><button id="hmNext" class="ico" aria-label="Next visual" title="Next visual">›</button><button id="hmOpen" class="ico" title="Show all the controls" aria-label="Show all the controls"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H9M13 7l-5 5 5 5M5 5v14"/></svg></button></div>
   <div id="showMenu" class="pop" hidden>
     <h3>Show on screen</h3>
     <div class="tgs">
@@ -916,7 +940,7 @@
   </div>
   <div class="bar stack b1">
     <div id="genres" class="chips" role="tablist" aria-label="Genre"></div>
-    <div class="mrow"><div id="modes" class="chips" role="tablist" aria-label="Visual"></div><button id="skyBtn" class="ico" title="Sky: sun, sunset, full moon or crescent" hidden>☀</button><button id="favBtn" class="ico" title="Favourite this visual (X)" aria-pressed="false">☆</button></div>
+    <div class="mrow"><div id="modes" class="chips" role="tablist" aria-label="Visual"></div><button id="skyBtn" class="ico" title="Sky: sun, sunset, full moon, crescent, or cycle through all" hidden>☀</button><button id="favBtn" class="ico" title="Favourite this visual (X)" aria-pressed="false">☆</button></div>
   </div>
   <div class="bar b2">
     <span class="stat" id="src">—</span>
@@ -941,6 +965,7 @@
     <button id="resetMain" title="Put every setting back to its default">Reset</button>
     <button id="fsBtn" title="Fullscreen (F)">⛶</button>
     <button id="srcBtn" title="Change source (S)">Source</button>
+    <button id="hudMin" class="ico" title="Tuck the controls away to the right" aria-label="Minimise the controls"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h10M11 7l5 5-5 5M19 5v14"/></svg></button>
   </div>
   <div class="keys">◀▶ visual · ▲▼ colours · OK controls · BACK hide · CH▲▼ category · red Auto · green colours · yellow background · blue lyrics · ▶❚❚ play</div>
 </div>
@@ -2726,22 +2751,29 @@ var _a;
   }, drawDaydream2 = function(dt) {
     const pal = P2(), bg = pal.bgRgb, [lo, mi, hi] = pal.band, ex = pal.ex, so = A.soft, sp = SPD;
     ctx.globalCompositeOperation = "source-over";
-    const sk = skyNow2(), night = isNight(sk), dusk = sk === "sunset";
-    const skyTop = night ? mix(bg, BLACK, 0.45) : mix(bg, hi, 0.2), skyMid = night ? mix(bg, mi, 0.16) : mix(bg, mi, 0.42);
-    const hor = night ? mix(mix(mi, lo, 0.35), bg, 0.55) : light(mix(mi, lo, 0.35), dusk ? 0.05 : 0.12);
+    const k = skyState2(), night = k.night, dusk = k.dusk;
+    const skyTop = mix3(k, mix(bg, hi, 0.2), mix(bg, hi, 0.2), mix(bg, BLACK, 0.45)), skyMid = mix3(k, mix(bg, mi, 0.42), mix(bg, mi, 0.42), mix(bg, mi, 0.16));
+    const hor = mix3(k, light(mix(mi, lo, 0.35), 0.12), light(mix(mi, lo, 0.35), 0.05), mix(mix(mi, lo, 0.35), bg, 0.55));
     let g = ctx.createLinearGradient(0, 0, 0, H * 0.78);
     g.addColorStop(0, rgba(skyTop, 1));
     g.addColorStop(0.62, rgba(skyMid, 1));
     g.addColorStop(1, rgba(hor, 1));
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, W, H);
-    if (night || dusk) {
-      drawStars2(0.5, night ? 0.75 : 0.25);
-      drawMeteors2(dt, 0.55, night ? 1 : 0.45);
+    if (night + dusk > 0.05) {
+      drawStars2(0.5, night * 0.75 + dusk * 0.25);
+      drawMeteors2(dt, 0.55, night + dusk * 0.45);
     }
-    const sx = W * 0.5, sy = H * (dusk ? 0.58 : 0.5), sr = MIN * (0.12 + so[1] * 0.035 + A.onset * 0.01);
-    if (night) drawMoon2(sx, H * 0.36, MIN * (0.08 + so[1] * 0.01), sk === "crescent" ? 0.78 : 0, light(ex, 0.35), 0.3 + so[1] * 0.2, skyMid);
-    else {
+    const sx = W * 0.5, sy = H * (0.62 - 0.12 * k.sunH), sr = MIN * (0.12 + so[1] * 0.035 + A.onset * 0.01);
+    if (k.moonA > 0.01) {
+      ctx.save();
+      ctx.globalAlpha = k.moonA;
+      drawMoon2(sx, H * (0.62 - 0.26 * k.moonH), MIN * (0.08 + so[1] * 0.01), k.phase, light(ex, 0.35), 0.3 + so[1] * 0.2, skyMid);
+      ctx.restore();
+    }
+    if (k.sunA > 0.01) {
+      ctx.save();
+      ctx.globalAlpha = k.sunA;
       ctx.globalCompositeOperation = "lighter";
       g = ctx.createRadialGradient(sx, sy, sr * 0.6, sx, sy, sr * 4.8);
       g.addColorStop(0, rgba(mix(ex, mi, 0.5), 0.2 + so[1] * 0.3 + A.onset * 0.2));
@@ -2769,24 +2801,25 @@ var _a;
       ctx.beginPath();
       ctx.arc(sx, sy, sr, 0, TAU);
       ctx.fill();
+      ctx.restore();
     }
     lastPts.length = 0;
     const haze = mix(hor, skyMid, 0.3);
-    HILLS.forEach((L, k) => {
-      hillOff[k] += dt * sp * L.sp;
-      const fk = k / (HILLS.length - 1), [p0, p1] = BAND_RANGE[L.b];
+    HILLS.forEach((L, k2) => {
+      hillOff[k2] += dt * sp * L.sp;
+      const fk = k2 / (HILLS.length - 1), [p0, p1] = BAND_RANGE[L.b];
       const near2 = mix(mix(bg, BLACK, 0.2), pal.band[L.b], 0.3);
       const col = mix(mix(haze, pal.band[L.b], 0.12), near2, 0.3 + 0.7 * fk);
       const step = TOUCH ? 10 : 7, ridge = new Path2D(), fillP = new Path2D();
       fillP.moveTo(0, H);
       for (let x = 0; x <= W + step; x += step) {
-        const X = x + hillOff[k];
+        const X = x + hillOff[k2];
         const n = Math.sin(X * L.f[0] + L.s[0]) * 0.55 + Math.sin(X * L.f[1] + L.s[1]) * 0.3 + Math.sin(X * L.f[2] + L.s[2]) * 0.15;
         const u = x / W, spv = specAt(p0 + (p1 - p0) * u) * Math.sin(Math.PI * clamp(u, 0, 1));
         const y = H * L.y - n * H * L.amp - spv * H * L.spec * (0.5 + so[L.b]);
         fillP.lineTo(x, y);
         x ? ridge.lineTo(x, y) : ridge.moveTo(x, y);
-        if (k === HILLS.length - 1 && x % (step * 12) < step) lastPts.push([x, y, pal.band[L.b]]);
+        if (k2 === HILLS.length - 1 && x % (step * 12) < step) lastPts.push([x, y, pal.band[L.b]]);
       }
       fillP.lineTo(W + step, H);
       fillP.closePath();
@@ -3370,8 +3403,29 @@ var _a;
     drawStars2(0.55, 0.8);
     drawMeteors2(dt, 0.6, 0.9);
     FF.mt += dt;
-    const mx = W * 0.78, my = H * 0.2, mr = MIN * 0.055, phase = 0.8 * (0.5 - 0.5 * Math.cos(FF.mt * TAU / 240));
-    drawMoon2(mx, my, mr, phase, light(ex, 0.35), 0.16 + so[0] * 0.12, mix(bg, hi, 0.08));
+    const ks = skyState2(), own = S.sky === "auto", mx = W * 0.78, mr = MIN * 0.055;
+    if (!own && ks.night < 0.99) {
+      const wg = ctx.createLinearGradient(0, H * 0.2, 0, H * 0.75);
+      wg.addColorStop(0, rgba(mix([70, 90, 140], [200, 110, 90], ks.dusk), 0));
+      wg.addColorStop(1, rgba(mix([150, 180, 210], [255, 150, 90], ks.dusk / (ks.day + ks.dusk || 1)), 0.55 * (1 - ks.night)));
+      ctx.fillStyle = wg;
+      ctx.fillRect(0, 0, W, H);
+      if (ks.sunA > 0.01) {
+        const sy = H * (0.62 - 0.3 * ks.sunH), sg = ctx.createRadialGradient(mx, sy, 0, mx, sy, mr * 5);
+        sg.addColorStop(0, rgba([255, 236, 200], ks.sunA));
+        sg.addColorStop(0.2, rgba([255, 190, 120], 0.6 * ks.sunA));
+        sg.addColorStop(1, "rgba(255,150,90,0)");
+        ctx.fillStyle = sg;
+        ctx.fillRect(mx - mr * 5, sy - mr * 5, mr * 10, mr * 10);
+      }
+    }
+    const phase = own ? 0.8 * (0.5 - 0.5 * Math.cos(FF.mt * TAU / 240)) : ks.phase, ma = own ? 1 : ks.moonA, my = H * (own ? 0.2 : 0.62 - 0.42 * ks.moonH);
+    if (ma > 0.01) {
+      ctx.save();
+      ctx.globalAlpha = ma;
+      drawMoon2(mx, my, mr, phase, light(ex, 0.35), 0.16 + so[0] * 0.12, mix(bg, hi, 0.08));
+      ctx.restore();
+    }
     let g;
     const tree = new Path2D();
     tree.moveTo(0, H);
@@ -4674,9 +4728,56 @@ var _a;
     });
     ctx.globalCompositeOperation = "source-over";
   }, skyNow2 = function() {
-    if (S.sky !== "auto") return S.sky;
+    if (S.sky !== "auto" && S.sky !== "cycle") return S.sky;
+    if (S.sky === "cycle") return SKY_ORDER[Math.floor(SKYT.cyc / 20) % 4];
+    if (SKY_HOME[S.mode]) return SKY_HOME[S.mode];
     const ph = wxPhase2();
     return ph === "night" ? "moon" : ph === "day" ? "sun" : "sunset";
+  }, tickSky2 = function(dt) {
+    if (S.sky === "cycle") SKYT.cyc += dt;
+    const tgt = SKY_ORDER.indexOf(skyNow2());
+    if (SKYT.v == null) {
+      SKYT.v = tgt;
+      return;
+    }
+    let d = ((tgt - SKYT.v) % 4 + 6) % 4 - 2;
+    if (d <= -1.999) d = 2;
+    if (Math.abs(d) < 5e-4) {
+      SKYT.v = tgt;
+      return;
+    }
+    SKYT.v = (SKYT.v + Math.sign(d) * Math.min(Math.abs(d), dt * (0.3 + Math.abs(d) * 0.55)) + 4) % 4;
+  }, skyState2 = function() {
+    const v = SKYT.v == null ? SKY_ORDER.indexOf(skyNow2()) : SKYT.v, seg = Math.floor(v) % 4, f = v - Math.floor(v), sm = (x) => x * x * (3 - 2 * x);
+    let day = 0, dusk = 0, night = 0, sunH = 1, sunA = 0, moonH = 1, moonA = 0, phase = 0;
+    if (seg === 0) {
+      day = 1 - f;
+      dusk = f;
+      sunA = 1;
+      sunH = 1 - 0.75 * sm(f);
+    } else if (seg === 1) {
+      dusk = 1 - f;
+      night = f;
+      sunA = clamp(1 - f * 1.7, 0, 1);
+      sunH = 0.25 - 0.7 * sm(clamp(f * 1.5, 0, 1));
+      moonA = sm(clamp((f - 0.45) / 0.55, 0, 1));
+      moonH = 0.3 + 0.7 * sm(clamp((f - 0.4) / 0.6, 0, 1));
+    } else if (seg === 2) {
+      night = 1;
+      moonA = 1;
+      phase = 0.78 * sm(f);
+    } else {
+      night = clamp(1 - f * 1.7, 0, 1);
+      day = clamp((f - 0.45) / 0.55, 0, 1);
+      dusk = Math.max(0, 1 - night - day);
+      moonA = clamp(1 - f * 2.2, 0, 1);
+      moonH = 1 - 0.6 * f;
+      phase = 0.78 * (1 - sm(f));
+      sunA = sm(clamp((f - 0.3) / 0.45, 0, 1));
+      sunH = -0.45 + 1.45 * sm(clamp((f - 0.3) / 0.7, 0, 1));
+    }
+    const t = day + dusk + night || 1;
+    return { day: day / t, dusk: dusk / t, night: night / t, sunH, sunA, moonH, moonA, phase };
   }, drawMoon2 = function(x, y, r, phase, col, glow, sky) {
     ctx.globalCompositeOperation = "lighter";
     const g = ctx.createRadialGradient(x, y, r * 0.8, x, y, r * 6);
@@ -4743,42 +4844,53 @@ var _a;
     }
     ctx.globalCompositeOperation = "source-over";
   }, drawTide2 = function(dt) {
-    const pal = P2(), hz = H * 0.52, bg = pal.bgRgb, sk = skyNow2(), night = isNight(sk), warm = sk === "sunset";
+    const pal = P2(), hz = H * 0.52, bg = pal.bgRgb, k = skyState2(), night = k.night, warm = k.dusk;
     TIDE.t += dt * (0.35 + 0.45 * clamp(SPD, 0, 2.5));
     for (let b = 0; b < 3; b++) TIDE.lv[b] += (A.band[b] - TIDE.lv[b]) * Math.min(1, dt * 2);
     const t = TIDE.t;
     ctx.globalCompositeOperation = "source-over";
-    const skyTop = night ? mix(bg, BLACK, 0.35) : warm ? mix([58, 44, 96], bg, 0.3) : mix([62, 116, 184], bg, 0.22);
-    const skyLow = night ? mix(bg, pal.band[1], 0.22) : warm ? mix([255, 158, 108], pal.band[0], 0.2) : mix([192, 222, 244], pal.band[1], 0.14);
+    const skyTop = mix3(k, mix([62, 116, 184], bg, 0.22), mix([58, 44, 96], bg, 0.3), mix(bg, BLACK, 0.35));
+    const skyLow = mix3(k, mix([192, 222, 244], pal.band[1], 0.14), mix([255, 158, 108], pal.band[0], 0.2), mix(bg, pal.band[1], 0.22));
     const sky = ctx.createLinearGradient(0, 0, 0, hz);
     sky.addColorStop(0, rgba(skyTop, 1));
     sky.addColorStop(1, rgba(skyLow, 1));
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, W, hz + 2);
-    if (night || warm) {
-      drawStars2(0.42, night ? 0.5 : 0.18);
-      drawMeteors2(dt, 0.46, night ? 1 : 0.45);
+    if (night + warm > 0.05) {
+      drawStars2(0.42, night * 0.5 + warm * 0.18);
+      drawMeteors2(dt, 0.46, night + warm * 0.45);
     }
-    const halo = night ? pal.band[1] : warm ? [255, 150, 90] : [255, 238, 196];
-    const mx = W * 0.5, my = hz - MIN * (warm ? 0.07 : 0.17), mr = MIN * (night ? 0.065 : 0.078) * (1 + TIDE.lv[0] * 0.15);
-    if (night) drawMoon2(mx, my, mr, sk === "crescent" ? 0.78 : 0, light(pal.band[1], 0.55), 0.32, skyLow);
-    else {
-      const body = warm ? [255, 196, 132] : [255, 249, 228], mg = ctx.createRadialGradient(mx, my, mr * 0.8, mx, my, mr * 7);
-      mg.addColorStop(0, rgba(light(halo, 0.4), 0.5));
+    const mx = W * 0.5, low = clamp(1 - k.sunH, 0, 1), sr = MIN * 0.078 * (1 + TIDE.lv[0] * 0.15);
+    if (k.sunA > 0.01) {
+      const sy = hz - MIN * (0.03 + 0.14 * k.sunH), halo = mix([255, 238, 196], [255, 150, 90], low), body = mix([255, 249, 228], [255, 196, 132], low);
+      const mg = ctx.createRadialGradient(mx, sy, sr * 0.8, mx, sy, sr * 7);
+      mg.addColorStop(0, rgba(light(halo, 0.4), 0.5 * k.sunA));
       mg.addColorStop(1, rgba(halo, 0));
       ctx.globalCompositeOperation = "lighter";
       ctx.fillStyle = mg;
-      ctx.fillRect(mx - mr * 7, my - mr * 7, mr * 14, mr * 14);
+      ctx.fillRect(mx - sr * 7, sy - sr * 7, sr * 14, sr * 14);
       ctx.globalCompositeOperation = "source-over";
-      ctx.fillStyle = rgba(body, 0.97);
+      ctx.fillStyle = rgba(body, 0.97 * k.sunA);
       ctx.beginPath();
-      ctx.arc(mx, my, mr, 0, TAU);
+      ctx.arc(mx, sy, sr, 0, TAU);
       ctx.fill();
+    }
+    const my = hz - MIN * (0.03 + 0.14 * k.moonH), mr = MIN * 0.065 * (1 + TIDE.lv[0] * 0.15);
+    if (k.moonA > 0.01) {
+      ctx.save();
+      ctx.globalAlpha = k.moonA;
+      drawMoon2(mx, my, mr, k.phase, light(pal.band[1], 0.55), 0.32, skyLow);
+      ctx.restore();
     }
     for (let j = 0; j < 7; j++) {
       const f = j / 6, y0 = hz + Math.pow(f, 1.7) * (H - hz) * 0.94, b = 2 - Math.min(2, Math.floor(f * 3));
       const amp = (2.4 + f * 15) * (MIN / 700) * (1 + TIDE.lv[b] * 2.6), k1 = 0.012 / (0.4 + f), k2 = 0.031 / (0.4 + f);
-      const sea = night ? mix(mix(bg, pal.band[1], 0.16 + (1 - f) * 0.12), BLACK, 0.1 + f * 0.45) : warm ? mix(mix([72, 48, 84], pal.band[0], 0.14 + (1 - f) * 0.1), BLACK, 0.05 + f * 0.4) : mix(mix([38, 94, 142], pal.band[1], 0.12 + (1 - f) * 0.1), BLACK, 0.02 + f * 0.38);
+      const sea = mix3(
+        k,
+        mix(mix([38, 94, 142], pal.band[1], 0.12 + (1 - f) * 0.1), BLACK, 0.02 + f * 0.38),
+        mix(mix([72, 48, 84], pal.band[0], 0.14 + (1 - f) * 0.1), BLACK, 0.05 + f * 0.4),
+        mix(mix(bg, pal.band[1], 0.16 + (1 - f) * 0.12), BLACK, 0.1 + f * 0.45)
+      );
       const path = new Path2D();
       path.moveTo(0, H);
       for (let x = 0; x <= W + 8; x += 8) path.lineTo(x, y0 + Math.sin(x * k1 + t * (0.6 + f) + j) * amp + Math.sin(x * k2 - t * (0.9 + f) * 1.3 + j * 2) * amp * 0.45);
@@ -4797,23 +4909,23 @@ var _a;
       }
       const persp = 0.25 + (r.y - hz) / (H - hz);
       ctx.lineWidth = 1;
-      for (let k = 0; k < 3; k++) {
-        const tk = r.t - k * 0.12;
+      for (let k2 = 0; k2 < 3; k2++) {
+        const tk = r.t - k2 * 0.12;
         if (tk <= 0) continue;
-        const rad = (3 + tk * MIN * 0.065) * persp, a = (1 - r.t) ** 2 * 0.3 * (1 - k * 0.25);
+        const rad = (3 + tk * MIN * 0.065) * persp, a = (1 - r.t) ** 2 * 0.3 * (1 - k2 * 0.25);
         ctx.strokeStyle = `rgba(255,255,255,${a.toFixed(3)})`;
         ctx.beginPath();
         for (let j = 0; j <= 40; j++) {
-          const th = j / 40 * TAU, w = 1 + 0.07 * Math.sin(th * 5 + TIDE.t * 3 + k), x = r.x + Math.cos(th) * rad * w, y = r.y + Math.sin(th) * rad * w * 0.24;
+          const th = j / 40 * TAU, w = 1 + 0.07 * Math.sin(th * 5 + TIDE.t * 3 + k2), x = r.x + Math.cos(th) * rad * w, y = r.y + Math.sin(th) * rad * w * 0.24;
           j ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
         }
         ctx.stroke();
       }
     }
-    const glint = night ? light(pal.band[1], 0.6) : warm ? [255, 190, 120] : [255, 246, 222], gk = sk === "crescent" ? 0.45 : 1;
+    const glint = mix3(k, [255, 246, 222], [255, 190, 120], light(pal.band[1], 0.6)), gk = (1 - k.phase * 0.7) * Math.max(k.sunA * (k.sunH > -0.1 ? 1 : 0.3), k.moonA);
     for (let i = 0; i < 46; i++) {
       const y = hz + 4 + i * (H - hz) / 46, w = (5 + i * 2.2) * (0.55 + 0.45 * Math.sin(t * 2.4 + i * 1.7)) * (0.7 + TIDE.lv[2] * 1.6);
-      ctx.fillStyle = rgba(glint, (night ? 0.28 : 0.36) * gk * (1 - i / 46));
+      ctx.fillStyle = rgba(glint, (0.36 - night * 0.08) * gk * (1 - i / 46));
       ctx.fillRect(mx - w / 2 + Math.sin(t * 1.5 + i) * 5, y, w, 1.6);
     }
   }, drawBreathe2 = function(dt) {
@@ -6129,12 +6241,16 @@ var _a;
   }, drawSundown2 = function(dt) {
     const pal = P2(), so = A.soft, sp = clamp(SPD, 0, 2.5);
     SUND.t += dt * (0.2 + 0.35 * sp);
-    const t = SUND.t, hz = H * 0.62, sunX = W * 0.53, sunY = H * 0.34, amber = pal.band[1], cream = pal.band[2], ember = pal.rf, dark = pal.bgRgb;
+    const k = skyState2(), t = SUND.t, hz = H * 0.62, sunX = W * 0.53, sunY = H * (0.42 - 0.16 * k.sunH), amber = pal.band[1], cream = pal.band[2], ember = pal.rf, dark = pal.bgRgb;
     skyGrad2([[0, mix(pal.ex, [196, 148, 99], 0.55)], [0.25, mix(amber, [210, 150, 56], 0.5)], [0.42, light(amber, 0.12)], [0.6, mix(amber, ember, 0.4)], [0.75, mix(ember, dark, 0.15)], [1, dark]]);
     const sg = ctx.createRadialGradient(sunX, sunY, 0, sunX, sunY, MIN * (0.28 + so[0] * 0.06));
-    sg.addColorStop(0, rgba(cream, 0.9));
-    sg.addColorStop(0.12, rgba(light(amber, 0.3), 0.55));
+    sg.addColorStop(0, rgba(cream, 0.9 * k.sunA));
+    sg.addColorStop(0.12, rgba(light(amber, 0.3), 0.55 * k.sunA));
     sg.addColorStop(1, rgba(amber, 0));
+    if (k.day > 0.01) {
+      ctx.fillStyle = rgba([250, 226, 170], 0.28 * k.day);
+      ctx.fillRect(0, 0, W, hz);
+    }
     ctx.globalCompositeOperation = "lighter";
     ctx.fillStyle = sg;
     ctx.fillRect(0, 0, W, hz);
@@ -6142,7 +6258,7 @@ var _a;
     if (!SUND.strokes) {
       const r = rng2(5);
       SUND.strokes = [];
-      for (let k = 0; k < 90; k++) {
+      for (let k2 = 0; k2 < 90; k2++) {
         const y = Math.pow(r(), 1.3) * 0.56, light2 = r() < 0.6;
         SUND.strokes.push({ x: r(), y, len: 0.08 + r() * 0.35, w: 1.5 + r() * 7, c: light2 ? [248, 222, 176] : [150, 84, 40], a: (light2 ? 0.12 : 0.18) + r() * 0.25, v: 3e-3 + r() * 8e-3, bend: (r() - 0.5) * 0.02 });
       }
@@ -6161,16 +6277,32 @@ var _a;
     core.addColorStop(0, rgba([255, 252, 242], 1));
     core.addColorStop(0.75, rgba(cream, 0.95));
     core.addColorStop(1, rgba(cream, 0));
-    ctx.fillStyle = core;
-    ctx.beginPath();
-    ctx.arc(sunX, sunY, MIN * 0.05, 0, TAU);
-    ctx.fill();
+    if (k.sunA > 0.01) {
+      ctx.save();
+      ctx.globalAlpha = k.sunA;
+      ctx.fillStyle = core;
+      ctx.beginPath();
+      ctx.arc(sunX, sunY, MIN * 0.05, 0, TAU);
+      ctx.fill();
+      ctx.restore();
+    }
+    if (k.night > 0.01) {
+      ctx.fillStyle = rgba([16, 14, 42], 0.66 * k.night);
+      ctx.fillRect(0, 0, W, H);
+      drawStars2(0.55, 0.7 * k.night);
+    }
+    if (k.moonA > 0.01) {
+      ctx.save();
+      ctx.globalAlpha = k.moonA;
+      drawMoon2(sunX, H * (0.42 - 0.2 * k.moonH), MIN * 0.045, k.phase, [244, 226, 196], 0.25, [30, 26, 60]);
+      ctx.restore();
+    }
     SUND.next -= dt;
-    if (SUND.next <= 0) {
+    if (SUND.next <= 0 && k.night < 0.6) {
       SUND.next = 2.5 + Math.random() * 4.5;
       const n = 3 + (Math.random() * 7 | 0), dir = Math.random() < 0.7 ? 1 : -1, y0 = H * (0.22 + Math.random() * 0.22), s = MIN * (6e-3 + Math.random() * 8e-3);
       const flock = [];
-      for (let k = 0; k < n; k++) flock.push({ dx: -k * s * (3.2 + Math.random()), dy: k * s * (0.9 + Math.random() * 0.6), ph: Math.random() * TAU, sz: s * (0.75 + Math.random() * 0.5) });
+      for (let k2 = 0; k2 < n; k2++) flock.push({ dx: -k2 * s * (3.2 + Math.random()), dy: k2 * s * (0.9 + Math.random() * 0.6), ph: Math.random() * TAU, sz: s * (0.75 + Math.random() * 0.5) });
       SUND.birds.push({ x: dir > 0 ? -W * 0.05 : W * 1.05, y: y0, dir, v: W * (0.035 + Math.random() * 0.03), rise: -H * (4e-3 + Math.random() * 0.01), flock });
     }
     ctx.strokeStyle = "rgba(38,16,6,.88)";
@@ -6197,10 +6329,11 @@ var _a;
       { y: 0.9, amp: 0.05, c: mix(dark, BLACK, 0.5), f: 2.2, s: 19 }
     ];
     layers.forEach((L, i) => {
+      if (k.night > 0.01) L.c = mix(L.c, mix([20, 18, 46], L.c, 0.25), 0.7 * k.night);
       const p = new Path2D();
       p.moveTo(0, H + 2);
-      for (let k = 0; k <= 160; k++) {
-        const u = k / 160;
+      for (let k2 = 0; k2 <= 160; k2++) {
+        const u = k2 / 160;
         let hgt = fbm3(u * L.f + L.s, L.s, 4) * 0.6;
         if (L.peak) hgt += Math.max(0, 1 - Math.abs(u - L.peak[0]) / 0.28) ** 1.6 * (L.peak[1] / L.amp);
         p.lineTo(u * W, H * L.y - hgt * H * L.amp - (i < 2 ? so[2 - i] * H * 4e-3 : 0));
@@ -6231,18 +6364,34 @@ var _a;
   }, drawDusk2 = function(dt) {
     const pal = P2(), so = A.soft, t = (R.now || 0) * (0.05 + 0.08 * clamp(SPD, 0, 2.5));
     const top = pal.ex, horizon = pal.rf, sun = pal.band[2], near2 = pal.band[0], far = pal.band[1];
-    skyGrad2([[0, top], [0.32, mix(top, [218, 190, 146], 0.55)], [0.5, mix([220, 190, 146], horizon, 0.15)], [0.68, horizon], [1, horizon]]);
+    const k = skyState2();
+    skyGrad2([
+      [0, mix3(k, top, [118, 108, 132], [18, 24, 46])],
+      [0.32, mix3(k, mix(top, [218, 190, 146], 0.55), [206, 150, 128], [30, 40, 64])],
+      [0.5, mix3(k, mix([220, 190, 146], horizon, 0.15), [232, 160, 116], [44, 56, 80])],
+      [0.68, mix3(k, horizon, [226, 128, 96], [62, 74, 96])],
+      [1, mix3(k, horizon, [226, 128, 96], [62, 74, 96])]
+    ]);
+    if (k.night > 0.05) drawStars2(0.6, 0.6 * k.night);
     const r = MIN * 0.03 * (1 + so[0] * 0.07);
-    ctx.fillStyle = rgba(sun, 1);
-    ctx.beginPath();
-    ctx.arc(W * 0.54, H * 0.29, r, 0, TAU);
-    ctx.fill();
+    if (k.sunA > 0.01) {
+      ctx.fillStyle = rgba(mix(sun, [250, 170, 110], clamp(1 - k.sunH, 0, 1)), k.sunA);
+      ctx.beginPath();
+      ctx.arc(W * 0.54, H * (0.62 - 0.33 * k.sunH), r, 0, TAU);
+      ctx.fill();
+    }
+    if (k.moonA > 0.01) {
+      ctx.save();
+      ctx.globalAlpha = k.moonA;
+      drawMoon2(W * 0.54, H * (0.62 - 0.33 * k.moonH), r * 1.1, k.phase, [240, 232, 212], 0.18, [24, 32, 54]);
+      ctx.restore();
+    }
     const L = [[0.66, 0.06, 0], [0.71, 0.07, 1], [0.765, 0.085, 2], [0.83, 0.095, 3], [0.915, 0.08, 4]];
     L.forEach(([y, amp, i]) => {
-      const z = i / 4, col = mix(far, near2, Math.pow(z, 0.8)), b = 2 - Math.min(2, Math.floor(z * 3)), p = new Path2D();
+      const z = i / 4, col = mix(mix(far, near2, Math.pow(z, 0.8)), [16, 22, 36], 0.6 * k.night), b = 2 - Math.min(2, Math.floor(z * 3)), p = new Path2D();
       p.moveTo(0, H + 2);
-      for (let k = 0; k <= 140; k++) {
-        const u = k / 140;
+      for (let k2 = 0; k2 <= 140; k2++) {
+        const u = k2 / 140;
         let hgt = fbm3(u * (1.5 - i * 0.12) + i * 5.1, 80 + i, 3);
         if (i === 0) hgt += Math.max(0, 1 - Math.abs(u - 0.47) / 0.16) ** 1.4 * 0.7;
         p.lineTo(u * W, H * y - hgt * H * amp * 1.4 - so[b] * H * 6e-3 * Math.sin(u * 5 + t + i));
@@ -6259,13 +6408,18 @@ var _a;
     const c = ENG.cv || (ENG.cv = document.createElement("canvas"));
     c.width = Math.round(W * DPR);
     c.height = Math.round(H * DPR);
-    const g = c.getContext("2d"), rnd = rng2(3), paper = pal.bgRgb, inkD = pal.band[0], inkM = pal.band[1], inkL = pal.band[2];
+    const cb = ENG.back || (ENG.back = document.createElement("canvas"));
+    cb.width = c.width;
+    cb.height = c.height;
+    const g = c.getContext("2d"), gb = cb.getContext("2d"), rnd = rng2(3), paper = pal.bgRgb, inkD = pal.band[0], inkM = pal.band[1], inkL = pal.band[2];
     g.setTransform(DPR, 0, 0, DPR, 0, 0);
-    g.fillStyle = rgba(paper, 1);
-    g.fillRect(0, 0, W, H);
+    g.clearRect(0, 0, W, H);
+    gb.setTransform(DPR, 0, 0, DPR, 0, 0);
+    gb.fillStyle = rgba(paper, 1);
+    gb.fillRect(0, 0, W, H);
     for (let k = 0; k < 900; k++) {
-      g.fillStyle = rgba(mix(paper, inkM, 0.25), 0.05 + rnd() * 0.06);
-      g.fillRect(rnd() * W, rnd() * H, 1 + rnd() * 2, 1);
+      gb.fillStyle = rgba(mix(paper, inkM, 0.25), 0.05 + rnd() * 0.06);
+      gb.fillRect(rnd() * W, rnd() * H, 1 + rnd() * 2, 1);
     }
     const ink = g.createLinearGradient(cx - R0, cy + R0, cx + R0, cy - R0);
     ink.addColorStop(0, rgba(inkD, 1));
@@ -6279,19 +6433,23 @@ var _a;
     g.beginPath();
     g.arc(cx, cy, R0, 0, TAU);
     g.clip();
+    ENG.arcs = [];
     for (let k = 0; k < 11; k++) {
-      const rr = R0 * (0.5 + k * 0.046);
-      g.lineWidth = 1.1;
+      const segs = [];
       let a = Math.PI * (1.02 + rnd() * 0.05);
       while (a < Math.PI * 1.98) {
         const len = 0.15 + rnd() * 0.6;
-        g.beginPath();
-        g.arc(cx, cy + R0 * 0.18, rr, a, Math.min(Math.PI * 1.98, a + len));
-        g.stroke();
+        segs.push([a, Math.min(Math.PI * 1.98, a + len)]);
         a += len + 0.03 + rnd() * 0.12;
       }
+      ENG.arcs.push({ k, segs });
     }
     const sx = cx - R0 * 0.6, sy = cy - R0 * 0.5, sr = R0 * 0.085;
+    g.fillStyle = rgba(paper, 1);
+    g.beginPath();
+    g.arc(sx, sy, sr, 0, TAU);
+    g.fill();
+    g.fillStyle = ink;
     g.lineWidth = 1.4;
     g.beginPath();
     g.arc(sx, sy, sr, 0, TAU);
@@ -6314,6 +6472,9 @@ var _a;
     g.arc(mx, my, mr, Math.PI * 0.55, Math.PI * 1.75);
     g.arc(mx + mr * 0.42, my - mr * 0.12, mr * 0.86, Math.PI * 1.7, Math.PI * 0.6, true);
     g.closePath();
+    g.fillStyle = rgba(paper, 1);
+    g.fill();
+    g.fillStyle = ink;
     g.stroke();
     const curl = (x, y, r, dir) => {
       g.lineWidth = 1.2;
@@ -6457,11 +6618,41 @@ var _a;
     const pal = P2(), so = A.soft, sp = clamp(SPD, 0, 2.5), cx = W / 2, cy = H * 0.5, R0 = Math.min(W * 0.36, H * 0.46);
     ENG.t += dt * (0.4 + 0.6 * sp);
     ctx.globalCompositeOperation = "source-over";
-    ctx.drawImage(engraveStatic2(pal, cx, cy, R0), 0, 0, W, H);
+    const front = engraveStatic2(pal, cx, cy, R0);
+    ctx.drawImage(ENG.back, 0, 0, W, H);
     const ink = ctx.createLinearGradient(cx - R0, cy + R0, cx + R0, cy - R0);
     ink.addColorStop(0, rgba(pal.band[0], 1));
     ink.addColorStop(0.55, rgba(pal.band[1], 1));
     ink.addColorStop(1, rgba(pal.band[2], 1));
+    if (A.kickN !== ENG.kick) {
+      if (ENG.kick >= 0) ENG.rings.push(0);
+      ENG.kick = A.kickN;
+      if (ENG.rings.length > 4) ENG.rings.shift();
+    }
+    for (let i = ENG.rings.length - 1; i >= 0; i--) {
+      ENG.rings[i] += dt * 0.8 * (0.6 + 0.4 * sp);
+      if (ENG.rings[i] > 1.3) ENG.rings.splice(i, 1);
+    }
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, R0, 0, TAU);
+    ctx.clip();
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 1.1;
+    ctx.lineCap = "round";
+    for (const arc of ENG.arcs) {
+      const u = arc.k / 10;
+      let off = Math.sin(ENG.t * 0.7 + arc.k * 0.8) * R0 * 25e-4 * (1 + so[1] * 2);
+      for (const f of ENG.rings) off += Math.exp(-((u - f) ** 2) * 45) * R0 * 0.02 * Math.max(0, 1 - f * 0.7);
+      const rr = R0 * (0.5 + arc.k * 0.046) + off;
+      for (const [a0, a1] of arc.segs) {
+        ctx.beginPath();
+        ctx.arc(cx, cy + R0 * 0.18, rr, a0, a1);
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+    ctx.drawImage(front, 0, 0, W, H);
     ctx.save();
     ctx.beginPath();
     ctx.arc(cx, cy, R0, 0, TAU);
@@ -6504,24 +6695,6 @@ var _a;
       ctx.stroke();
     }
     ctx.restore();
-    if (A.kickN !== ENG.kick) {
-      if (ENG.kick >= 0) ENG.rings.push(0);
-      ENG.kick = A.kickN;
-      if (ENG.rings.length > 5) ENG.rings.shift();
-    }
-    for (let i = ENG.rings.length - 1; i >= 0; i--) {
-      ENG.rings[i] += dt * 0.35 * (0.6 + 0.4 * sp);
-      const f = ENG.rings[i];
-      if (f > 1) {
-        ENG.rings.splice(i, 1);
-        continue;
-      }
-      ctx.strokeStyle = rgba(pal.band[1], 0.55 * (1 - f));
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(cx, cy + R0 * 0.18, R0 * (0.5 + f * 0.48), Math.PI * 1.02, Math.PI * 1.98);
-      ctx.stroke();
-    }
     ctx.restore();
   }, drawLineart2 = function(dt) {
     const pal = P2(), so = A.soft, sp = clamp(SPD, 0, 2.5);
@@ -6536,7 +6709,7 @@ var _a;
       const g = c.getContext("2d"), r = rng2(9);
       g.fillStyle = rgba(bg, 1);
       g.fillRect(0, 0, c.width, c.height);
-      for (let k = 0; k < 26; k++) {
+      for (let k2 = 0; k2 < 26; k2++) {
         const x = r() * c.width, y = r() * c.height, rr = (0.05 + r() * 0.12) * c.width, gg = g.createRadialGradient(x, y, 0, x, y, rr);
         gg.addColorStop(0, rgba(r() < 0.5 ? light(bg, 0.06) : mix(bg, BLACK, 0.3), 0.5));
         gg.addColorStop(1, rgba(bg, 0));
@@ -6547,24 +6720,42 @@ var _a;
     ctx.globalCompositeOperation = "source-over";
     ctx.imageSmoothingEnabled = true;
     ctx.drawImage(LINE.bg, 0, 0, W, H);
-    const mx = W * 0.6, my = H * 0.15, mr = MIN * 0.048;
-    const mg = ctx.createRadialGradient(mx, my, mr * 0.8, mx, my, mr * (2.4 + so[0]));
-    mg.addColorStop(0, rgba(moonC, 0.18 + so[0] * 0.15));
-    mg.addColorStop(1, rgba(moonC, 0));
-    ctx.fillStyle = mg;
-    ctx.fillRect(mx - mr * 4, my - mr * 4, mr * 8, mr * 8);
-    const md = ctx.createRadialGradient(mx - mr * 0.3, my - mr * 0.3, mr * 0.1, mx, my, mr);
-    md.addColorStop(0, rgba(light(moonC, 0.12), 1));
-    md.addColorStop(1, rgba(mix(moonC, lineC, 0.5), 1));
-    ctx.fillStyle = md;
-    ctx.beginPath();
-    ctx.arc(mx, my, mr, 0, TAU);
-    ctx.fill();
+    const k = skyState2(), mx = W * 0.6, mr = MIN * 0.048;
+    for (const [a, hgt, isSun] of [[k.moonA, k.moonH, false], [k.sunA, k.sunH, true]]) {
+      if (a < 0.01) continue;
+      const my = H * (0.44 - 0.29 * hgt), c = isSun ? mix(mix(moonC, [232, 150, 84], 0.55), [222, 110, 70], clamp(1 - hgt, 0, 1) * 0.6) : moonC;
+      ctx.save();
+      ctx.globalAlpha = a;
+      const mg = ctx.createRadialGradient(mx, my, mr * 0.8, mx, my, mr * (2.4 + so[0]));
+      mg.addColorStop(0, rgba(c, 0.18 + so[0] * 0.15));
+      mg.addColorStop(1, rgba(c, 0));
+      ctx.fillStyle = mg;
+      ctx.fillRect(mx - mr * 4, my - mr * 4, mr * 8, mr * 8);
+      const md = ctx.createRadialGradient(mx - mr * 0.3, my - mr * 0.3, mr * 0.1, mx, my, mr);
+      md.addColorStop(0, rgba(light(c, 0.12), 1));
+      md.addColorStop(1, rgba(mix(c, lineC, 0.5), 1));
+      ctx.fillStyle = md;
+      ctx.beginPath();
+      ctx.arc(mx, my, mr, 0, TAU);
+      ctx.fill();
+      if (!isSun && k.phase > 0.01) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(mx, my, mr + 0.5, 0, TAU);
+        ctx.clip();
+        ctx.fillStyle = rgba(mix(bg, BLACK, 0.1), 0.95);
+        ctx.beginPath();
+        ctx.arc(mx - mr * 2 * (1 - k.phase), my - mr * 0.12 * (1 - k.phase), mr * 1.02, 0, TAU);
+        ctx.fill();
+        ctx.restore();
+      }
+      ctx.restore();
+    }
     ctx.lineJoin = "round";
     ctx.lineCap = "round";
     LINE_PEAKS.forEach(([S2, L, Rf, sf], pi) => {
       const sx = S2[0] * W, sy = S2[1] * H, lx = L[0] * W, ly = L[1] * H, rx = Rf[0] * W, ry = Rf[1] * H, fx = sf * W, fy = Math.max(ly, ry) + H * 0.05;
-      const kink = (ax, ay, bx, by, k, f) => [ax + (bx - ax) * f + k, ay + (by - ay) * f];
+      const kink = (ax, ay, bx, by, k2, f) => [ax + (bx - ax) * f + k2, ay + (by - ay) * f];
       const lk = kink(sx, sy, lx, ly, -W * 0.012, 0.45), rk = kink(sx, sy, rx, ry, W * 0.01, 0.4);
       const poly = new Path2D();
       poly.moveTo(lx, ly + H);
@@ -6584,13 +6775,13 @@ var _a;
       ctx.save();
       ctx.clip(poly);
       for (const [ea, eb] of [[edgeL, spine], [spine, edgeR]]) {
-        for (let k = 1; k <= n; k++) {
-          const m = k / (n + 1);
-          ctx.strokeStyle = rgba(lineC, 0.55 + 0.4 * (0.5 + 0.5 * Math.sin(t * 2 - k * 0.5 + pi)) * (0.4 + so[2] * 0.6));
+        for (let k2 = 1; k2 <= n; k2++) {
+          const m = k2 / (n + 1);
+          ctx.strokeStyle = rgba(lineC, 0.55 + 0.4 * (0.5 + 0.5 * Math.sin(t * 2 - k2 * 0.5 + pi)) * (0.4 + so[2] * 0.6));
           ctx.lineWidth = 1;
           ctx.beginPath();
           for (let q = 0; q <= 40; q++) {
-            const f = q / 40, a = ea(f), b = eb(f), w = Math.sin(f * Math.PI * 2.2 + k * 0.7 + t + pi) * wob * f;
+            const f = q / 40, a = ea(f), b = eb(f), w = Math.sin(f * Math.PI * 2.2 + k2 * 0.7 + t + pi) * wob * f;
             const bow = Math.sin(f * Math.PI) * W * 0.022 * (ea === edgeL ? -1 : 1) * (0.5 + m), x = a[0] + (b[0] - a[0]) * m + w + bow, y = a[1] + (b[1] - a[1]) * m + w * 0.5 + Math.abs(bow) * 0.25;
             q ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
           }
@@ -7153,13 +7344,17 @@ var _a;
     const el = $("#lyrics"), r = el.getBoundingClientRect();
     const b0 = S.lyBox ? { ...S.lyBox, y: S.lyBox.y - LYL.lift / innerHeight } : { x: (r.left + r.width / 2) / innerWidth, y: (r.top + r.height / 2) / innerHeight, s: 1 };
     const sx = e.clientX, sy = e.clientY;
+    if (!S.lyBox) R.lyHome = [b0.x * innerWidth, b0.y * innerHeight];
     el.classList.add("dragging");
     LYL.lift = 0;
     el.style.setProperty("--lylift", "0px");
     const move = (ev) => {
       const d = resize3 === "tr" ? ev.clientX - sx - (ev.clientY - sy) : ev.clientX - sx + ev.clientY - sy;
       if (resize3) S.lyBox = { ...b0, s: clamp(b0.s * (1 + d / 260), 0.6, 2.5) };
-      else S.lyBox = { ...b0, x: clamp(b0.x + (ev.clientX - sx) / innerWidth, 0.05, 0.95), y: clamp(b0.y + (ev.clientY - sy) / innerHeight, 0.05, 0.95) };
+      else {
+        const [x, y] = snapDrag2((b0.x + (ev.clientX - sx) / innerWidth) * innerWidth, (b0.y + (ev.clientY - sy) / innerHeight) * innerHeight, R.lyHome);
+        S.lyBox = { ...b0, x: clamp(x / innerWidth, 0.05, 0.95), y: clamp(y / innerHeight, 0.05, 0.95) };
+      }
       applyLyBox2();
       wake2();
     };
@@ -7167,6 +7362,7 @@ var _a;
       el.classList.remove("dragging");
       removeEventListener("pointermove", move);
       removeEventListener("pointerup", up);
+      endSnap2();
       setTimeout(liftLyrics2, 30);
       if (resize3 === "tr" && Math.hypot(ev.clientX - sx, ev.clientY - sy) < 4) {
         const cur = b0.s, sizes = [0.8, 1, 1.3, 1.7, 2.2];
@@ -7376,6 +7572,20 @@ var _a;
     let h = now.getHours();
     if (!st.h24) h = h % 12 || 12;
     return { t: `${st.h24 ? String(h).padStart(2, "0") : h}:${String(now.getMinutes()).padStart(2, "0")}`, d: now.toLocaleDateString(void 0, { weekday: "long", day: "numeric", month: "long" }) };
+  }, areaLum2 = function(b) {
+    try {
+      LUMG.clearRect(0, 0, 12, 6);
+      const sx = Math.max(0, b.x), sy = Math.max(0, b.y), sw = Math.min(W - sx, b.w), sh = Math.min(H - sy, b.h);
+      if (sw < 4 || sh < 4) return null;
+      LUMG.drawImage(bgc, (sx + (R.cvX || 0)) * (bgc.width / innerWidth), (sy + (R.cvY || 0)) * (bgc.height / innerHeight), sw * (bgc.width / innerWidth), sh * (bgc.height / innerHeight), 0, 0, 12, 6);
+      LUMG.drawImage(canvas, sx * DPR, sy * DPR, sw * DPR, sh * DPR, 0, 0, 12, 6);
+      const d = LUMG.getImageData(0, 0, 12, 6).data;
+      let t = 0;
+      for (let i = 0; i < d.length; i += 4) t += (0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]) / 255;
+      return t / (d.length / 4);
+    } catch (e) {
+      return null;
+    }
   }, drawBigTimer2 = function(dt) {
     const live = ST.tmRun || ST.tmLeft > 0 && ST.tmLeft < S.study.timerMin * 60 - 0.5;
     if (S.bigTimer && !live && !timerJustDone()) S.bigTimer = false;
@@ -7385,24 +7595,40 @@ var _a;
       const b = BIG[key];
       b.k += ((free && S[BIG_KEY[key]] ? 1 : 0) - b.k) * Math.min(1, dt * 3.2);
     }
-    const spot = TIMER_SPOT[S.mode] || ["behind", 0.5], front = spot[0] === "front", style = spot[3] || spot[0];
+    const mpSkin = document.body.classList.contains("skin-mp");
+    const spot = mpSkin ? ["front", 0.17, 0.6, "mp"] : TIMER_SPOT[S.mode] || ["behind", 0.5], front = spot[0] === "front", style = spot[3] || spot[0];
+    if (R.bigInkMode !== S.mode) {
+      R.bigInkMode = S.mode;
+      R.bigInk = {};
+    }
     const big = (front ? clamp(MIN * 0.17, 52, 200) : clamp(MIN * 0.22, 64, 250)) * (spot[2] || 1);
-    let cursor = null, first = true;
+    let cursor = null, first = true, hc = null, hfirst = true;
+    R.bigInk = R.bigInk || {};
     for (const key of ["clock", "tm", "sw"]) {
       const b = BIG[key];
       if (b.k < 5e-3) {
         b.box = null;
         continue;
       }
-      const e = b.k * b.k * (3 - 2 * b.k), size0 = first ? big * (key === "clock" ? 1.08 : 1) : big * 0.45, pos = S.bigPos && S.bigPos[key];
+      const e = b.k * b.k * (3 - 2 * b.k), size0 = first ? big * (key === "clock" ? 1.08 : 1) : big * 0.45, pos = !mpSkin && S.bigPos && S.bigPos[key];
       let ty;
+      const topY = Math.max(spot[1] === "ridge" ? H * (0.315 + C3.py * 0.06) - size0 * 0.25 : H * spot[1], (R.stripBottom || 12) + size0 * 0.82);
+      const hs = hfirst ? size0 : big * 0.45, homeY = hc == null ? topY : hc + big * 0.1 + hs * 0.75;
+      hc = homeY + hs * 0.62;
+      hfirst = false;
+      b.home = [W / 2, homeY];
       if (pos) ty = pos.y * H;
-      else if (cursor == null) ty = Math.max(spot[1] === "ridge" ? H * (0.315 + C3.py * 0.06) - size0 * 0.25 : H * spot[1], (R.stripBottom || 12) + size0 * 0.82);
+      else if (cursor == null) ty = topY;
       else ty = cursor + big * 0.1 + size0 * 0.75;
       if (!pos) cursor = ty + size0 * 0.62;
       first = false;
+      if (b.box && style !== "behind" && style !== "mp" && frameNo % 10 === 0) {
+        const l = areaLum2(b.box);
+        if (l != null) R.bigInk[key] = l > 0.6 ? "dark" : l < 0.45 ? "light" : R.bigInk[key] || (style === "dark" ? "dark" : "light");
+      }
       const tx = pos ? pos.x * W : W / 2, f = b.from || [W / 2, 30, 22];
-      b.box = bigItem2(key, e, f[0] + (tx - f[0]) * e, f[1] + (ty - f[1]) * e, f[2] + (size0 - f[2]) * e, style);
+      const ink = style === "behind" || style === "mp" ? style : (R.bigInk[key] || (style === "dark" ? "dark" : "light")) === "dark" ? "dark" : "front";
+      b.box = bigItem2(key, e, f[0] + (tx - f[0]) * e, f[1] + (ty - f[1]) * e, f[2] + (size0 - f[2]) * e, ink);
     }
     for (const key in BIG) {
       const el = BIGEL[key] || (BIGEL[key] = $(`.bigBox[data-big="${key}"]`)), b = BIG[key].box, show = !!b && BIG[key].k > 0.6;
@@ -7433,8 +7659,45 @@ var _a;
     ctx.save();
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.font = `200 ${size}px ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`;
+    const mp = style === "mp", MPF = 'Tahoma, Verdana, "Segoe UI", sans-serif';
+    ctx.font = mp ? `400 ${size}px ${MPF}` : `200 ${size}px ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`;
     const tw = ctx.measureText(txt).width;
+    if (mp) {
+      const pw = Math.max(tw, size * 2.3) + size * 0.5, ph = size * 1.62, px = cx - pw / 2, py = cy - size * 0.86;
+      ctx.globalAlpha = e;
+      const pg = ctx.createLinearGradient(0, py, 0, py + ph);
+      pg.addColorStop(0, "rgba(26,40,70,.82)");
+      pg.addColorStop(0.5, "rgba(6,14,32,.86)");
+      pg.addColorStop(1, "rgba(10,22,48,.86)");
+      ctx.fillStyle = pg;
+      ctx.beginPath();
+      ctx.roundRect ? ctx.roundRect(px, py, pw, ph, 8) : ctx.rect(px, py, pw, ph);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(120,170,255,.45)";
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.fillStyle = "rgba(255,255,255,.08)";
+      ctx.fillRect(px + 2, py + 2, pw - 4, ph * 0.42);
+      ctx.shadowColor = "rgba(80,160,255,.75)";
+      ctx.shadowBlur = size * 0.12;
+      ctx.fillStyle = "#dcefff";
+      ctx.fillText(txt, cx, cy);
+      ctx.shadowBlur = 0;
+      ctx.font = `700 ${Math.max(11, size * 0.12)}px ${MPF}`;
+      ctx.fillStyle = "rgba(170,205,255,.85)";
+      ctx.fillText(key === "clock" ? label : label, cx, cy - size * 0.62);
+      if (bar != null) {
+        const bw = size * 2.3, by = cy + size * 0.6, bg2 = ctx.createLinearGradient(0, by, 0, by + 4);
+        ctx.fillStyle = "rgba(0,0,0,.6)";
+        ctx.fillRect(cx - bw / 2, by, bw, 4);
+        bg2.addColorStop(0, "#9fd4ff");
+        bg2.addColorStop(1, "#2f7bff");
+        ctx.fillStyle = bg2;
+        ctx.fillRect(cx - bw / 2, by, bw * bar, 4);
+      }
+      ctx.restore();
+      return { x: px, y: py, w: pw, h: ph };
+    }
     if (dark) {
       ctx.globalCompositeOperation = "source-over";
       ctx.globalAlpha = e * 0.85;
@@ -7870,6 +8133,7 @@ var _a;
       stepC32(dt);
       if (S.cursor) cursorTrail2(dt);
       drawSmartLyrics2();
+      tickSky2(dt);
       drawBigTimer2(dt);
     } catch (e) {
       drawFault2(e);
@@ -7911,6 +8175,37 @@ var _a;
     $("#hud").classList.add("hidden");
     document.body.classList.remove("hud-on");
     liftLyrics2();
+  }, snapDrag2 = function(cx, cy, home) {
+    const T = 12, mx = innerWidth / 2, my = innerHeight / 2;
+    let gx = false, gy = false, hit = false;
+    if (home && Math.hypot(cx - home[0], cy - home[1]) < T * 1.6) {
+      cx = home[0];
+      cy = home[1];
+      hit = true;
+    } else {
+      if (Math.abs(cx - mx) < T) {
+        cx = mx;
+        gx = true;
+      }
+      if (Math.abs(cy - my) < T) {
+        cy = my;
+        gy = true;
+      }
+    }
+    const X = $("#guideX"), Y = $("#guideY"), O = $("#guideO");
+    X.classList.toggle("on", gx);
+    X.style.left = mx + "px";
+    Y.classList.toggle("on", gy);
+    Y.style.top = my + "px";
+    O.classList.toggle("on", !!home);
+    O.classList.toggle("hit", hit);
+    if (home) {
+      O.style.left = home[0] + "px";
+      O.style.top = home[1] + "px";
+    }
+    return [cx, cy, hit];
+  }, endSnap2 = function() {
+    for (const id of ["#guideX", "#guideY", "#guideO"]) $(id).classList.remove("on");
   }, idleByTap2 = function(e) {
     R.still = { x: e.clientX, y: e.clientY };
     goIdle2();
@@ -8096,6 +8391,7 @@ var _a;
     const prevMode = S.mode;
     S.mode = id;
     S.modeBy[S.genre] = id;
+    SKYT.v = null;
     R.particles.length = 0;
     R.cycleT = 0;
     if (prevMode === "tide" && id !== "tide" && S.sens !== 1) S.sens = 1;
@@ -8164,10 +8460,10 @@ var _a;
     $$("#trailOpts [data-trail]").forEach((b) => b.classList.toggle("on", b.dataset.trail === S.trail));
     $("#trailRow").hidden = !S.cursor;
     for (const f of ROW_UPD) f();
-    const skyOn = S.mode === "tide" || S.mode === "daydream";
+    const skyOn = SKY_MODES.includes(S.mode);
     $("#skyBtn").hidden = !skyOn;
     if (skyOn) {
-      $("#skyBtn").textContent = { auto: "\u25D0", sun: "\u2600", sunset: "\u25D2", moon: "\u25CF", crescent: "\u263E" }[S.sky];
+      $("#skyBtn").textContent = { auto: "\u25D0", sun: "\u2600", sunset: "\u25D2", moon: "\u25CF", crescent: "\u263E", cycle: "\u21BB" }[S.sky];
       const k = S.sky;
       if ($("#skyOpts").dataset.k !== k) {
         $("#skyOpts").dataset.k = k;
@@ -8175,6 +8471,9 @@ var _a;
       }
     } else if (!$("#popSky").hidden) $("#popSky").hidden = true;
     document.body.classList.toggle("skin-y2k", S.genre === "retro");
+    document.body.classList.toggle("hud-mini", !!S.hudMini);
+    $("#hudMini").hidden = !S.hudMini;
+    if (S.hudMini) $("#hmLabel").textContent = `${genre().name} \xB7 ${curMode().name}`;
     const mpOn = S.genre === "retro" && R.running;
     if (mpOn !== document.body.classList.contains("skin-mp")) {
       document.body.classList.toggle("skin-mp", mpOn);
@@ -8675,6 +8974,8 @@ var _a;
     if (!p) {
       el.style.left = "";
       el.style.top = "";
+      const h = el.getBoundingClientRect();
+      if (h.width) R.npHome = [h.left + h.width / 2, h.top + h.height / 2];
       return;
     }
     const r = el.getBoundingClientRect();
@@ -8782,7 +9083,7 @@ var _a;
       $("#tipOff").hidden = false;
     }, 3e4);
   };
-  var bandMix = bandMix2, makePal = makePal2, prepPalette = prepPalette2, blendPal = blendPal2, save = save2, getCustomPal = getCustomPal2, ownPal = ownPal2, ownColours = ownColours2, autoColourPal = autoColourPal2, targetPal = targetPal2, P = P2, resize = resize2, ensureCtx = ensureCtx2, teardown = teardown2, setAudioSession = setAudioSession2, startFile = startFile2, demoCover = demoCover2, startDemo = startDemo2, sampleArr = sampleArr2, bandRaw = bandRaw2, analyse = analyse2, bpmShown = bpmShown2, estimateTempo = estimateTempo2, fireHit = fireHit2, onBeat = onBeat2, pluck = pluck2, stepField = stepField2, stepC3 = stepC32, resetView = resetView2, pfxCanvas = pfxCanvas2, pfxMove = pfxMove2, cursorTrail = cursorTrail2, visualClick = visualClick2, ptrMove = ptrMove2, ripple = ripple2, drawCursorFx = drawCursorFx2, cursorLean = cursorLean2, burst = burst2, drawParticles = drawParticles2, smoothPath = smoothPath2, glowStroke = glowStroke2, background = background2, loadBgImage = loadBgImage2, drawBg = drawBg2, skyStars = skyStars2, skyLayer = skyLayer2, nightSky = nightSky2, layerDisp = layerDisp2, drawWaves = drawWaves2, drawOrbit = drawOrbit2, drawSilk = drawSilk2, drawPulse = drawPulse2, drawMirror = drawMirror2, fillRR = fillRR2, drawBars = drawBars2, coverDisc = coverDisc2, songCaption = songCaption2, drawHalo = drawHalo2, buildSphere = buildSphere2, drawSphere = drawSphere2, drawRidges = drawRidges2, makeGrain = makeGrain2, drawDaydream = drawDaydream2, disc = disc2, rrect = rrect2, vignette = vignette2, filmGrain = filmGrain2, skyGrad = skyGrad2, drawStars = drawStars2, newHit = newHit2, drawVinyl = drawVinyl2, handText = handText2, drawCassette = drawCassette2, bokeh = bokeh2, drawRain = drawRain2, drawFireflies = drawFireflies2, initMur = initMur2, stepMur = stepMur2, drawMurmur = drawMurmur2, marbDrop = marbDrop2, pointInPoly = pointInPoly2, marbTidy = marbTidy2, drawMarble = drawMarble2, flower = flower2, drawBloom = drawBloom2, drawLava = drawLava2, fireCol = fireCol2, drawCampfire = drawCampfire2, posterLayout = posterLayout2, halftone = halftone2, drawPoster = drawPoster2, drawAurora = drawAurora2, msPt = msPt2, drawContours = drawContours2, drawFlyover = drawFlyover2, monStep = monStep2, monScreen = monScreen2, monTrace = monTrace2, monReadouts = monReadouts2, drawMonitor = drawMonitor2, drawMonitorOne = drawMonitorOne2, noteLevels = noteLevels2, synthPanel = synthPanel2, drawSynth = drawSynth2, drawPiano = drawPiano2, skyNow = skyNow2, drawMoon = drawMoon2, drawMeteors = drawMeteors2, drawTide = drawTide2, drawBreathe = drawBreathe2, drawPlasma = drawPlasma2, drawSpectrum = drawSpectrum2, drawVortex = drawVortex2, eqParts = eqParts2, eqDot = eqDot2, eqAxes = eqAxes2, drawEquations = drawEquations2, drawScope = drawScope2, drawFlames = drawFlames2, drawSwirl = drawSwirl2, drawKaleido = drawKaleido2, drawStarburst = drawStarburst2, drawPianoLights = drawPianoLights2, lpLayout = lpLayout2, drawLyricPoster = drawLyricPoster2, pine = pine2, ridged = ridged2, fbm = fbm3, spruce = spruce2, rng = rng2, facetPeak = facetPeak2, northTerrain = northTerrain2, drawNorth = drawNorth2, vnoise2 = vnoise22, fbm2 = fbm22, natureBird = natureBird2, drawBlueHour = drawBlueHour2, sundownTree = sundownTree2, drawSundown = drawSundown2, drawDusk = drawDusk2, engraveStatic = engraveStatic2, drawEngrave = drawEngrave2, drawLineart = drawLineart2, drawTerrain = drawTerrain2, wxIconBody = wxIconBody2, rgb2hsl = rgb2hsl2, hsl2rgb = hsl2rgb2, paletteFromImage = paletteFromImage2, id3Text = id3Text2, tagsId3 = tagsId32, tagsFlac = tagsFlac2, tagsMp4 = tagsMp42, setNowPlaying = setNowPlaying2, mediaSession = mediaSession2, applyOverlays = applyOverlays2, filePlayer = filePlayer2, updatePlayerUI = updatePlayerUI2, setVolume = setVolume2, toggleMute = toggleMute2, toggleLyrics = toggleLyrics2, setLyStyle = setLyStyle2, lyricsMode = lyricsMode2, lyricNow = lyricNow2, artText = artText2, tickLyricMotion = tickLyricMotion2, drawSmartLyrics = drawSmartLyrics2, liftLyrics = liftLyrics2, applyLyBox = applyLyBox2, startLyDrag = startLyDrag2, parseLrc = parseLrc2, tickLyrics = tickLyrics2, spStatus = spStatus2, spFail = spFail2, spWhereProblem = spWhereProblem2, spExplain = spExplain2, goFocus = goFocus2, spStart = spStart2, useSpotifyPlayer = useSpotifyPlayer2, spDisconnect = spDisconnect2, openSpotify = openSpotify2, renderSpotify = renderSpotify2, wxCond = wxCond2, wxPhase = wxPhase2, wxApply = wxApply2, renderWeather = renderWeather2, toggleWeather = toggleWeather2, restartTimer = restartTimer2, endTimers = endTimers2, clockText = clockText2, drawBigTimer = drawBigTimer2, bigItem = bigItem2, tickTimers = tickTimers2, tickStudy = tickStudy2, timerDone = timerDone2, chime = chime2, setTimerMin = setTimerMin2, toggleStudy = toggleStudy2, hideStudyCards = hideStudyCards2, autoNewSong = autoNewSong2, autoStep = autoStep2, autoFeatures = autoFeatures2, autoClassify = autoClassify2, scoreVisual = scoreVisual2, autoDecide = autoDecide2, autoOnDrop = autoOnDrop2, autoLabel = autoLabel2, syncAutoUI = syncAutoUI2, drawFault = drawFault2, frame = frame2, setMsg = setMsg2, setSrcLabel = setSrcLabel2, showHud = showHud2, hideHud = hideHud2, idleByTap = idleByTap2, goIdle = goIdle2, wake = wake2, openSource = openSource2, closeSource = closeSource2, backToSplash = backToSplash2, rowArrows = rowArrows2, renderChips = renderChips2, toggleFav = toggleFav2, centreChip = centreChip2, takeControl = takeControl2, toast = toast2, toggleAdapt = toggleAdapt2, resetAll = resetAll2, setGenre = setGenre2, setMode = setMode2, stepMode = stepMode2, setPalette = setPalette2, setSens = setSens2, setSpeed = setSpeed2, toggleKey = toggleKey2, applyColors = applyColors2, applyUI = applyUI2, renderRec = renderRec2, playLink = playLink2, parseVideoTitle = parseVideoTitle2, ytHandshake = ytHandshake2, miniCmd = miniCmd2, miniPlay = miniPlay2, miniClose = miniClose2, renderMp = renderMp2, renderStations = renderStations2, startRadio = startRadio2, playStation = playStation2, startLink = startLink2, tvPanel = tvPanel2, tvStarted = tvStarted2, tvKeepAwake = tvKeepAwake2, tvScroller = tvScroller2, tvCandidates = tvCandidates2, tvFocus = tvFocus2, tvMove = tvMove2, tvFocusFirst = tvFocusFirst2, tvBack = tvBack2, showPop = showPop2, closePops = closePops2, togglePanel = togglePanel2, toggleShow = toggleShow2, cycleColours = cycleColours2, fullscreen = fullscreen2, togglePlay = togglePlay2, setBg = setBg2, cycleBg = cycleBg2, npOpen = npOpen2, npClose = npClose2, placeNp = placeNp2, resetLyBox = resetLyBox2, overDisc = overDisc2, toggleSpin = toggleSpin2, discHint = discHint2, brandBeat = brandBeat2, placeStrip = placeStrip2, stripRect = stripRect2, toggleBig = toggleBig2, minimiseBig = minimiseBig2, lyricsHit = lyricsHit2, showTip = showTip2, closeTip = closeTip2, headphoneHint = headphoneHint2;
+  var bandMix = bandMix2, makePal = makePal2, prepPalette = prepPalette2, blendPal = blendPal2, save = save2, getCustomPal = getCustomPal2, ownPal = ownPal2, ownColours = ownColours2, autoColourPal = autoColourPal2, targetPal = targetPal2, P = P2, resize = resize2, ensureCtx = ensureCtx2, teardown = teardown2, setAudioSession = setAudioSession2, startFile = startFile2, demoCover = demoCover2, startDemo = startDemo2, sampleArr = sampleArr2, bandRaw = bandRaw2, analyse = analyse2, bpmShown = bpmShown2, estimateTempo = estimateTempo2, fireHit = fireHit2, onBeat = onBeat2, pluck = pluck2, stepField = stepField2, stepC3 = stepC32, resetView = resetView2, pfxCanvas = pfxCanvas2, pfxMove = pfxMove2, cursorTrail = cursorTrail2, visualClick = visualClick2, ptrMove = ptrMove2, ripple = ripple2, drawCursorFx = drawCursorFx2, cursorLean = cursorLean2, burst = burst2, drawParticles = drawParticles2, smoothPath = smoothPath2, glowStroke = glowStroke2, background = background2, loadBgImage = loadBgImage2, drawBg = drawBg2, skyStars = skyStars2, skyLayer = skyLayer2, nightSky = nightSky2, layerDisp = layerDisp2, drawWaves = drawWaves2, drawOrbit = drawOrbit2, drawSilk = drawSilk2, drawPulse = drawPulse2, drawMirror = drawMirror2, fillRR = fillRR2, drawBars = drawBars2, coverDisc = coverDisc2, songCaption = songCaption2, drawHalo = drawHalo2, buildSphere = buildSphere2, drawSphere = drawSphere2, drawRidges = drawRidges2, makeGrain = makeGrain2, drawDaydream = drawDaydream2, disc = disc2, rrect = rrect2, vignette = vignette2, filmGrain = filmGrain2, skyGrad = skyGrad2, drawStars = drawStars2, newHit = newHit2, drawVinyl = drawVinyl2, handText = handText2, drawCassette = drawCassette2, bokeh = bokeh2, drawRain = drawRain2, drawFireflies = drawFireflies2, initMur = initMur2, stepMur = stepMur2, drawMurmur = drawMurmur2, marbDrop = marbDrop2, pointInPoly = pointInPoly2, marbTidy = marbTidy2, drawMarble = drawMarble2, flower = flower2, drawBloom = drawBloom2, drawLava = drawLava2, fireCol = fireCol2, drawCampfire = drawCampfire2, posterLayout = posterLayout2, halftone = halftone2, drawPoster = drawPoster2, drawAurora = drawAurora2, msPt = msPt2, drawContours = drawContours2, drawFlyover = drawFlyover2, monStep = monStep2, monScreen = monScreen2, monTrace = monTrace2, monReadouts = monReadouts2, drawMonitor = drawMonitor2, drawMonitorOne = drawMonitorOne2, noteLevels = noteLevels2, synthPanel = synthPanel2, drawSynth = drawSynth2, drawPiano = drawPiano2, skyNow = skyNow2, tickSky = tickSky2, skyState = skyState2, drawMoon = drawMoon2, drawMeteors = drawMeteors2, drawTide = drawTide2, drawBreathe = drawBreathe2, drawPlasma = drawPlasma2, drawSpectrum = drawSpectrum2, drawVortex = drawVortex2, eqParts = eqParts2, eqDot = eqDot2, eqAxes = eqAxes2, drawEquations = drawEquations2, drawScope = drawScope2, drawFlames = drawFlames2, drawSwirl = drawSwirl2, drawKaleido = drawKaleido2, drawStarburst = drawStarburst2, drawPianoLights = drawPianoLights2, lpLayout = lpLayout2, drawLyricPoster = drawLyricPoster2, pine = pine2, ridged = ridged2, fbm = fbm3, spruce = spruce2, rng = rng2, facetPeak = facetPeak2, northTerrain = northTerrain2, drawNorth = drawNorth2, vnoise2 = vnoise22, fbm2 = fbm22, natureBird = natureBird2, drawBlueHour = drawBlueHour2, sundownTree = sundownTree2, drawSundown = drawSundown2, drawDusk = drawDusk2, engraveStatic = engraveStatic2, drawEngrave = drawEngrave2, drawLineart = drawLineart2, drawTerrain = drawTerrain2, wxIconBody = wxIconBody2, rgb2hsl = rgb2hsl2, hsl2rgb = hsl2rgb2, paletteFromImage = paletteFromImage2, id3Text = id3Text2, tagsId3 = tagsId32, tagsFlac = tagsFlac2, tagsMp4 = tagsMp42, setNowPlaying = setNowPlaying2, mediaSession = mediaSession2, applyOverlays = applyOverlays2, filePlayer = filePlayer2, updatePlayerUI = updatePlayerUI2, setVolume = setVolume2, toggleMute = toggleMute2, toggleLyrics = toggleLyrics2, setLyStyle = setLyStyle2, lyricsMode = lyricsMode2, lyricNow = lyricNow2, artText = artText2, tickLyricMotion = tickLyricMotion2, drawSmartLyrics = drawSmartLyrics2, liftLyrics = liftLyrics2, applyLyBox = applyLyBox2, startLyDrag = startLyDrag2, parseLrc = parseLrc2, tickLyrics = tickLyrics2, spStatus = spStatus2, spFail = spFail2, spWhereProblem = spWhereProblem2, spExplain = spExplain2, goFocus = goFocus2, spStart = spStart2, useSpotifyPlayer = useSpotifyPlayer2, spDisconnect = spDisconnect2, openSpotify = openSpotify2, renderSpotify = renderSpotify2, wxCond = wxCond2, wxPhase = wxPhase2, wxApply = wxApply2, renderWeather = renderWeather2, toggleWeather = toggleWeather2, restartTimer = restartTimer2, endTimers = endTimers2, clockText = clockText2, areaLum = areaLum2, drawBigTimer = drawBigTimer2, bigItem = bigItem2, tickTimers = tickTimers2, tickStudy = tickStudy2, timerDone = timerDone2, chime = chime2, setTimerMin = setTimerMin2, toggleStudy = toggleStudy2, hideStudyCards = hideStudyCards2, autoNewSong = autoNewSong2, autoStep = autoStep2, autoFeatures = autoFeatures2, autoClassify = autoClassify2, scoreVisual = scoreVisual2, autoDecide = autoDecide2, autoOnDrop = autoOnDrop2, autoLabel = autoLabel2, syncAutoUI = syncAutoUI2, drawFault = drawFault2, frame = frame2, setMsg = setMsg2, setSrcLabel = setSrcLabel2, showHud = showHud2, hideHud = hideHud2, snapDrag = snapDrag2, endSnap = endSnap2, idleByTap = idleByTap2, goIdle = goIdle2, wake = wake2, openSource = openSource2, closeSource = closeSource2, backToSplash = backToSplash2, rowArrows = rowArrows2, renderChips = renderChips2, toggleFav = toggleFav2, centreChip = centreChip2, takeControl = takeControl2, toast = toast2, toggleAdapt = toggleAdapt2, resetAll = resetAll2, setGenre = setGenre2, setMode = setMode2, stepMode = stepMode2, setPalette = setPalette2, setSens = setSens2, setSpeed = setSpeed2, toggleKey = toggleKey2, applyColors = applyColors2, applyUI = applyUI2, renderRec = renderRec2, playLink = playLink2, parseVideoTitle = parseVideoTitle2, ytHandshake = ytHandshake2, miniCmd = miniCmd2, miniPlay = miniPlay2, miniClose = miniClose2, renderMp = renderMp2, renderStations = renderStations2, startRadio = startRadio2, playStation = playStation2, startLink = startLink2, tvPanel = tvPanel2, tvStarted = tvStarted2, tvKeepAwake = tvKeepAwake2, tvScroller = tvScroller2, tvCandidates = tvCandidates2, tvFocus = tvFocus2, tvMove = tvMove2, tvFocusFirst = tvFocusFirst2, tvBack = tvBack2, showPop = showPop2, closePops = closePops2, togglePanel = togglePanel2, toggleShow = toggleShow2, cycleColours = cycleColours2, fullscreen = fullscreen2, togglePlay = togglePlay2, setBg = setBg2, cycleBg = cycleBg2, npOpen = npOpen2, npClose = npClose2, placeNp = placeNp2, resetLyBox = resetLyBox2, overDisc = overDisc2, toggleSpin = toggleSpin2, discHint = discHint2, brandBeat = brandBeat2, placeStrip = placeStrip2, stripRect = stripRect2, toggleBig = toggleBig2, minimiseBig = minimiseBig2, lyricsHit = lyricsHit2, showTip = showTip2, closeTip = closeTip2, headphoneHint = headphoneHint2;
   const $ = (s) => document.querySelector(s);
   const $$ = (s) => [...document.querySelectorAll(s)];
   const IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1;
@@ -8906,7 +9207,8 @@ var _a;
     bigTimerPref: true,
     bigClock: false,
     bigSw: false,
-    bigPos: {}
+    bigPos: {},
+    hudMini: false
   };
   const S = JSON.parse(JSON.stringify(DEFAULTS));
   try {
@@ -9295,9 +9597,16 @@ var _a;
   const noteHz = (n) => 440 * Math.pow(2, (n - 69) / 12);
   const isBlack = (n) => [1, 3, 6, 8, 10].includes(n % 12);
   const SYNW = { g: 2, hist: [], cur: null };
-  const SKIES = [["auto", "Auto"], ["sun", "Sun"], ["sunset", "Sunset"], ["moon", "Full moon"], ["crescent", "Crescent"]];
+  const SKIES = [["auto", "Auto"], ["sun", "Sun"], ["sunset", "Sunset"], ["moon", "Full moon"], ["crescent", "Crescent"], ["cycle", "Cycle all"]];
+  const SKY_ORDER = ["sun", "sunset", "moon", "crescent"], SKY_MODES = ["tide", "daydream", "sundown", "dusk", "lineart", "fireflies"];
+  const SKY_HOME = { sundown: "sunset", dusk: "sun", lineart: "moon", fireflies: "moon" };
+  const SKYT = { v: null, cyc: 0 };
+  const mix3 = (k, a, b, c) => a.map((_, i) => a[i] * k.day + b[i] * k.dusk + c[i] * k.night);
   const isNight = (k) => k === "moon" || k === "crescent";
-  const skyPal = () => isNight(skyNow2()) ? "Cobalt" : skyNow2() === "sunset" ? "Sunset" : "Ember";
+  const skyPal = () => {
+    const k = skyState2();
+    return k.night > 0.5 ? "Cobalt" : k.dusk > k.day ? "Sunset" : "Ember";
+  };
   const MET = { list: [], next: 8 };
   const TIDE = { t: 0, lv: [0, 0, 0], rip: [] };
   const BR = { t: 0, lv: 0 };
@@ -9446,7 +9755,7 @@ var _a;
   const palDefault = (id) => Math.max(0, PALETTES.findIndex((p) => p.name === (GENRE_BY_ID[id] || GENRES[0]).pal));
   S.favs = Array.isArray(S.favs) ? S.favs.filter((id) => MODE_BY_ID[id]) : [];
   if (!BG_STYLES.some((x) => x[0] === S.bg)) S.bg = "stars";
-  if (!["auto", "sun", "sunset", "moon", "crescent"].includes(S.sky)) S.sky = "auto";
+  if (!["auto", "sun", "sunset", "moon", "crescent", "cycle"].includes(S.sky)) S.sky = "auto";
   if (!["subs", "karaoke", "behind", "react", "smart", "top"].includes(S.lyStyle)) S.lyStyle = "subs";
   if (!["title", "lyrics", "custom"].includes(S.textSrc)) S.textSrc = "title";
   if (!["card", "text"].includes(S.npStyle)) S.npStyle = "card";
@@ -9972,7 +10281,10 @@ var _a;
   TIMER_SPOT.engrave = ["front", 0.11, 0.6, "dark"];
   TIMER_SPOT.lineart = ["front", 0.17, 0.72];
   TIMER_SPOT.terrain = ["front", 0.2, 0.8];
-  const BIGEL = {};
+  const BIGEL = {}, LUMC = document.createElement("canvas");
+  LUMC.width = 12;
+  LUMC.height = 6;
+  const LUMG = LUMC.getContext("2d", { willReadFrequently: true });
   const fmtClock = (sec, tenths) => {
     sec = Math.max(0, sec);
     const h = Math.floor(sec / 3600), m = Math.floor(sec / 60) % 60, s = Math.floor(sec % 60);
@@ -10476,7 +10788,46 @@ var _a;
     const b = e.target.closest("button[data-mode]");
     if (b) setMode2(b.dataset.mode);
   });
+  $("#modes").addEventListener("mouseover", (e) => {
+    const b = e.target.closest("button[data-mode]");
+    if (TOUCH || !b || b.dataset.mode !== S.mode || !SKY_MODES.includes(S.mode)) return;
+    clearTimeout(popT);
+    popT = setTimeout(() => showPop2("popSky"), $$(".pop:not([hidden])").length ? 0 : 220);
+  });
+  $("#modes").addEventListener("mouseout", (e) => {
+    const b = e.target.closest("button[data-mode]");
+    if (TOUCH || !b || b.contains(e.relatedTarget) || b.dataset.mode !== S.mode || !SKY_MODES.includes(S.mode)) return;
+    clearTimeout(popT);
+    popT = setTimeout(() => {
+      const el = $("#popSky");
+      if (!el.hidden && !el.matches(":hover") && !$("#skyBtn").matches(":hover")) {
+        el.hidden = true;
+        applyUI2();
+      }
+    }, 420);
+  });
   $("#favBtn").addEventListener("click", toggleFav2);
+  $("#hudMin").addEventListener("click", (e) => {
+    e.stopPropagation();
+    closePops2();
+    S.hudMini = true;
+    applyUI2();
+    save2();
+    wake2();
+  });
+  for (const id of ["#hmLabel", "#hmOpen"]) $(id).addEventListener("click", (e) => {
+    e.stopPropagation();
+    S.hudMini = false;
+    applyUI2();
+    save2();
+    wake2();
+  });
+  for (const [id, d] of [["#hmPrev", -1], ["#hmNext", 1]]) $(id).addEventListener("click", (e) => {
+    e.stopPropagation();
+    stepMode2(d);
+    applyUI2();
+    wake2();
+  });
   {
     const intro = $("#intro"), skip = () => {
       if (!intro.isConnected) return;
@@ -10511,7 +10862,8 @@ var _a;
     S.sky = b.dataset.sky;
     applyUI2();
     save2();
-    toast2("Sky: " + SKIES.find((x) => x[0] === S.sky)[1] + (S.sky === "auto" ? " (follows the time of day)" : ""));
+    if (S.sky === "cycle") SKYT.cyc = SKY_ORDER.indexOf(SKY_ORDER[Math.round(SKYT.v || 0) % 4]) * 20;
+    toast2("Sky: " + SKIES.find((x) => x[0] === S.sky)[1] + (S.sky === "auto" ? SKY_HOME[S.mode] ? " (this scene's own sky)" : " (follows the time of day)" : S.sky === "cycle" ? " (sun, sunset, full moon, crescent, about 20 s each)" : ""));
   });
   $("#sens").addEventListener("input", (e) => setSens2(e.target.value));
   $("#speed").addEventListener("input", (e) => setSpeed2(+e.target.value));
@@ -10739,7 +11091,8 @@ var _a;
       if (!moved && Math.hypot(ev.clientX - sx, ev.clientY - sy) < 6) return;
       moved = true;
       el.classList.add("dragging");
-      S.npPos = { x: (r.left + ev.clientX - sx) / innerWidth, y: (r.top + ev.clientY - sy) / innerHeight };
+      const home = R.npHome, [x, y, hit] = snapDrag2(r.left + r.width / 2 + ev.clientX - sx, r.top + r.height / 2 + ev.clientY - sy, home);
+      S.npPos = hit ? null : { x: (x - r.width / 2) / innerWidth, y: (y - r.height / 2) / innerHeight };
       placeNp2();
       wake2();
     };
@@ -10747,6 +11100,7 @@ var _a;
       removeEventListener("pointermove", move);
       removeEventListener("pointerup", up);
       el.classList.remove("dragging");
+      endSnap2();
       if (moved) save2();
     };
     addEventListener("pointermove", move);
@@ -11033,6 +11387,13 @@ var _a;
     toggleSpin2();
   });
   setInterval(brandBeat2, 3e4);
+  $("#brand").addEventListener("mouseenter", () => {
+    const n = performance.now();
+    if (n - (R.brandHoverT || 0) > 2200) {
+      R.brandHoverT = n;
+      brandBeat2();
+    }
+  });
   $("#askNpIn").addEventListener("keydown", (e) => {
     if (e.key === "Enter") askNowPlaying(e.target.value);
   });
@@ -11053,7 +11414,8 @@ var _a;
       if (!moved && Math.hypot(ev.clientX - sx, ev.clientY - sy) < 5) return;
       moved = true;
       el.classList.add("dragging");
-      S.stripPos = { x: (r.left + ev.clientX - sx) / innerWidth, y: (r.top + ev.clientY - sy) / innerHeight };
+      const home = [innerWidth / 2, 12 + r.height / 2], [x, y, hit] = snapDrag2(r.left + r.width / 2 + ev.clientX - sx, r.top + r.height / 2 + ev.clientY - sy, home);
+      S.stripPos = hit ? null : { x: (x - r.width / 2) / innerWidth, y: (y - r.height / 2) / innerHeight };
       placeStrip2();
       wake2();
     };
@@ -11061,6 +11423,7 @@ var _a;
       removeEventListener("pointermove", move);
       removeEventListener("pointerup", up);
       el.classList.remove("dragging");
+      endSnap2();
       if (moved) save2();
     };
     addEventListener("pointermove", move);
@@ -11076,20 +11439,28 @@ var _a;
       if (e.target.closest(".bigMin")) return;
       const b = BIG[key].box;
       if (!b) return;
-      const sx = e.clientX, sy = e.clientY, cx0 = b.x + b.w / 2, cy0 = b.y + b.h * (0.82 / 1.55);
-      let moved = false;
+      const sx = e.clientX, sy = e.clientY, cx0 = b.x + b.w / 2, cy0 = b.y + b.h * (0.82 / 1.55), ox = R.cvX || 0, oy = R.cvY || 0;
+      const home = BIG[key].home && [BIG[key].home[0] + ox, BIG[key].home[1] + oy];
+      let moved = false, atHome = false;
       const move = (ev) => {
         if (!moved && Math.hypot(ev.clientX - sx, ev.clientY - sy) < 5) return;
         moved = true;
         box.classList.add("dragging");
-        S.bigPos = { ...S.bigPos || {}, [key]: { x: clamp((cx0 + ev.clientX - sx) / W, 0.04, 0.96), y: clamp((cy0 + ev.clientY - sy) / H, 0.06, 0.94) } };
+        const [x, y, hit] = snapDrag2(cx0 + ev.clientX - sx + ox, cy0 + ev.clientY - sy + oy, home);
+        atHome = hit;
+        S.bigPos = { ...S.bigPos || {}, [key]: { x: clamp((x - ox) / W, 0.04, 0.96), y: clamp((y - oy) / H, 0.06, 0.94) } };
         wake2();
       };
       const up = (ev) => {
         removeEventListener("pointermove", move);
         removeEventListener("pointerup", up);
         box.classList.remove("dragging");
+        endSnap2();
         if (moved) {
+          if (atHome && S.bigPos) {
+            delete S.bigPos[key];
+            S.bigPos = { ...S.bigPos };
+          }
           save2();
           return;
         }

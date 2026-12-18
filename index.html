@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-G+d1JkWrRwucQtk0LZKILedz0wNUWHFIOnL5gEdHF+k='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: data:; connect-src 'self' https://api.spotify.com https://accounts.spotify.com https://lrclib.net https://api.open-meteo.com https://geocoding-api.open-meteo.com https://nominatim.openstreetmap.org https://soundcloud.com https://www.youtube.com; frame-src https://www.youtube-nocookie.com https://w.soundcloud.com; font-src 'self' data:; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-AggBFxnGLmTmhtxr3hSc7vq7xutEgXp9Q+KBAcdQ2kY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: data:; connect-src 'self' https://api.spotify.com https://accounts.spotify.com https://lrclib.net https://api.open-meteo.com https://geocoding-api.open-meteo.com https://nominatim.openstreetmap.org https://soundcloud.com https://www.youtube.com; frame-src https://www.youtube-nocookie.com https://w.soundcloud.com; font-src 'self' data:; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -92,6 +92,16 @@
     display: flex; flex-direction: column; align-items: center; gap: 8px; transition: opacity .4s, transform .4s;
     width: max-content; max-width: calc(100vw - 20px); }
   #hud.hidden { opacity: 0; transform: translate(-50%, 12px); pointer-events: none; }
+  /* minimised: a small pill at the bottom right with the current category and visual */
+  #hudMin svg, #hmOpen svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; display: block; margin: auto; }
+  #hudMini { display: flex; align-items: center; gap: 4px; padding: 5px 6px; background: var(--glass); border: 1px solid var(--line); border-radius: 999px; backdrop-filter: blur(10px);
+    animation: hmIn .45s cubic-bezier(.34,1.32,.64,1); }
+  @keyframes hmIn { from { opacity: 0; transform: translateX(30px) scale(.9); } }
+  #hudMini[hidden] { display: none; }
+  #hmLabel { border: 0; background: transparent; font-weight: 600; padding: 5px 10px; white-space: nowrap; }
+  body.hud-mini #hud { left: auto; right: calc(12px + env(safe-area-inset-right)); transform: none; align-items: flex-end; }
+  body.hud-mini #hud.hidden { transform: translateY(12px); }
+  body.hud-mini #hud > :not(#hudMini):not(.pop) { display: none !important; }
   /* the gaps between the control bars and overlay cards belong to the visual: a tap there closes menus and hides everything */
   #hud, #ovr { pointer-events: none; } #hud > *, #ovr > * { pointer-events: auto; }
   #hud.hidden *, body.idle .fade:not(.pinned) * { pointer-events: none !important; }
@@ -265,6 +275,13 @@
   #np.min .npi, #np.min .npMinBtn, #np.min .npGrip, #np.min .pin, #np.min .x { display: none; }
   #np.min #npCover { width: 40px !important; height: 40px !important; border-radius: 50% !important; opacity: 1 !important; }
   #np.min.nocover::before { content: '♪'; display: grid; place-items: center; width: 40px; height: 40px; font-size: 18px; }
+  /* while dragging: dashed lines at the centre of the screen and a ring where the item started; it snaps to them */
+  .guide { position: fixed; z-index: 6; pointer-events: none; display: none; }
+  .guide.on { display: block; }
+  #guideX { top: 0; bottom: 0; width: 0; border-left: 1px dashed rgba(185,166,255,.8); }
+  #guideY { left: 0; right: 0; height: 0; border-top: 1px dashed rgba(185,166,255,.8); }
+  #guideO { width: 26px; height: 26px; margin: -13px 0 0 -13px; border: 1.5px dashed rgba(255,255,255,.6); border-radius: 50%; transition: background .15s, border-color .15s; }
+  #guideO.hit { border-color: #b9a6ff; border-style: solid; background: rgba(185,166,255,.22); }
   /* the big time, timer and stopwatch: an invisible handle over each, to drag it; hovering shows ⤡ to send it back to the strip */
   .bigBox { position: fixed; z-index: 2; border-radius: 24px; cursor: grab; touch-action: none; transition: background .3s ease, box-shadow .3s ease; }
   .bigBox[hidden] { display: none; }
@@ -597,6 +614,11 @@
   body.skin-y2k #genres { border-bottom-color: rgba(30,70,140,.25); }
   body.skin-y2k #favBtn { color: #3b5f99; } body.skin-y2k #favBtn.on { color: #e09b00; }
   body.skin-y2k input[type=range] { accent-color: #2a86e2; }
+  body.skin-mp #stStrip, body.skin-mp #stStrip.placed { top: calc(max(10px, 2.5vmin) + 5px) !important; left: 50% !important; transform: translateX(-50%) !important; height: 28px;
+    padding: 0 14px !important; border-radius: 5px !important; gap: 16px; background: linear-gradient(#4a5466, #232833 52%, #12151b) !important; border: 1px solid #000 !important;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.18) !important; font-family: Tahoma, Verdana, "Segoe UI", sans-serif; color: #e6eeff; }
+  body.skin-mp #stStrip .ss { font-size: 14px; font-weight: 400; } body.skin-mp #stStrip .ss small { font-size: 10.5px; color: #9fb3d6; }
+  body.skin-mp #stStrip .pin, body.skin-mp .ssGrip { display: none !important; }
   body.skin-y2k #legend, body.skin-y2k #np, body.skin-y2k #wx, body.skin-y2k #stStrip { background: linear-gradient(rgba(40,80,150,.7), rgba(8,22,58,.78));
     border-color: rgba(140,180,240,.55); box-shadow: inset 0 1px 0 rgba(255,255,255,.35); }
   body.skin-y2k #hud .keys { color: #cfe0ff; }
@@ -616,6 +638,7 @@
 </div>
 
 <button id="discBtn" type="button" tabindex="-1"></button>
+<div id="guideX" class="guide"></div><div id="guideY" class="guide"></div><div id="guideO" class="guide"></div>
 <div class="bigBox" data-big="clock" hidden><button class="bigMin" type="button" title="Back to the strip" aria-label="Put the time back in the strip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 10h-5V5M14 10l6-6M5 14h5v5M10 14l-6 6"/></svg></button></div>
 <div class="bigBox" data-big="tm" hidden><button class="bigMin" type="button" title="Back to the strip" aria-label="Put the timer back in the strip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 10h-5V5M14 10l6-6M5 14h5v5M10 14l-6 6"/></svg></button></div>
 <div class="bigBox" data-big="sw" hidden><button class="bigMin" type="button" title="Back to the strip" aria-label="Put the stopwatch back in the strip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 10h-5V5M14 10l6-6M5 14h5v5M10 14l-6 6"/></svg></button></div>
@@ -788,6 +811,7 @@
 <button id="visPrev" class="visArrow" aria-label="Previous visual" title="Previous visual (←)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
 <button id="visNext" class="visArrow" aria-label="Next visual" title="Next visual (→)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
 <div id="hud" class="hidden">
+  <div id="hudMini" hidden><button id="hmPrev" class="ico" aria-label="Previous visual" title="Previous visual">‹</button><button id="hmLabel" title="Show all the controls"></button><button id="hmNext" class="ico" aria-label="Next visual" title="Next visual">›</button><button id="hmOpen" class="ico" title="Show all the controls" aria-label="Show all the controls"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H9M13 7l-5 5 5 5M5 5v14"/></svg></button></div>
   <div id="showMenu" class="pop" hidden>
     <h3>Show on screen</h3>
     <div class="tgs">
@@ -880,7 +904,7 @@
   </div>
   <div class="bar stack b1">
     <div id="genres" class="chips" role="tablist" aria-label="Genre"></div>
-    <div class="mrow"><div id="modes" class="chips" role="tablist" aria-label="Visual"></div><button id="skyBtn" class="ico" title="Sky: sun, sunset, full moon or crescent" hidden>☀</button><button id="favBtn" class="ico" title="Favourite this visual (X)" aria-pressed="false">☆</button></div>
+    <div class="mrow"><div id="modes" class="chips" role="tablist" aria-label="Visual"></div><button id="skyBtn" class="ico" title="Sky: sun, sunset, full moon, crescent, or cycle through all" hidden>☀</button><button id="favBtn" class="ico" title="Favourite this visual (X)" aria-pressed="false">☆</button></div>
   </div>
   <div class="bar b2">
     <span class="stat" id="src">—</span>
@@ -905,6 +929,7 @@
     <button id="resetMain" title="Put every setting back to its default">Reset</button>
     <button id="fsBtn" title="Fullscreen (F)">⛶</button>
     <button id="srcBtn" title="Change source (S)">Source</button>
+    <button id="hudMin" class="ico" title="Tuck the controls away to the right" aria-label="Minimise the controls"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h10M11 7l5 5-5 5M19 5v14"/></svg></button>
   </div>
   <div class="keys">Space play · ←→ visual · ↑↓ colours · WASD turn 3D · M mute · A auto · W weather · U study · C category · 1–0 visual · L legend · K labels · I song · Y lyrics · G tuning · F fullscreen · H hide</div>
 </div>
@@ -1014,7 +1039,7 @@ const DEFAULTS = { genre: 'all', mode: 'waves', palBy: {}, modeBy: {}, sens: 1, 
   pins: { legend: false, np: false, wx: false, study: true }, cursor: false, bg: 'stars', bgPrev: 'stars', bgDim: 0.35, favs: [], lyStyle: 'subs', lyReact: 1, lyBox: null, textSrc: 'title',
   colorAuto: false, colorCycle: 4, custom: { low: '#ff2bd6', mid: '#7a5cff', high: '#00e5ff' }, tipsOff: false, tipsSeen: [], geo: null, npStyle: 'card',
   strip: { clock: true, wx: true }, visCol: {}, sky: 'auto', bigTimer: false, songVis: true, coverSpin: false, vizText: true, trail: 'stardust', stripPos: null,
-  npPos: null, npMin: false, bigTimerPref: true, bigClock: false, bigSw: false, bigPos: {} };
+  npPos: null, npMin: false, bigTimerPref: true, bigClock: false, bigSw: false, bigPos: {}, hudMini: false };
 const S = JSON.parse(JSON.stringify(DEFAULTS));
 try {
   const saved = JSON.parse(localStorage.getItem(STORE) || localStorage.getItem('pulsewave.settings.v2') || 'null');
@@ -2510,18 +2535,19 @@ function makeGrain() {
 function drawDaydream(dt) {
   const pal = P(), bg = pal.bgRgb, [lo, mi, hi] = pal.band, ex = pal.ex, so = A.soft, sp = SPD;
   ctx.globalCompositeOperation = 'source-over';
-  const sk = skyNow(), night = isNight(sk), dusk = sk === 'sunset';
-  const skyTop = night ? mix(bg, BLACK, 0.45) : mix(bg, hi, 0.2), skyMid = night ? mix(bg, mi, 0.16) : mix(bg, mi, 0.42);
-  const hor = night ? mix(mix(mi, lo, 0.35), bg, 0.55) : light(mix(mi, lo, 0.35), dusk ? 0.05 : 0.12);
+  const k = skyState(), night = k.night, dusk = k.dusk;
+  const skyTop = mix3(k, mix(bg, hi, 0.2), mix(bg, hi, 0.2), mix(bg, BLACK, 0.45)), skyMid = mix3(k, mix(bg, mi, 0.42), mix(bg, mi, 0.42), mix(bg, mi, 0.16));
+  const hor = mix3(k, light(mix(mi, lo, 0.35), 0.12), light(mix(mi, lo, 0.35), 0.05), mix(mix(mi, lo, 0.35), bg, 0.55));
   let g = ctx.createLinearGradient(0, 0, 0, H * 0.78);
   g.addColorStop(0, rgba(skyTop, 1)); g.addColorStop(0.62, rgba(skyMid, 1)); g.addColorStop(1, rgba(hor, 1));
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-  if (night || dusk) { drawStars(0.5, night ? 0.75 : 0.25); drawMeteors(dt, 0.55, night ? 1 : 0.45); }
+  if (night + dusk > 0.05) { drawStars(0.5, night * 0.75 + dusk * 0.25); drawMeteors(dt, 0.55, night + dusk * 0.45); }
 
   // the sun breathes with the mids and flares on snares / strums; at night, the moon
-  const sx = W * 0.5, sy = H * (dusk ? 0.58 : 0.5), sr = MIN * (0.12 + so[1] * 0.035 + A.onset * 0.01);
-  if (night) drawMoon(sx, H * 0.36, MIN * (0.08 + so[1] * 0.01), sk === 'crescent' ? 0.78 : 0, light(ex, 0.35), 0.3 + so[1] * 0.2, skyMid);
-  else {
+  const sx = W * 0.5, sy = H * (0.62 - 0.12 * k.sunH), sr = MIN * (0.12 + so[1] * 0.035 + A.onset * 0.01);
+  if (k.moonA > 0.01) { ctx.save(); ctx.globalAlpha = k.moonA; drawMoon(sx, H * (0.62 - 0.26 * k.moonH), MIN * (0.08 + so[1] * 0.01), k.phase, light(ex, 0.35), 0.3 + so[1] * 0.2, skyMid); ctx.restore(); }
+  if (k.sunA > 0.01) {
+  ctx.save(); ctx.globalAlpha = k.sunA;
   ctx.globalCompositeOperation = 'lighter';
   g = ctx.createRadialGradient(sx, sy, sr * 0.6, sx, sy, sr * 4.8);
   g.addColorStop(0, rgba(mix(ex, mi, 0.5), 0.2 + so[1] * 0.3 + A.onset * 0.2)); g.addColorStop(1, rgba(mi, 0));
@@ -2537,6 +2563,7 @@ function drawDaydream(dt) {
   g = ctx.createRadialGradient(sx, sy - sr * 0.3, 0, sx, sy, sr);
   g.addColorStop(0, rgba(light(ex, 0.4), 1)); g.addColorStop(1, rgba(mix(ex, mi, 0.55), 1));
   ctx.fillStyle = g; ctx.beginPath(); ctx.arc(sx, sy, sr, 0, TAU); ctx.fill();
+  ctx.restore();
   }
 
   // hills: back = highs, middle = mids, front = lows. Each ridge traces its band's spectrum.
@@ -2917,9 +2944,16 @@ function drawFireflies(dt) {
   skyGrad([[0, mix(bg, BLACK, 0.3)], [0.55, mix(bg, hi, 0.14)], [0.78, mix(bg, mi, 0.18)], [1, mix(bg, BLACK, 0.5)]]);
   drawStars(0.55, 0.8);
   drawMeteors(dt, 0.6, 0.9);
-  FF.mt += dt;                                                                   // full moon to crescent and back, over about four minutes
-  const mx = W * 0.78, my = H * 0.2, mr = MIN * 0.055, phase = 0.8 * (0.5 - 0.5 * Math.cos(FF.mt * TAU / 240));
-  drawMoon(mx, my, mr, phase, light(ex, 0.35), 0.16 + so[0] * 0.12, mix(bg, hi, 0.08));
+  FF.mt += dt;                                                                   // Auto: full moon to crescent and back, over about four minutes
+  const ks = skyState(), own = S.sky === 'auto', mx = W * 0.78, mr = MIN * 0.055;
+  if (!own && ks.night < 0.99) {                                                  // an evening sky: warmer, with the sun low behind the trees
+    const wg = ctx.createLinearGradient(0, H * 0.2, 0, H * 0.75);
+    wg.addColorStop(0, rgba(mix([70, 90, 140], [200, 110, 90], ks.dusk), 0)); wg.addColorStop(1, rgba(mix([150, 180, 210], [255, 150, 90], ks.dusk / (ks.day + ks.dusk || 1)), 0.55 * (1 - ks.night)));
+    ctx.fillStyle = wg; ctx.fillRect(0, 0, W, H);
+    if (ks.sunA > 0.01) { const sy = H * (0.62 - 0.3 * ks.sunH), sg = ctx.createRadialGradient(mx, sy, 0, mx, sy, mr * 5); sg.addColorStop(0, rgba([255, 236, 200], ks.sunA)); sg.addColorStop(0.2, rgba([255, 190, 120], 0.6 * ks.sunA)); sg.addColorStop(1, 'rgba(255,150,90,0)'); ctx.fillStyle = sg; ctx.fillRect(mx - mr * 5, sy - mr * 5, mr * 10, mr * 10); }
+  }
+  const phase = own ? 0.8 * (0.5 - 0.5 * Math.cos(FF.mt * TAU / 240)) : ks.phase, ma = own ? 1 : ks.moonA, my = H * (own ? 0.2 : 0.62 - 0.42 * ks.moonH);
+  if (ma > 0.01) { ctx.save(); ctx.globalAlpha = ma; drawMoon(mx, my, mr, phase, light(ex, 0.35), 0.16 + so[0] * 0.12, mix(bg, hi, 0.08)); ctx.restore(); }
   let g;
   const tree = new Path2D(); tree.moveTo(0, H);
   for (let x = 0; x <= W + 10; x += 8) {
@@ -3890,15 +3924,41 @@ function drawPiano(dt) {
 }
 
 /* -------------------------------------------------------------- night sky */
-// Tide and Daydream show the sun or the moon: Auto follows the time of day (or the weather), or pick one.
-const SKIES = [['auto', 'Auto'], ['sun', 'Sun'], ['sunset', 'Sunset'], ['moon', 'Full moon'], ['crescent', 'Crescent']];
+// Scenes with a sun or a moon share one sky: Auto (Tide and Daydream follow the time of day; the others keep their own
+// look), Sun, Sunset, Full moon, Crescent, or Cycle, which goes round all four. A change never jumps: the sky runs
+// like a time-lapse (the sun sinks and reddens, the moon rises, full and crescent morph into each other).
+const SKIES = [['auto', 'Auto'], ['sun', 'Sun'], ['sunset', 'Sunset'], ['moon', 'Full moon'], ['crescent', 'Crescent'], ['cycle', 'Cycle all']];
+const SKY_ORDER = ['sun', 'sunset', 'moon', 'crescent'], SKY_MODES = ['tide', 'daydream', 'sundown', 'dusk', 'lineart', 'fireflies'];
+const SKY_HOME = { sundown: 'sunset', dusk: 'sun', lineart: 'moon', fireflies: 'moon' };   // what Auto means for scenes with their own look
 function skyNow() {
-  if (S.sky !== 'auto') return S.sky;
+  if (S.sky !== 'auto' && S.sky !== 'cycle') return S.sky;
+  if (S.sky === 'cycle') return SKY_ORDER[Math.floor(SKYT.cyc / 20) % 4];
+  if (SKY_HOME[S.mode]) return SKY_HOME[S.mode];
   const ph = wxPhase();
   return ph === 'night' ? 'moon' : ph === 'day' ? 'sun' : 'sunset';
 }
+const SKYT = { v: null, cyc: 0 };
+function tickSky(dt) {                                                           // move the sky toward its target the short way round
+  if (S.sky === 'cycle') SKYT.cyc += dt;
+  const tgt = SKY_ORDER.indexOf(skyNow());
+  if (SKYT.v == null) { SKYT.v = tgt; return; }
+  let d = ((tgt - SKYT.v) % 4 + 6) % 4 - 2; if (d <= -1.999) d = 2;
+  if (Math.abs(d) < 0.0005) { SKYT.v = tgt; return; }
+  SKYT.v = (SKYT.v + Math.sign(d) * Math.min(Math.abs(d), dt * (0.3 + Math.abs(d) * 0.55)) + 4) % 4;
+}
+function skyState() {
+  const v = SKYT.v == null ? SKY_ORDER.indexOf(skyNow()) : SKYT.v, seg = Math.floor(v) % 4, f = v - Math.floor(v), sm = x => x * x * (3 - 2 * x);
+  let day = 0, dusk = 0, night = 0, sunH = 1, sunA = 0, moonH = 1, moonA = 0, phase = 0;
+  if (seg === 0) { day = 1 - f; dusk = f; sunA = 1; sunH = 1 - 0.75 * sm(f); }                     // the sun goes down and warms
+  else if (seg === 1) { dusk = 1 - f; night = f; sunA = clamp(1 - f * 1.7, 0, 1); sunH = 0.25 - 0.7 * sm(clamp(f * 1.5, 0, 1)); moonA = sm(clamp((f - 0.45) / 0.55, 0, 1)); moonH = 0.3 + 0.7 * sm(clamp((f - 0.4) / 0.6, 0, 1)); }
+  else if (seg === 2) { night = 1; moonA = 1; phase = 0.78 * sm(f); }                                 // full moon wanes to a crescent
+  else { night = clamp(1 - f * 1.7, 0, 1); day = clamp((f - 0.45) / 0.55, 0, 1); dusk = Math.max(0, 1 - night - day); moonA = clamp(1 - f * 2.2, 0, 1); moonH = 1 - 0.6 * f; phase = 0.78 * (1 - sm(f)); sunA = sm(clamp((f - 0.3) / 0.45, 0, 1)); sunH = -0.45 + 1.45 * sm(clamp((f - 0.3) / 0.7, 0, 1)); }   // dawn
+  const t = day + dusk + night || 1;
+  return { day: day / t, dusk: dusk / t, night: night / t, sunH, sunA, moonH, moonA, phase };
+}
+const mix3 = (k, a, b, c) => a.map((_, i) => a[i] * k.day + b[i] * k.dusk + c[i] * k.night);
 const isNight = k => k === 'moon' || k === 'crescent';
-const skyPal = () => (isNight(skyNow()) ? 'Cobalt' : skyNow() === 'sunset' ? 'Sunset' : 'Ember');
+const skyPal = () => { const k = skyState(); return k.night > 0.5 ? 'Cobalt' : k.dusk > k.day ? 'Sunset' : 'Ember'; };
 // The moon: phase 0 is full, 1 is new. The dark part keeps a faint earthshine, like the real thing.
 function drawMoon(x, y, r, phase, col, glow, sky) {
   ctx.globalCompositeOperation = 'lighter';
@@ -3946,33 +4006,33 @@ function drawMeteors(dt, maxY, a = 1) {
 // golden hour), the moon by night, from the local time or the weather.
 const TIDE = { t: 0, lv: [0, 0, 0], rip: [] };
 function drawTide(dt) {
-  const pal = P(), hz = H * 0.52, bg = pal.bgRgb, sk = skyNow(), night = isNight(sk), warm = sk === 'sunset';
+  const pal = P(), hz = H * 0.52, bg = pal.bgRgb, k = skyState(), night = k.night, warm = k.dusk;
   TIDE.t += dt * (0.35 + 0.45 * clamp(SPD, 0, 2.5));
   for (let b = 0; b < 3; b++) TIDE.lv[b] += (A.band[b] - TIDE.lv[b]) * Math.min(1, dt * 2);
   const t = TIDE.t;
   ctx.globalCompositeOperation = 'source-over';
-  const skyTop = night ? mix(bg, BLACK, 0.35) : warm ? mix([58, 44, 96], bg, 0.3) : mix([62, 116, 184], bg, 0.22);
-  const skyLow = night ? mix(bg, pal.band[1], 0.22) : warm ? mix([255, 158, 108], pal.band[0], 0.2) : mix([192, 222, 244], pal.band[1], 0.14);
+  const skyTop = mix3(k, mix([62, 116, 184], bg, 0.22), mix([58, 44, 96], bg, 0.3), mix(bg, BLACK, 0.35));
+  const skyLow = mix3(k, mix([192, 222, 244], pal.band[1], 0.14), mix([255, 158, 108], pal.band[0], 0.2), mix(bg, pal.band[1], 0.22));
   const sky = ctx.createLinearGradient(0, 0, 0, hz);
   sky.addColorStop(0, rgba(skyTop, 1)); sky.addColorStop(1, rgba(skyLow, 1));
   ctx.fillStyle = sky; ctx.fillRect(0, 0, W, hz + 2);
-  if (night || warm) { drawStars(0.42, night ? 0.5 : 0.18); drawMeteors(dt, 0.46, night ? 1 : 0.45); }
-  const halo = night ? pal.band[1] : warm ? [255, 150, 90] : [255, 238, 196];
-  const mx = W * 0.5, my = hz - MIN * (warm ? 0.07 : 0.17), mr = MIN * (night ? 0.065 : 0.078) * (1 + TIDE.lv[0] * 0.15);
-  if (night) drawMoon(mx, my, mr, sk === 'crescent' ? 0.78 : 0, light(pal.band[1], 0.55), 0.32, skyLow);
-  else {
-    const body = warm ? [255, 196, 132] : [255, 249, 228], mg = ctx.createRadialGradient(mx, my, mr * 0.8, mx, my, mr * 7);
-    mg.addColorStop(0, rgba(light(halo, 0.4), 0.5)); mg.addColorStop(1, rgba(halo, 0));
-    ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = mg; ctx.fillRect(mx - mr * 7, my - mr * 7, mr * 14, mr * 14);
+  if (night + warm > 0.05) { drawStars(0.42, night * 0.5 + warm * 0.18); drawMeteors(dt, 0.46, night + warm * 0.45); }
+  const mx = W * 0.5, low = clamp(1 - k.sunH, 0, 1), sr = MIN * 0.078 * (1 + TIDE.lv[0] * 0.15);
+  if (k.sunA > 0.01) {                                                            // the sun: high and pale by day, low and warm at sunset, sinking into the sea
+    const sy = hz - MIN * (0.03 + 0.14 * k.sunH), halo = mix([255, 238, 196], [255, 150, 90], low), body = mix([255, 249, 228], [255, 196, 132], low);
+    const mg = ctx.createRadialGradient(mx, sy, sr * 0.8, mx, sy, sr * 7);
+    mg.addColorStop(0, rgba(light(halo, 0.4), 0.5 * k.sunA)); mg.addColorStop(1, rgba(halo, 0));
+    ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = mg; ctx.fillRect(mx - sr * 7, sy - sr * 7, sr * 14, sr * 14);
     ctx.globalCompositeOperation = 'source-over';
-    ctx.fillStyle = rgba(body, 0.97); ctx.beginPath(); ctx.arc(mx, my, mr, 0, TAU); ctx.fill();
+    ctx.fillStyle = rgba(body, 0.97 * k.sunA); ctx.beginPath(); ctx.arc(mx, sy, sr, 0, TAU); ctx.fill();
   }
+  const my = hz - MIN * (0.03 + 0.14 * k.moonH), mr = MIN * 0.065 * (1 + TIDE.lv[0] * 0.15);
+  if (k.moonA > 0.01) { ctx.save(); ctx.globalAlpha = k.moonA; drawMoon(mx, my, mr, k.phase, light(pal.band[1], 0.55), 0.32, skyLow); ctx.restore(); }
   for (let j = 0; j < 7; j++) {                                                  // far to near
     const f = j / 6, y0 = hz + Math.pow(f, 1.7) * (H - hz) * 0.94, b = 2 - Math.min(2, Math.floor(f * 3));
     const amp = (2.4 + f * 15) * (MIN / 700) * (1 + TIDE.lv[b] * 2.6), k1 = 0.012 / (0.4 + f), k2 = 0.031 / (0.4 + f);
-    const sea = night ? mix(mix(bg, pal.band[1], 0.16 + (1 - f) * 0.12), BLACK, 0.1 + f * 0.45)
-      : warm ? mix(mix([72, 48, 84], pal.band[0], 0.14 + (1 - f) * 0.1), BLACK, 0.05 + f * 0.4)
-      : mix(mix([38, 94, 142], pal.band[1], 0.12 + (1 - f) * 0.1), BLACK, 0.02 + f * 0.38);
+    const sea = mix3(k, mix(mix([38, 94, 142], pal.band[1], 0.12 + (1 - f) * 0.1), BLACK, 0.02 + f * 0.38),
+      mix(mix([72, 48, 84], pal.band[0], 0.14 + (1 - f) * 0.1), BLACK, 0.05 + f * 0.4), mix(mix(bg, pal.band[1], 0.16 + (1 - f) * 0.12), BLACK, 0.1 + f * 0.45));
     const path = new Path2D();
     path.moveTo(0, H);
     for (let x = 0; x <= W + 8; x += 8) path.lineTo(x, y0 + Math.sin(x * k1 + t * (0.6 + f) + j) * amp + Math.sin(x * k2 - t * (0.9 + f) * 1.3 + j * 2) * amp * 0.45);
@@ -3994,10 +4054,10 @@ function drawTide(dt) {
     }
   }
   // the sun's or moon's path on the water
-  const glint = night ? light(pal.band[1], 0.6) : warm ? [255, 190, 120] : [255, 246, 222], gk = sk === 'crescent' ? 0.45 : 1;
+  const glint = mix3(k, [255, 246, 222], [255, 190, 120], light(pal.band[1], 0.6)), gk = (1 - k.phase * 0.7) * Math.max(k.sunA * (k.sunH > -0.1 ? 1 : 0.3), k.moonA);
   for (let i = 0; i < 46; i++) {
     const y = hz + 4 + i * (H - hz) / 46, w = (5 + i * 2.2) * (0.55 + 0.45 * Math.sin(t * 2.4 + i * 1.7)) * (0.7 + TIDE.lv[2] * 1.6);
-    ctx.fillStyle = rgba(glint, (night ? 0.28 : 0.36) * gk * (1 - i / 46));
+    ctx.fillStyle = rgba(glint, (0.36 - night * 0.08) * gk * (1 - i / 46));
     ctx.fillRect(mx - w / 2 + Math.sin(t * 1.5 + i) * 5, y, w, 1.6);
   }
 }
@@ -4894,10 +4954,11 @@ function sundownTree(h) {                                                       
 function drawSundown(dt) {
   const pal = P(), so = A.soft, sp = clamp(SPD, 0, 2.5);
   SUND.t += dt * (0.2 + 0.35 * sp);
-  const t = SUND.t, hz = H * 0.62, sunX = W * 0.53, sunY = H * 0.34, amber = pal.band[1], cream = pal.band[2], ember = pal.rf, dark = pal.bgRgb;
+  const k = skyState(), t = SUND.t, hz = H * 0.62, sunX = W * 0.53, sunY = H * (0.42 - 0.16 * k.sunH), amber = pal.band[1], cream = pal.band[2], ember = pal.rf, dark = pal.bgRgb;
   skyGrad([[0, mix(pal.ex, [196, 148, 99], 0.55)], [0.25, mix(amber, [210, 150, 56], 0.5)], [0.42, light(amber, 0.12)], [0.6, mix(amber, ember, 0.4)], [0.75, mix(ember, dark, 0.15)], [1, dark]]);
   const sg = ctx.createRadialGradient(sunX, sunY, 0, sunX, sunY, MIN * (0.28 + so[0] * 0.06));   // the sun and its haze, swelling with the lows
-  sg.addColorStop(0, rgba(cream, 0.9)); sg.addColorStop(0.12, rgba(light(amber, 0.3), 0.55)); sg.addColorStop(1, rgba(amber, 0));
+  sg.addColorStop(0, rgba(cream, 0.9 * k.sunA)); sg.addColorStop(0.12, rgba(light(amber, 0.3), 0.55 * k.sunA)); sg.addColorStop(1, rgba(amber, 0));
+  if (k.day > 0.01) { ctx.fillStyle = rgba([250, 226, 170], 0.28 * k.day); ctx.fillRect(0, 0, W, hz); }   // a paler, higher day sky
   ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = sg; ctx.fillRect(0, 0, W, hz);
   ctx.globalCompositeOperation = 'source-over';
   if (!SUND.strokes) {                                                             // brush strokes of cloud, painted once, drifting
@@ -4915,10 +4976,15 @@ function drawSundown(dt) {
   }
   const core = ctx.createRadialGradient(sunX, sunY, 0, sunX, sunY, MIN * 0.05);   // the sun itself
   core.addColorStop(0, rgba([255, 252, 242], 1)); core.addColorStop(0.75, rgba(cream, 0.95)); core.addColorStop(1, rgba(cream, 0));
-  ctx.fillStyle = core; ctx.beginPath(); ctx.arc(sunX, sunY, MIN * 0.05, 0, TAU); ctx.fill();
+  if (k.sunA > 0.01) { ctx.save(); ctx.globalAlpha = k.sunA; ctx.fillStyle = core; ctx.beginPath(); ctx.arc(sunX, sunY, MIN * 0.05, 0, TAU); ctx.fill(); ctx.restore(); }
+  if (k.night > 0.01) {                                                          // night falls over the painting
+    ctx.fillStyle = rgba([16, 14, 42], 0.66 * k.night); ctx.fillRect(0, 0, W, H);
+    drawStars(0.55, 0.7 * k.night);
+  }
+  if (k.moonA > 0.01) { ctx.save(); ctx.globalAlpha = k.moonA; drawMoon(sunX, H * (0.42 - 0.2 * k.moonH), MIN * 0.045, k.phase, [244, 226, 196], 0.25, [30, 26, 60]); ctx.restore(); }
   // birds: a new flock every few seconds, in a loose diagonal line, flapping faster with the mids
   SUND.next -= dt;
-  if (SUND.next <= 0) {
+  if (SUND.next <= 0 && k.night < 0.6) {
     SUND.next = 2.5 + Math.random() * 4.5;
     const n = 3 + (Math.random() * 7 | 0), dir = Math.random() < 0.7 ? 1 : -1, y0 = H * (0.22 + Math.random() * 0.22), s = MIN * (0.006 + Math.random() * 0.008);
     const flock = [];
@@ -4941,6 +5007,7 @@ function drawSundown(dt) {
     { y: 0.9, amp: 0.05, c: mix(dark, BLACK, 0.5), f: 2.2, s: 19 },
   ];
   layers.forEach((L, i) => {
+    if (k.night > 0.01) L.c = mix(L.c, mix([20, 18, 46], L.c, 0.25), 0.7 * k.night);   // the hills cool to blue at night
     const p = new Path2D(); p.moveTo(0, H + 2);
     for (let k = 0; k <= 160; k++) {
       const u = k / 160;
@@ -4964,12 +5031,16 @@ function drawSundown(dt) {
 function drawDusk(dt) {
   const pal = P(), so = A.soft, t = (R.now || 0) * (0.05 + 0.08 * clamp(SPD, 0, 2.5));
   const top = pal.ex, horizon = pal.rf, sun = pal.band[2], near = pal.band[0], far = pal.band[1];
-  skyGrad([[0, top], [0.32, mix(top, [218, 190, 146], 0.55)], [0.5, mix([220, 190, 146], horizon, 0.15)], [0.68, horizon], [1, horizon]]);
+  const k = skyState();
+  skyGrad([[0, mix3(k, top, [118, 108, 132], [18, 24, 46])], [0.32, mix3(k, mix(top, [218, 190, 146], 0.55), [206, 150, 128], [30, 40, 64])],
+    [0.5, mix3(k, mix([220, 190, 146], horizon, 0.15), [232, 160, 116], [44, 56, 80])], [0.68, mix3(k, horizon, [226, 128, 96], [62, 74, 96])], [1, mix3(k, horizon, [226, 128, 96], [62, 74, 96])]]);
+  if (k.night > 0.05) drawStars(0.6, 0.6 * k.night);
   const r = MIN * 0.03 * (1 + so[0] * 0.07);
-  ctx.fillStyle = rgba(sun, 1); ctx.beginPath(); ctx.arc(W * 0.54, H * 0.29, r, 0, TAU); ctx.fill();
+  if (k.sunA > 0.01) { ctx.fillStyle = rgba(mix(sun, [250, 170, 110], clamp(1 - k.sunH, 0, 1)), k.sunA); ctx.beginPath(); ctx.arc(W * 0.54, H * (0.62 - 0.33 * k.sunH), r, 0, TAU); ctx.fill(); }
+  if (k.moonA > 0.01) { ctx.save(); ctx.globalAlpha = k.moonA; drawMoon(W * 0.54, H * (0.62 - 0.33 * k.moonH), r * 1.1, k.phase, [240, 232, 212], 0.18, [24, 32, 54]); ctx.restore(); }
   const L = [[0.66, 0.06, 0], [0.71, 0.07, 1], [0.765, 0.085, 2], [0.83, 0.095, 3], [0.915, 0.08, 4]];
   L.forEach(([y, amp, i]) => {
-    const z = i / 4, col = mix(far, near, Math.pow(z, 0.8)), b = 2 - Math.min(2, Math.floor(z * 3)), p = new Path2D();
+    const z = i / 4, col = mix(mix(far, near, Math.pow(z, 0.8)), [16, 22, 36], 0.6 * k.night), b = 2 - Math.min(2, Math.floor(z * 3)), p = new Path2D();
     p.moveTo(0, H + 2);
     for (let k = 0; k <= 140; k++) {
       const u = k / 140;
@@ -4989,28 +5060,32 @@ function engraveStatic(pal, cx, cy, R0) {
   if (ENG.key === key) return ENG.cv;
   ENG.key = key;
   const c = ENG.cv || (ENG.cv = document.createElement('canvas')); c.width = Math.round(W * DPR); c.height = Math.round(H * DPR);
-  const g = c.getContext('2d'), rnd = rng(3), paper = pal.bgRgb, inkD = pal.band[0], inkM = pal.band[1], inkL = pal.band[2];
-  g.setTransform(DPR, 0, 0, DPR, 0, 0);
-  g.fillStyle = rgba(paper, 1); g.fillRect(0, 0, W, H);
-  for (let k = 0; k < 900; k++) { g.fillStyle = rgba(mix(paper, inkM, 0.25), 0.05 + rnd() * 0.06); g.fillRect(rnd() * W, rnd() * H, 1 + rnd() * 2, 1); }   // paper grain
+  const cb = ENG.back || (ENG.back = document.createElement('canvas')); cb.width = c.width; cb.height = c.height;
+  const g = c.getContext('2d'), gb = cb.getContext('2d'), rnd = rng(3), paper = pal.bgRgb, inkD = pal.band[0], inkM = pal.band[1], inkL = pal.band[2];
+  g.setTransform(DPR, 0, 0, DPR, 0, 0); g.clearRect(0, 0, W, H);                 // the drawing, over…
+  gb.setTransform(DPR, 0, 0, DPR, 0, 0); gb.fillStyle = rgba(paper, 1); gb.fillRect(0, 0, W, H);   // …the paper; the sky's rays go between, alive
+  for (let k = 0; k < 900; k++) { gb.fillStyle = rgba(mix(paper, inkM, 0.25), 0.05 + rnd() * 0.06); gb.fillRect(rnd() * W, rnd() * H, 1 + rnd() * 2, 1); }   // paper grain
   const ink = g.createLinearGradient(cx - R0, cy + R0, cx + R0, cy - R0);          // the ink: dark brown low on the left to gold high on the right
   ink.addColorStop(0, rgba(inkD, 1)); ink.addColorStop(0.55, rgba(inkM, 1)); ink.addColorStop(1, rgba(inkL, 1));
   g.strokeStyle = ink; g.fillStyle = ink; g.lineCap = 'round'; g.lineJoin = 'round';
   g.save(); g.beginPath(); g.arc(cx, cy, R0, 0, TAU); g.clip();
-  // the sky: concentric rays, broken here and there like cut lines
+  // the sky: concentric rays, broken here and there like cut lines (kept as data: they're drawn live, rippling with the music)
+  ENG.arcs = [];
   for (let k = 0; k < 11; k++) {
-    const rr = R0 * (0.5 + k * 0.046); g.lineWidth = 1.1;
-    let a = Math.PI * (1.02 + rnd() * 0.05);
-    while (a < Math.PI * 1.98) { const len = 0.15 + rnd() * 0.6; g.beginPath(); g.arc(cx, cy + R0 * 0.18, rr, a, Math.min(Math.PI * 1.98, a + len)); g.stroke(); a += len + 0.03 + rnd() * 0.12; }
+    const segs = []; let a = Math.PI * (1.02 + rnd() * 0.05);
+    while (a < Math.PI * 1.98) { const len = 0.15 + rnd() * 0.6; segs.push([a, Math.min(Math.PI * 1.98, a + len)]); a += len + 0.03 + rnd() * 0.12; }
+    ENG.arcs.push({ k, segs });
   }
   // the sun, cross-hatched, and the crescent moon
   const sx = cx - R0 * 0.6, sy = cy - R0 * 0.5, sr = R0 * 0.085;
+  g.fillStyle = rgba(paper, 1); g.beginPath(); g.arc(sx, sy, sr, 0, TAU); g.fill(); g.fillStyle = ink;   // the rays pass behind it
   g.lineWidth = 1.4; g.beginPath(); g.arc(sx, sy, sr, 0, TAU); g.stroke();
   g.save(); g.beginPath(); g.arc(sx, sy, sr, 0, TAU); g.clip(); g.lineWidth = 1;
   for (let y = sy - sr; y < sy + sr; y += R0 * 0.012) { g.beginPath(); g.moveTo(sx - sr, y); g.lineTo(sx + sr, y); g.stroke(); }
   g.restore();
   const mx = cx + R0 * 0.52, my = cy - R0 * 0.6, mr = R0 * 0.11;
-  g.lineWidth = 1.5; g.beginPath(); g.arc(mx, my, mr, Math.PI * 0.55, Math.PI * 1.75); g.arc(mx + mr * 0.42, my - mr * 0.12, mr * 0.86, Math.PI * 1.7, Math.PI * 0.6, true); g.closePath(); g.stroke();
+  g.lineWidth = 1.5; g.beginPath(); g.arc(mx, my, mr, Math.PI * 0.55, Math.PI * 1.75); g.arc(mx + mr * 0.42, my - mr * 0.12, mr * 0.86, Math.PI * 1.7, Math.PI * 0.6, true); g.closePath();
+  g.fillStyle = rgba(paper, 1); g.fill(); g.fillStyle = ink; g.stroke();
   // curling clouds
   const curl = (x, y, r, dir) => { g.lineWidth = 1.2; g.beginPath(); for (let k = 0; k <= 60; k++) { const a = k / 60 * TAU * 1.25, rr = r * (1 - k / 60 * 0.65); const px = x + Math.cos(a * dir) * rr, py = y + Math.sin(a * dir) * rr; k ? g.lineTo(px, py) : g.moveTo(px, py); } g.lineTo(x + r * 1.8 * dir, y + r * 0.9); g.stroke(); };
   curl(cx + R0 * 0.68, cy - R0 * 0.45, R0 * 0.05, 1); curl(cx + R0 * 0.36, cy - R0 * 0.36, R0 * 0.04, -1); curl(cx - R0 * 0.36, cy - R0 * 0.3, R0 * 0.045, 1); curl(cx - R0 * 0.12, cy - R0 * 0.62, R0 * 0.035, -1);
@@ -5058,9 +5133,22 @@ function drawEngrave(dt) {
   const pal = P(), so = A.soft, sp = clamp(SPD, 0, 2.5), cx = W / 2, cy = H * 0.5, R0 = Math.min(W * 0.36, H * 0.46);
   ENG.t += dt * (0.4 + 0.6 * sp);
   ctx.globalCompositeOperation = 'source-over';
-  ctx.drawImage(engraveStatic(pal, cx, cy, R0), 0, 0, W, H);
+  const front = engraveStatic(pal, cx, cy, R0);
+  ctx.drawImage(ENG.back, 0, 0, W, H);
   const ink = ctx.createLinearGradient(cx - R0, cy + R0, cx + R0, cy - R0);
   ink.addColorStop(0, rgba(pal.band[0], 1)); ink.addColorStop(0.55, rgba(pal.band[1], 1)); ink.addColorStop(1, rgba(pal.band[2], 1));
+  if (A.kickN !== ENG.kick) { if (ENG.kick >= 0) ENG.rings.push(0); ENG.kick = A.kickN; if (ENG.rings.length > 4) ENG.rings.shift(); }
+  for (let i = ENG.rings.length - 1; i >= 0; i--) { ENG.rings[i] += dt * 0.8 * (0.6 + 0.4 * sp); if (ENG.rings[i] > 1.3) ENG.rings.splice(i, 1); }
+  ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, R0, 0, TAU); ctx.clip();
+  ctx.strokeStyle = ink; ctx.lineWidth = 1.1; ctx.lineCap = 'round';             // the sky's rays: each kick sends a swell out through them
+  for (const arc of ENG.arcs) {
+    const u = arc.k / 10; let off = Math.sin(ENG.t * 0.7 + arc.k * 0.8) * R0 * 0.0025 * (1 + so[1] * 2);
+    for (const f of ENG.rings) off += Math.exp(-((u - f) ** 2) * 45) * R0 * 0.02 * Math.max(0, 1 - f * 0.7);
+    const rr = R0 * (0.5 + arc.k * 0.046) + off;
+    for (const [a0, a1] of arc.segs) { ctx.beginPath(); ctx.arc(cx, cy + R0 * 0.18, rr, a0, a1); ctx.stroke(); }
+  }
+  ctx.restore();
+  ctx.drawImage(front, 0, 0, W, H);
   ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, R0, 0, TAU); ctx.clip();
   // the river, flowing past, its ripples livelier with the highs
   ctx.strokeStyle = ink; ctx.lineWidth = 1.1; ctx.lineCap = 'round';
@@ -5086,14 +5174,6 @@ function drawEngrave(dt) {
     ctx.stroke();
   }
   ctx.restore();
-  // a ring of light runs out through the sky's rays on each beat
-  if (A.kickN !== ENG.kick) { if (ENG.kick >= 0) ENG.rings.push(0); ENG.kick = A.kickN; if (ENG.rings.length > 5) ENG.rings.shift(); }
-  for (let i = ENG.rings.length - 1; i >= 0; i--) {
-    ENG.rings[i] += dt * 0.35 * (0.6 + 0.4 * sp);
-    const f = ENG.rings[i]; if (f > 1) { ENG.rings.splice(i, 1); continue; }
-    ctx.strokeStyle = rgba(pal.band[1], 0.55 * (1 - f)); ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.arc(cx, cy + R0 * 0.18, R0 * (0.5 + f * 0.48), Math.PI * 1.02, Math.PI * 1.98); ctx.stroke();
-  }
   ctx.restore();
 }
 
@@ -5115,12 +5195,19 @@ function drawLineart(dt) {
     for (let k = 0; k < 26; k++) { const x = r() * c.width, y = r() * c.height, rr = (0.05 + r() * 0.12) * c.width, gg = g.createRadialGradient(x, y, 0, x, y, rr); gg.addColorStop(0, rgba(r() < 0.5 ? light(bg, 0.06) : mix(bg, BLACK, 0.3), 0.5)); gg.addColorStop(1, rgba(bg, 0)); g.fillStyle = gg; g.fillRect(x - rr, y - rr, rr * 2, rr * 2); }
   }
   ctx.globalCompositeOperation = 'source-over'; ctx.imageSmoothingEnabled = true; ctx.drawImage(LINE.bg, 0, 0, W, H);
-  const mx = W * 0.6, my = H * 0.15, mr = MIN * 0.048;                            // the moon, glowing a little with the lows
-  const mg = ctx.createRadialGradient(mx, my, mr * 0.8, mx, my, mr * (2.4 + so[0]));
-  mg.addColorStop(0, rgba(moonC, 0.18 + so[0] * 0.15)); mg.addColorStop(1, rgba(moonC, 0)); ctx.fillStyle = mg; ctx.fillRect(mx - mr * 4, my - mr * 4, mr * 8, mr * 8);
-  const md = ctx.createRadialGradient(mx - mr * 0.3, my - mr * 0.3, mr * 0.1, mx, my, mr);
-  md.addColorStop(0, rgba(light(moonC, 0.12), 1)); md.addColorStop(1, rgba(mix(moonC, lineC, 0.5), 1));
-  ctx.fillStyle = md; ctx.beginPath(); ctx.arc(mx, my, mr, 0, TAU); ctx.fill();
+  const k = skyState(), mx = W * 0.6, mr = MIN * 0.048;                          // a gold moon (or sun), glowing a little with the lows
+  for (const [a, hgt, isSun] of [[k.moonA, k.moonH, false], [k.sunA, k.sunH, true]]) {
+    if (a < 0.01) continue;
+    const my = H * (0.44 - 0.29 * hgt), c = isSun ? mix(mix(moonC, [232, 150, 84], 0.55), [222, 110, 70], clamp(1 - hgt, 0, 1) * 0.6) : moonC;
+    ctx.save(); ctx.globalAlpha = a;
+    const mg = ctx.createRadialGradient(mx, my, mr * 0.8, mx, my, mr * (2.4 + so[0]));
+    mg.addColorStop(0, rgba(c, 0.18 + so[0] * 0.15)); mg.addColorStop(1, rgba(c, 0)); ctx.fillStyle = mg; ctx.fillRect(mx - mr * 4, my - mr * 4, mr * 8, mr * 8);
+    const md = ctx.createRadialGradient(mx - mr * 0.3, my - mr * 0.3, mr * 0.1, mx, my, mr);
+    md.addColorStop(0, rgba(light(c, 0.12), 1)); md.addColorStop(1, rgba(mix(c, lineC, 0.5), 1));
+    ctx.fillStyle = md; ctx.beginPath(); ctx.arc(mx, my, mr, 0, TAU); ctx.fill();
+    if (!isSun && k.phase > 0.01) { ctx.save(); ctx.beginPath(); ctx.arc(mx, my, mr + 0.5, 0, TAU); ctx.clip(); ctx.fillStyle = rgba(mix(bg, BLACK, 0.1), 0.95); ctx.beginPath(); ctx.arc(mx - mr * 2 * (1 - k.phase), my - mr * 0.12 * (1 - k.phase), mr * 1.02, 0, TAU); ctx.fill(); ctx.restore(); }
+    ctx.restore();
+  }
   ctx.lineJoin = 'round'; ctx.lineCap = 'round';
   LINE_PEAKS.forEach(([S, L, Rf, sf], pi) => {
     const sx = S[0] * W, sy = S[1] * H, lx = L[0] * W, ly = L[1] * H, rx = Rf[0] * W, ry = Rf[1] * H, fx = sf * W, fy = Math.max(ly, ry) + H * 0.05;
@@ -5266,7 +5353,7 @@ const palDefault = id => Math.max(0, PALETTES.findIndex(p => p.name === (GENRE_B
 
 S.favs = Array.isArray(S.favs) ? S.favs.filter(id => MODE_BY_ID[id]) : [];
 if (!BG_STYLES.some(x => x[0] === S.bg)) S.bg = 'stars';
-if (!['auto', 'sun', 'sunset', 'moon', 'crescent'].includes(S.sky)) S.sky = 'auto';
+if (!['auto', 'sun', 'sunset', 'moon', 'crescent', 'cycle'].includes(S.sky)) S.sky = 'auto';
 if (!['subs', 'karaoke', 'behind', 'react', 'smart', 'top'].includes(S.lyStyle)) S.lyStyle = 'subs';
 if (!['title', 'lyrics', 'custom'].includes(S.textSrc)) S.textSrc = 'title';
 if (!['card', 'text'].includes(S.npStyle)) S.npStyle = 'card';
@@ -5728,15 +5815,16 @@ function startLyDrag(e, resize) {
   const el = $('#lyrics'), r = el.getBoundingClientRect();
   const b0 = S.lyBox ? { ...S.lyBox, y: S.lyBox.y - LYL.lift / innerHeight } : { x: (r.left + r.width / 2) / innerWidth, y: (r.top + r.height / 2) / innerHeight, s: 1 };   // start from where it shows (lifted or not)
   const sx = e.clientX, sy = e.clientY;
+  if (!S.lyBox) R.lyHome = [b0.x * innerWidth, b0.y * innerHeight];             // where the lyrics sit by default, to snap back to
   el.classList.add('dragging'); LYL.lift = 0; el.style.setProperty('--lylift', '0px');
   const move = ev => {
     const d = resize === 'tr' ? ev.clientX - sx - (ev.clientY - sy) : ev.clientX - sx + ev.clientY - sy;   // the top-right icon grows up and out
     if (resize) S.lyBox = { ...b0, s: clamp(b0.s * (1 + d / 260), 0.6, 2.5) };
-    else S.lyBox = { ...b0, x: clamp(b0.x + (ev.clientX - sx) / innerWidth, 0.05, 0.95), y: clamp(b0.y + (ev.clientY - sy) / innerHeight, 0.05, 0.95) };
+    else { const [x, y] = snapDrag((b0.x + (ev.clientX - sx) / innerWidth) * innerWidth, (b0.y + (ev.clientY - sy) / innerHeight) * innerHeight, R.lyHome); S.lyBox = { ...b0, x: clamp(x / innerWidth, 0.05, 0.95), y: clamp(y / innerHeight, 0.05, 0.95) }; }
     applyLyBox(); wake();
   };
   const up = ev => {
-    el.classList.remove('dragging'); removeEventListener('pointermove', move); removeEventListener('pointerup', up);
+    el.classList.remove('dragging'); removeEventListener('pointermove', move); removeEventListener('pointerup', up); endSnap();
     setTimeout(liftLyrics, 30);
     if (resize === 'tr' && Math.hypot(ev.clientX - sx, ev.clientY - sy) < 4) {   // a click: the next size
       const cur = b0.s, sizes = [0.8, 1, 1.3, 1.7, 2.2];
@@ -6143,29 +6231,53 @@ for (const id of ['bluehour', 'sundown', 'dusk']) TIMER_SPOT[id] = ['front', 0.1
 TIMER_SPOT.engrave = ['front', 0.11, 0.6, 'dark'];                               // dark ink on the paper
 TIMER_SPOT.lineart = ['front', 0.17, 0.72];
 TIMER_SPOT.terrain = ['front', 0.2, 0.8];
-const BIGEL = {};
+const BIGEL = {}, LUMC = document.createElement('canvas'); LUMC.width = 12; LUMC.height = 6;
+const LUMG = LUMC.getContext('2d', { willReadFrequently: true });
+function areaLum(b) {                                                            // how bright the scene is behind a box (0 dark … 1 light)
+  try {
+    LUMG.clearRect(0, 0, 12, 6);
+    const sx = Math.max(0, b.x), sy = Math.max(0, b.y), sw = Math.min(W - sx, b.w), sh = Math.min(H - sy, b.h);
+    if (sw < 4 || sh < 4) return null;
+    LUMG.drawImage(bgc, (sx + (R.cvX || 0)) * (bgc.width / innerWidth), (sy + (R.cvY || 0)) * (bgc.height / innerHeight), sw * (bgc.width / innerWidth), sh * (bgc.height / innerHeight), 0, 0, 12, 6);
+    LUMG.drawImage(canvas, sx * DPR, sy * DPR, sw * DPR, sh * DPR, 0, 0, 12, 6);
+    const d = LUMG.getImageData(0, 0, 12, 6).data; let t = 0;
+    for (let i = 0; i < d.length; i += 4) t += (0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]) / 255;
+    return t / (d.length / 4);
+  } catch (e) { return null; }
+}
 function drawBigTimer(dt) {
   const live = ST.tmRun || (ST.tmLeft > 0 && ST.tmLeft < S.study.timerMin * 60 - 0.5);
   if (S.bigTimer && !live && !timerJustDone()) S.bigTimer = false;
   if (S.bigSw && !(ST.swRun || swSecs() > 0)) S.bigSw = false;
   const free = R.running && !(S.study.on && R.studyCards);
   for (const key in BIG) { const b = BIG[key]; b.k += ((free && S[BIG_KEY[key]] ? 1 : 0) - b.k) * Math.min(1, dt * 3.2); }
-  const spot = TIMER_SPOT[S.mode] || ['behind', 0.5], front = spot[0] === 'front', style = spot[3] || spot[0];
+  const mpSkin = document.body.classList.contains('skin-mp');
+  const spot = mpSkin ? ['front', 0.17, 0.6, 'mp'] : TIMER_SPOT[S.mode] || ['behind', 0.5], front = spot[0] === 'front', style = spot[3] || spot[0];
+  if (R.bigInkMode !== S.mode) { R.bigInkMode = S.mode; R.bigInk = {}; }
   const big = (front ? clamp(MIN * 0.17, 52, 200) : clamp(MIN * 0.22, 64, 250)) * (spot[2] || 1);
   // a stack: the first one shown is the big one, the others sit under it, smaller
-  let cursor = null, first = true;
+  let cursor = null, first = true, hc = null, hfirst = true;
+  R.bigInk = R.bigInk || {};
   for (const key of ['clock', 'tm', 'sw']) {
     const b = BIG[key];
     if (b.k < 0.005) { b.box = null; continue; }
-    const e = b.k * b.k * (3 - 2 * b.k), size0 = first ? big * (key === 'clock' ? 1.08 : 1) : big * 0.45, pos = S.bigPos && S.bigPos[key];
+    const e = b.k * b.k * (3 - 2 * b.k), size0 = first ? big * (key === 'clock' ? 1.08 : 1) : big * 0.45, pos = !mpSkin && S.bigPos && S.bigPos[key];   // in the player: always at the top of its screen
     let ty;
+    const topY = Math.max(spot[1] === 'ridge' ? H * (0.315 + C3.py * 0.06) - size0 * 0.25 : H * spot[1], (R.stripBottom || 12) + size0 * 0.82);   // never under the strip
+    const hs = hfirst ? size0 : big * 0.45, homeY = hc == null ? topY : hc + big * 0.1 + hs * 0.75; hc = homeY + hs * 0.62; hfirst = false;
+    b.home = [W / 2, homeY];                                                     // where it goes when nobody moved it (for snapping back)
     if (pos) ty = pos.y * H;
-    else if (cursor == null) ty = Math.max(spot[1] === 'ridge' ? H * (0.315 + C3.py * 0.06) - size0 * 0.25 : H * spot[1], (R.stripBottom || 12) + size0 * 0.82);   // never under the strip
+    else if (cursor == null) ty = topY;
     else ty = cursor + big * 0.1 + size0 * 0.75;
     if (!pos) cursor = ty + size0 * 0.62;
     first = false;
+    if (b.box && style !== 'behind' && style !== 'mp' && frameNo % 10 === 0) {                      // dark ink on a light scene, white on a dark one (with some hysteresis)
+      const l = areaLum(b.box);
+      if (l != null) R.bigInk[key] = l > 0.6 ? 'dark' : l < 0.45 ? 'light' : (R.bigInk[key] || (style === 'dark' ? 'dark' : 'light'));
+    }
     const tx = pos ? pos.x * W : W / 2, f = b.from || [W / 2, 30, 22];
-    b.box = bigItem(key, e, f[0] + (tx - f[0]) * e, f[1] + (ty - f[1]) * e, f[2] + (size0 - f[2]) * e, style);
+    const ink = style === 'behind' || style === 'mp' ? style : (R.bigInk[key] || (style === 'dark' ? 'dark' : 'light')) === 'dark' ? 'dark' : 'front';
+    b.box = bigItem(key, e, f[0] + (tx - f[0]) * e, f[1] + (ty - f[1]) * e, f[2] + (size0 - f[2]) * e, ink);
   }
   for (const key in BIG) {                                                       // the hover / drag handles follow what's drawn
     const el = BIGEL[key] || (BIGEL[key] = $(`.bigBox[data-big="${key}"]`)), b = BIG[key].box, show = !!b && BIG[key].k > 0.6;
@@ -6184,8 +6296,27 @@ function bigItem(key, e, cx, cy, size, style) {
   else if (key === 'tm') { txt = fmtClock(Math.ceil(Math.max(0, ST.tmLeft))); label = (S.study.label || 'Focus').toUpperCase(); bar = clamp(1 - ST.tmLeft / (S.study.timerMin * 60), 0, 1); }
   else { txt = fmtClock(swSecs(), true); label = 'STOPWATCH'; }
   ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.font = `200 ${size}px ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`;
+  const mp = style === 'mp', MPF = 'Tahoma, Verdana, "Segoe UI", sans-serif';
+  ctx.font = mp ? `400 ${size}px ${MPF}` : `200 ${size}px ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`;
   const tw = ctx.measureText(txt).width;
+  if (mp) {                                                                      // the player's own readout: a glassy panel, pale blue digits in an old Windows face
+    const pw = Math.max(tw, size * 2.3) + size * 0.5, ph = size * 1.62, px = cx - pw / 2, py = cy - size * 0.86;
+    ctx.globalAlpha = e;
+    const pg = ctx.createLinearGradient(0, py, 0, py + ph); pg.addColorStop(0, 'rgba(26,40,70,.82)'); pg.addColorStop(0.5, 'rgba(6,14,32,.86)'); pg.addColorStop(1, 'rgba(10,22,48,.86)');
+    ctx.fillStyle = pg; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(px, py, pw, ph, 8) : ctx.rect(px, py, pw, ph); ctx.fill();
+    ctx.strokeStyle = 'rgba(120,170,255,.45)'; ctx.lineWidth = 1; ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,.08)'; ctx.fillRect(px + 2, py + 2, pw - 4, ph * 0.42);
+    ctx.shadowColor = 'rgba(80,160,255,.75)'; ctx.shadowBlur = size * 0.12; ctx.fillStyle = '#dcefff'; ctx.fillText(txt, cx, cy); ctx.shadowBlur = 0;
+    ctx.font = `700 ${Math.max(11, size * 0.12)}px ${MPF}`; ctx.fillStyle = 'rgba(170,205,255,.85)';
+    ctx.fillText(key === 'clock' ? label : label, cx, cy - size * 0.62);
+    if (bar != null) {
+      const bw = size * 2.3, by = cy + size * 0.6, bg2 = ctx.createLinearGradient(0, by, 0, by + 4);
+      ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(cx - bw / 2, by, bw, 4);
+      bg2.addColorStop(0, '#9fd4ff'); bg2.addColorStop(1, '#2f7bff'); ctx.fillStyle = bg2; ctx.fillRect(cx - bw / 2, by, bw * bar, 4);
+    }
+    ctx.restore();
+    return { x: px, y: py, w: pw, h: ph };
+  }
   if (dark) {                                                                    // dark digits on a bright scene (Breathe's orb)
     ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = e * 0.85;
     ctx.shadowColor = 'rgba(255,255,255,.35)'; ctx.shadowBlur = size * 0.08; ctx.fillStyle = 'rgba(14,10,30,.9)'; ctx.fillText(txt, cx, cy); ctx.shadowBlur = 0;
@@ -6509,6 +6640,7 @@ function frame(nowMs) {
     stepC3(dt);
     if (S.cursor) cursorTrail(dt);
     drawSmartLyrics();
+    tickSky(dt);
     drawBigTimer(dt);
   } catch (e) { drawFault(e); }
   ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
@@ -6532,6 +6664,16 @@ function setSrcLabel(t) { $('#src').textContent = t; $('#src').title = t; }
 function showHud() { if (R.hud && R.running) { $('#hud').classList.remove('hidden'); document.body.classList.add('hud-on'); liftLyrics(); } }
 function hideHud() { $('#hud').classList.add('hidden'); document.body.classList.remove('hud-on'); liftLyrics(); }
 // 5 s without movement (and the pointer not on the controls): controls and unpinned overlays fade away
+function snapDrag(cx, cy, home) {                                             // snap a dragged item's centre to the screen's middle or its first place
+  const T = 12, mx = innerWidth / 2, my = innerHeight / 2; let gx = false, gy = false, hit = false;
+  if (home && Math.hypot(cx - home[0], cy - home[1]) < T * 1.6) { cx = home[0]; cy = home[1]; hit = true; }
+  else { if (Math.abs(cx - mx) < T) { cx = mx; gx = true; } if (Math.abs(cy - my) < T) { cy = my; gy = true; } }
+  const X = $('#guideX'), Y = $('#guideY'), O = $('#guideO');
+  X.classList.toggle('on', gx); X.style.left = mx + 'px'; Y.classList.toggle('on', gy); Y.style.top = my + 'px';
+  O.classList.toggle('on', !!home); O.classList.toggle('hit', hit); if (home) { O.style.left = home[0] + 'px'; O.style.top = home[1] + 'px'; }
+  return [cx, cy, hit];
+}
+function endSnap() { for (const id of ['#guideX', '#guideY', '#guideO']) $(id).classList.remove('on'); }
 function idleByTap(e) {                                                         // a click (or tap) that hides everything
   R.still = { x: e.clientX, y: e.clientY }; goIdle();
   R.brandDimAt = performance.now() + 4000;                                       // the logo stays a moment, then fades
@@ -6641,7 +6783,7 @@ function setMode(id) {
   if (!MODE_BY_ID[id]) return;
   takeControl();
   const prevMode = S.mode;
-  S.mode = id; S.modeBy[S.genre] = id;
+  S.mode = id; S.modeBy[S.genre] = id; SKYT.v = null;
   R.particles.length = 0; R.cycleT = 0;
   if (prevMode === 'tide' && id !== 'tide' && S.sens !== 1) S.sens = 1;           // leaving Tide puts Sensitivity back to 1×
   resetView();                                                                   // a new visual starts in its default view
@@ -6682,13 +6824,15 @@ function applyUI() {
   $$('#trailOpts [data-trail]').forEach(b => b.classList.toggle('on', b.dataset.trail === S.trail));
   $('#trailRow').hidden = !S.cursor;
   for (const f of ROW_UPD) f();
-  const skyOn = S.mode === 'tide' || S.mode === 'daydream';
+  const skyOn = SKY_MODES.includes(S.mode);
   $('#skyBtn').hidden = !skyOn;
   if (skyOn) {
-    $('#skyBtn').textContent = { auto: '◐', sun: '☀', sunset: '◒', moon: '●', crescent: '☾' }[S.sky];
+    $('#skyBtn').textContent = { auto: '◐', sun: '☀', sunset: '◒', moon: '●', crescent: '☾', cycle: '↻' }[S.sky];
     const k = S.sky; if ($('#skyOpts').dataset.k !== k) { $('#skyOpts').dataset.k = k; $('#skyOpts').innerHTML = SKIES.map(([id, n]) => `<button data-sky="${id}" class="${id === k ? 'on' : ''}">${n}</button>`).join(''); }
   } else if (!$('#popSky').hidden) $('#popSky').hidden = true;
   document.body.classList.toggle('skin-y2k', S.genre === 'retro');
+  document.body.classList.toggle('hud-mini', !!S.hudMini); $('#hudMini').hidden = !S.hudMini;
+  if (S.hudMini) $('#hmLabel').textContent = `${genre().name} · ${curMode().name}`;
   const mpOn = S.genre === 'retro' && R.running;
   if (mpOn !== document.body.classList.contains('skin-mp')) {
     document.body.classList.toggle('skin-mp', mpOn); $('#mp').hidden = !mpOn;
@@ -6994,7 +7138,20 @@ for (const id of ['#genres', '#splashGenres']) $(id).addEventListener('click', e
   const b = e.target.closest('button[data-genre]'); if (b) { setGenre(b.dataset.genre); wake(); }
 });
 $('#modes').addEventListener('click', e => { const b = e.target.closest('button[data-mode]'); if (b) setMode(b.dataset.mode); });
+$('#modes').addEventListener('mouseover', e => {                                // hovering the chip of a scene with a sky (the one on screen) opens the sky menu
+  const b = e.target.closest('button[data-mode]');
+  if (TOUCH || !b || b.dataset.mode !== S.mode || !SKY_MODES.includes(S.mode)) return;
+  clearTimeout(popT); popT = setTimeout(() => showPop('popSky'), $$('.pop:not([hidden])').length ? 0 : 220);
+});
+$('#modes').addEventListener('mouseout', e => {
+  const b = e.target.closest('button[data-mode]');
+  if (TOUCH || !b || b.contains(e.relatedTarget) || b.dataset.mode !== S.mode || !SKY_MODES.includes(S.mode)) return;
+  clearTimeout(popT); popT = setTimeout(() => { const el = $('#popSky'); if (!el.hidden && !el.matches(':hover') && !$('#skyBtn').matches(':hover')) { el.hidden = true; applyUI(); } }, 420);
+});
 $('#favBtn').addEventListener('click', toggleFav);
+$('#hudMin').addEventListener('click', e => { e.stopPropagation(); closePops(); S.hudMini = true; applyUI(); save(); wake(); });
+for (const id of ['#hmLabel', '#hmOpen']) $(id).addEventListener('click', e => { e.stopPropagation(); S.hudMini = false; applyUI(); save(); wake(); });
+for (const [id, d] of [['#hmPrev', -1], ['#hmNext', 1]]) $(id).addEventListener('click', e => { e.stopPropagation(); stepMode(d); applyUI(); wake(); });
 { // the opening logo: gone after 3 s, or straight away on a click or a key
   const intro = $('#intro'), skip = () => { if (!intro.isConnected) return; intro.classList.add('out'); setTimeout(() => intro.remove(), 500); removeEventListener('keydown', skip, true); };
   intro.addEventListener('click', skip); addEventListener('keydown', skip, true); setTimeout(() => intro.remove(), 4100);
@@ -7006,7 +7163,8 @@ for (const [id, d] of [['#visPrev', -1], ['#visNext', 1]]) $(id).addEventListene
 $('#skyOpts').addEventListener('click', e => {
   const b = e.target.closest('[data-sky]'); if (!b) return;
   S.sky = b.dataset.sky; applyUI(); save();
-  toast('Sky: ' + SKIES.find(x => x[0] === S.sky)[1] + (S.sky === 'auto' ? ' (follows the time of day)' : ''));
+  if (S.sky === 'cycle') SKYT.cyc = (SKY_ORDER.indexOf(SKY_ORDER[Math.round(SKYT.v || 0) % 4])) * 20;   // the cycle starts from where the sky is
+  toast('Sky: ' + SKIES.find(x => x[0] === S.sky)[1] + (S.sky === 'auto' ? (SKY_HOME[S.mode] ? ' (this scene\'s own sky)' : ' (follows the time of day)') : S.sky === 'cycle' ? ' (sun, sunset, full moon, crescent, about 20 s each)' : ''));
 });
 $('#sens').addEventListener('input', e => setSens(e.target.value));
 $('#speed').addEventListener('input', e => setSpeed(+e.target.value));
@@ -7106,7 +7264,7 @@ $('#np').addEventListener('click', e => {
 function placeNp() {
   const el = $('#np'), p = S.npPos;
   el.classList.toggle('placed', !!p);
-  if (!p) { el.style.left = ''; el.style.top = ''; return; }
+  if (!p) { el.style.left = ''; el.style.top = ''; const h = el.getBoundingClientRect(); if (h.width) R.npHome = [h.left + h.width / 2, h.top + h.height / 2]; return; }
   const r = el.getBoundingClientRect();
   el.style.left = clamp(p.x * innerWidth, 6, Math.max(6, innerWidth - Math.max(r.width, 300) - 6)) + 'px';
   el.style.top = clamp(p.y * innerHeight, 6, Math.max(6, innerHeight - r.height - 6)) + 'px';
@@ -7118,9 +7276,10 @@ $('#np').addEventListener('pointerdown', e => {
   const move = ev => {
     if (!moved && Math.hypot(ev.clientX - sx, ev.clientY - sy) < 6) return;
     moved = true; el.classList.add('dragging');
-    S.npPos = { x: (r.left + ev.clientX - sx) / innerWidth, y: (r.top + ev.clientY - sy) / innerHeight }; placeNp(); wake();
+    const home = R.npHome, [x, y, hit] = snapDrag(r.left + r.width / 2 + ev.clientX - sx, r.top + r.height / 2 + ev.clientY - sy, home);
+    S.npPos = hit ? null : { x: (x - r.width / 2) / innerWidth, y: (y - r.height / 2) / innerHeight }; placeNp(); wake();
   };
-  const up = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); el.classList.remove('dragging'); if (moved) save(); };
+  const up = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); el.classList.remove('dragging'); endSnap(); if (moved) save(); };
   addEventListener('pointermove', move); addEventListener('pointerup', up);
 });
 $('#np').addEventListener('dblclick', e => { if (e.target.closest('button, input, .npbar') || S.npMin) return; S.npPos = null; placeNp(); save(); toast('The song card is back in its corner.'); });
@@ -7240,7 +7399,8 @@ function brandBeat() {                                                         /
   b.classList.remove('beat'); void b.offsetWidth; b.classList.add('beat');
   clearTimeout(brandBeat.t); brandBeat.t = setTimeout(() => b.classList.remove('beat'), 2400);
 }
-setInterval(brandBeat, 30000);   // the setup page, with "← Back to the visuals"
+setInterval(brandBeat, 30000);
+$('#brand').addEventListener('mouseenter', () => { const n = performance.now(); if (n - (R.brandHoverT || 0) > 2200) { R.brandHoverT = n; brandBeat(); } });   // the setup page, with "← Back to the visuals"
 $('#askNpIn').addEventListener('keydown', e => { if (e.key === 'Enter') askNowPlaying(e.target.value); });
 $('#askNp .askOpen').addEventListener('click', () => { $('#askNp').classList.remove('mini'); $('#askNpIn').focus(); $('#askNpIn').select(); });
 $('#askNp [data-ask="close"]').addEventListener('click', () => { R.askOff = true; applyOverlays(); });
@@ -7259,9 +7419,10 @@ $('#stStrip').addEventListener('pointerdown', e => {
   const move = ev => {
     if (!moved && Math.hypot(ev.clientX - sx, ev.clientY - sy) < 5) return;
     moved = true; el.classList.add('dragging');
-    S.stripPos = { x: (r.left + ev.clientX - sx) / innerWidth, y: (r.top + ev.clientY - sy) / innerHeight }; placeStrip(); wake();
+    const home = [innerWidth / 2, 12 + r.height / 2], [x, y, hit] = snapDrag(r.left + r.width / 2 + ev.clientX - sx, r.top + r.height / 2 + ev.clientY - sy, home);
+    S.stripPos = hit ? null : { x: (x - r.width / 2) / innerWidth, y: (y - r.height / 2) / innerHeight }; placeStrip(); wake();
   };
-  const up = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); el.classList.remove('dragging'); if (moved) save(); };
+  const up = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); el.classList.remove('dragging'); endSnap(); if (moved) save(); };
   addEventListener('pointermove', move); addEventListener('pointerup', up);
 });
 $$('.bigBox').forEach(box => {
@@ -7270,17 +7431,19 @@ $$('.bigBox').forEach(box => {
   box.addEventListener('pointerdown', e => {
     if (e.target.closest('.bigMin')) return;
     const b = BIG[key].box; if (!b) return;
-    const sx = e.clientX, sy = e.clientY, cx0 = b.x + b.w / 2, cy0 = b.y + b.h * (0.82 / 1.55);
-    let moved = false;
+    const sx = e.clientX, sy = e.clientY, cx0 = b.x + b.w / 2, cy0 = b.y + b.h * (0.82 / 1.55), ox = R.cvX || 0, oy = R.cvY || 0;
+    const home = BIG[key].home && [BIG[key].home[0] + ox, BIG[key].home[1] + oy];
+    let moved = false, atHome = false;
     const move = ev => {
       if (!moved && Math.hypot(ev.clientX - sx, ev.clientY - sy) < 5) return;
       moved = true; box.classList.add('dragging');
-      S.bigPos = { ...(S.bigPos || {}), [key]: { x: clamp((cx0 + ev.clientX - sx) / W, 0.04, 0.96), y: clamp((cy0 + ev.clientY - sy) / H, 0.06, 0.94) } };
+      const [x, y, hit] = snapDrag(cx0 + ev.clientX - sx + ox, cy0 + ev.clientY - sy + oy, home); atHome = hit;
+      S.bigPos = { ...(S.bigPos || {}), [key]: { x: clamp((x - ox) / W, 0.04, 0.96), y: clamp((y - oy) / H, 0.06, 0.94) } };
       wake();
     };
     const up = ev => {
-      removeEventListener('pointermove', move); removeEventListener('pointerup', up); box.classList.remove('dragging');
-      if (moved) { save(); return; }
+      removeEventListener('pointermove', move); removeEventListener('pointerup', up); box.classList.remove('dragging'); endSnap();
+      if (moved) { if (atHome && S.bigPos) { delete S.bigPos[key]; S.bigPos = { ...S.bigPos }; } save(); return; }
       if (ev.pointerType !== 'mouse') { box.classList.toggle('open'); clearTimeout(box._t); box._t = setTimeout(() => box.classList.remove('open'), 4000); return; }
       if (!S.cursor && !document.body.classList.contains('idle')) idleByTap(ev);   // like a click on the visual
     };
