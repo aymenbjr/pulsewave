@@ -439,7 +439,7 @@ with open(os.path.join(APP, "index.html"), "w", encoding="utf-8", newline="\n") 
 print("wrote", os.path.join(APP, "index.html"), os.path.getsize(os.path.join(APP, "index.html")), "bytes")
 
 # ---------------------------------------------------------------- the app's description and icons
-VERSION = "1.1.0"
+VERSION = "1.2.0"
 info = {
     "id": "com.pulsewave.tv", "version": VERSION, "vendor": "Pulsewave", "type": "web", "main": "index.html",
     "title": "Pulsewave", "icon": "icon.png", "largeIcon": "largeIcon.png", "splashBackground": "splash.png",

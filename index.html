@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-fLK8L72olGQdp5+EXnTWaEet7iIX1AzDOOQ/zHykgMA='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: data:; connect-src 'self' https://api.spotify.com https://accounts.spotify.com https://lrclib.net https://api.open-meteo.com https://geocoding-api.open-meteo.com https://nominatim.openstreetmap.org https://soundcloud.com https://www.youtube.com; frame-src https://www.youtube-nocookie.com https://w.soundcloud.com; font-src 'self' data:; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-G+d1JkWrRwucQtk0LZKILedz0wNUWHFIOnL5gEdHF+k='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: data:; connect-src 'self' https://api.spotify.com https://accounts.spotify.com https://lrclib.net https://api.open-meteo.com https://geocoding-api.open-meteo.com https://nominatim.openstreetmap.org https://soundcloud.com https://www.youtube.com; frame-src https://www.youtube-nocookie.com https://w.soundcloud.com; font-src 'self' data:; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -265,6 +265,16 @@
   #np.min .npi, #np.min .npMinBtn, #np.min .npGrip, #np.min .pin, #np.min .x { display: none; }
   #np.min #npCover { width: 40px !important; height: 40px !important; border-radius: 50% !important; opacity: 1 !important; }
   #np.min.nocover::before { content: '♪'; display: grid; place-items: center; width: 40px; height: 40px; font-size: 18px; }
+  /* the big time, timer and stopwatch: an invisible handle over each, to drag it; hovering shows ⤡ to send it back to the strip */
+  .bigBox { position: fixed; z-index: 2; border-radius: 24px; cursor: grab; touch-action: none; transition: background .3s ease, box-shadow .3s ease; }
+  .bigBox[hidden] { display: none; }
+  .bigBox:hover, .bigBox.open, .bigBox.dragging { background: rgba(255,255,255,.03); box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); }
+  .bigBox.dragging { cursor: grabbing; transition: none; }
+  .bigMin { position: absolute; top: 8px; right: 8px; width: 30px; height: 30px; padding: 0; border-radius: 50%; opacity: 0; pointer-events: none; transition: opacity .25s ease;
+    background: rgba(0,0,0,.55); border: 1px solid rgba(255,255,255,.18); display: grid; place-items: center; }
+  .bigBox:hover .bigMin, .bigBox.open .bigMin { opacity: .9; pointer-events: auto; }
+  .bigMin svg { width: 14px; height: 14px; fill: none; stroke: #fff; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  body.idle .bigBox:not(:hover) { box-shadow: none; background: none; }
   /* the cover in the middle of Orbit, Pulse and Halo: hover it for a small spin button (or click / tap the cover) */
   #discBtn { position: fixed; z-index: 3; left: 0; top: 0; transform: translate(-50%, -50%); padding: 6px 12px; border-radius: 999px;
     border: 1px solid rgba(255,255,255,.28); background: rgba(12,10,24,.6); backdrop-filter: blur(8px); color: #fff; font-size: 12px; font-weight: 600; line-height: 1;
@@ -448,36 +458,44 @@
   body.hud-on #study { padding-bottom: 252px; }                 /* the cards move up, clear of the controls */
   @media (max-height: 900px) { .st-clock .st-big { font-size: clamp(56px, min(9vw, 13vh), 120px); } #study { padding-top: 64px; } }
   /* compact study strip: the numbers in a row at the top while the visuals take over */
-  #stStrip { position: fixed; z-index: 3; top: calc(12px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
-    display: flex; align-items: center; gap: 20px; padding: 7px 20px; background: rgba(0,0,0,.32); border: 1px solid rgba(255,255,255,.08);
-    border-radius: 999px; backdrop-filter: blur(8px); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  /* the strip behaves like a Dynamic Island: a compact black pill with just the numbers, that grows smoothly
+     (with a little spring) to show its buttons while the pointer is on it, and settles back a moment after */
+  #stStrip { --isl: cubic-bezier(.34,1.32,.64,1); position: fixed; z-index: 3; top: calc(12px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
+    display: flex; align-items: center; gap: 18px; padding: 7px 18px; background: rgba(0,0,0,.62); border: 1px solid rgba(255,255,255,.07);
+    border-radius: 999px; backdrop-filter: blur(10px); font-variant-numeric: tabular-nums; white-space: nowrap;
+    transition: padding .5s var(--isl) .15s, gap .5s var(--isl) .15s, box-shadow .4s ease .15s; }
+  #stStrip:hover, #stStrip:focus-within, #stStrip.open { padding: 10px 22px; gap: 22px; box-shadow: 0 10px 34px rgba(0,0,0,.4); transition-delay: 0s; }
+  #stStrip.empty { display: none !important; }
   #stStrip[hidden] { display: none; }
   #stStrip.placed { transform: none; }
   #stStrip.dragging { cursor: grabbing; transition: none; }
-  .ssGrip { order: -1; cursor: grab; color: var(--dim); font-size: 14px; opacity: 0; transition: opacity .15s; margin-right: -8px; user-select: none; touch-action: none; }
-  #stStrip:hover .ssGrip, body.touch .ssGrip { opacity: .8; }
+  .ssGrip { order: -1; cursor: grab; color: var(--dim); font-size: 14px; user-select: none; touch-action: none; display: inline-block; overflow: hidden;
+    width: 0; margin-right: -18px; opacity: 0; transition: width .5s var(--isl) .15s, margin .5s var(--isl) .15s, opacity .2s ease .15s; }
+  #stStrip:hover .ssGrip, #stStrip:focus-within .ssGrip, #stStrip.open .ssGrip { width: 10px; margin-right: -8px; opacity: .8; transition-delay: 0s; }
   #stStrip .ss { display: flex; align-items: baseline; gap: 7px; font-size: 22px; font-weight: 300; position: relative; }
   #stStrip .ss[hidden] { display: none; }
   #stStrip .ss small { font-size: 11.5px; color: var(--dim); font-weight: 550; }
-  #stStrip .ss + .ss::before { content: ''; position: absolute; left: -11px; top: 20%; height: 60%; width: 1px; background: rgba(255,255,255,.14); }
+  #stStrip .ss:not(.first)::before { content: ''; position: absolute; left: -10px; top: 20%; height: 60%; width: 1px; background: rgba(255,255,255,.14); transition: left .5s var(--isl) .15s; }
+  #stStrip:hover .ss:not(.first)::before, #stStrip.open .ss:not(.first)::before { left: -12px; transition-delay: 0s; }
   #stStrip .ss .wxi svg { width: 18px; height: 18px; align-self: center; }
   #ssTmBar { position: absolute; left: 0; right: 0; bottom: -5px; height: 2px; background: rgba(255,255,255,.12); border-radius: 1px; overflow: hidden; }
   #ssTmBar u { display: block; height: 100%; width: 0; background: var(--mid); }
   #stStrip.done { animation: ding 1s ease-in-out 3; }
-  .ssx { width: 20px; height: 20px; padding: 0; font-size: 13px; line-height: 1; border-radius: 50%; align-self: center; margin-left: 2px; opacity: 0; transition: opacity .15s; }
+  .ssx { width: 0; min-width: 0; height: 20px; padding: 0; font-size: 13px; line-height: 1; border-radius: 50%; align-self: center; margin-left: 0; border-width: 0;
+    overflow: hidden; opacity: 0; pointer-events: none; transition: width .5s var(--isl) .15s, margin .5s var(--isl) .15s, opacity .2s ease .15s, border-width .2s .15s; }
+  #stStrip:hover .ssx, #stStrip:focus-within .ssx, #stStrip.open .ssx { width: 20px; margin-left: 3px; border-width: 1px; opacity: .8; pointer-events: auto; transition-delay: 0s; }
   .ssBig svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; display: block; margin: auto; }
   .ssBig .i-in, .ssBig.on .i-out { display: none; } .ssBig.on .i-in { display: inline; }
-  #stStrip:hover .ssx, #stStrip:focus-within .ssx, body.touch .ssx { opacity: .8; }
-  .ssCfg { display: none; align-items: center; gap: 4px; align-self: center; }
-  #stStrip:hover .ssCfg, #stStrip:focus-within .ssCfg, body.touch .ssCfg { display: flex; }
+  .ssCfg { display: flex; align-items: center; gap: 4px; align-self: center; max-width: 0; overflow: hidden; opacity: 0; margin-left: -18px;
+    transition: max-width .5s var(--isl) .15s, opacity .2s ease .15s, margin .5s var(--isl) .15s; }
+  #stStrip:hover .ssCfg, #stStrip:focus-within .ssCfg, #stStrip.open .ssCfg { max-width: 320px; opacity: 1; margin-left: 0; transition-delay: 0s; }
   .ssMore { width: 26px; height: 22px; padding: 0; font-size: 14px; line-height: 1; }
   .ssOpts { display: none; gap: 4px; }
   .ssCfg:hover .ssOpts, .ssCfg:focus-within .ssOpts { display: flex; }
   .ssOpts button { padding: 3px 9px; font-size: 11.5px; }
   .ssOpts button.on { background: rgba(185,166,255,.26); border-color: rgba(185,166,255,.55); }
   .ssCfg[hidden], .ssOpts button[hidden], .ssRe[hidden] { display: none !important; }
-  .ssRe { opacity: .9 !important; font-size: 14px; }
-  #stStrip.big #ssTm #ssTmT, #stStrip.bigclock #ssClockT { opacity: .45; }
+  .ssRe { opacity: .9 !important; font-size: 14px; width: 20px !important; margin-left: 3px !important; border-width: 1px !important; pointer-events: auto !important; }   /* start again stays in reach */
   #ssTm { cursor: default; }
   @media (max-width: 600px) { #stStrip { gap: 16px; padding: 6px 14px; } #stStrip .ss { font-size: 18px; } }
   .st-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 270px)); gap: 14px; justify-content: center; width: 100%; max-width: 860px; }
@@ -598,6 +616,9 @@
 </div>
 
 <button id="discBtn" type="button" tabindex="-1"></button>
+<div class="bigBox" data-big="clock" hidden><button class="bigMin" type="button" title="Back to the strip" aria-label="Put the time back in the strip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 10h-5V5M14 10l6-6M5 14h5v5M10 14l-6 6"/></svg></button></div>
+<div class="bigBox" data-big="tm" hidden><button class="bigMin" type="button" title="Back to the strip" aria-label="Put the timer back in the strip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 10h-5V5M14 10l6-6M5 14h5v5M10 14l-6 6"/></svg></button></div>
+<div class="bigBox" data-big="sw" hidden><button class="bigMin" type="button" title="Back to the strip" aria-label="Put the stopwatch back in the strip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 10h-5V5M14 10l6-6M5 14h5v5M10 14l-6 6"/></svg></button></div>
 <button id="brand" type="button" title="Pulsewave: back to the setup page" aria-label="Pulsewave: open the setup page"><svg class="brandMark" viewBox="0 0 261 110" aria-hidden="true"><defs><linearGradient id="pwgB" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#d946ef"/><stop offset=".35" stop-color="#a855f7"/><stop offset=".6" stop-color="#6366f1"/><stop offset=".8" stop-color="#3b82f6"/><stop offset="1" stop-color="#22d3ee"/></linearGradient></defs><g fill="url(#pwgB)"><rect x="4" y="48.5" width="13" height="13.0" rx="6.5" style="animation-delay:0.00s"/><rect x="24" y="42.0" width="13" height="26.0" rx="6.5" style="animation-delay:0.04s"/><rect x="44" y="32.0" width="13" height="46.0" rx="6.5" style="animation-delay:0.08s"/><rect x="64" y="26.0" width="13" height="58.0" rx="6.5" style="animation-delay:0.12s"/><rect x="84" y="32.0" width="13" height="46.0" rx="6.5" style="animation-delay:0.16s"/><rect x="104" y="19.0" width="13" height="72.0" rx="6.5" style="animation-delay:0.20s"/><rect x="124" y="5.0" width="13" height="100.0" rx="6.5" style="animation-delay:0.24s"/><rect x="144" y="18.0" width="13" height="74.0" rx="6.5" style="animation-delay:0.28s"/><rect x="164" y="31.0" width="13" height="48.0" rx="6.5" style="animation-delay:0.32s"/><rect x="184" y="27.0" width="13" height="56.0" rx="6.5" style="animation-delay:0.36s"/><rect x="204" y="35.0" width="13" height="40.0" rx="6.5" style="animation-delay:0.40s"/><rect x="224" y="42.0" width="13" height="26.0" rx="6.5" style="animation-delay:0.44s"/><rect x="244" y="48.5" width="13" height="13.0" rx="6.5" style="animation-delay:0.48s"/></g></svg><span class="bwWrap"><svg class="brandWord" viewBox="-2 -2 1005 67" aria-hidden="true"><g fill="currentColor"><g transform="translate(0 0)"><path class="gl" style="--d:0" d="M0 0H63A12 12 0 0 1 75 12V26A12 12 0 0 1 63 38H11V63H0V29H61A3 3 0 0 0 64 26V12A3 3 0 0 0 61 9H0Z"/></g><g transform="translate(115 0)"><path class="gl" style="--d:1" d="M0 0H12V49A5 5 0 0 0 17 54H65A5 5 0 0 0 70 49V0H82V50A13 13 0 0 1 69 63H13A13 13 0 0 1 0 50Z"/></g><g transform="translate(238 0)"><path class="gl" style="--d:2" d="M0 0H12V54H66V63H0Z"/></g><g transform="translate(341 0)"><path class="gl" style="--d:3" d="M12 0H76V9H15A3 3 0 0 0 12 12V23A3 3 0 0 0 15 26H67A12 12 0 0 1 79 38V51A12 12 0 0 1 67 63H1V54H64A3 3 0 0 0 67 51V39A4 4 0 0 0 63 35H12A12 12 0 0 1 0 23V12A12 12 0 0 1 12 0Z"/></g><g transform="translate(462 0)"><path class="gl" style="--d:4" d="M0 0H70V9H12V26H64V35H12V54H70V63H0Z"/></g><g transform="translate(575 0)"><path class="gl" style="--d:5" d="M0 0H12L32.5 47L56 0H68L91.5 47L111.5 0H123L97 63H86L62 14L38 63H26Z"/></g><g transform="translate(718 0)"><path class="gl" style="--d:6" d="M0 63L39 0H51L90 63H77L45 12L14 63Z"/></g><g transform="translate(820 0)"><path class="gl" style="--d:7" d="M0 0H13L44 51L74 0H86L50 63H38Z"/></g><g transform="translate(935 0)"><path class="gl" style="--d:8" d="M0 0H66V9H12V26H60V35H12V54H66V63H0Z"/></g></g></svg></span></button>
 <div id="ovr">
   <div id="askNp" class="ovl fade" hidden>
@@ -659,7 +680,7 @@
   <span class="ss" id="ssClock"><span id="ssClockT"></span><button class="ssx ssBig" data-ssx="bigclock" aria-label="Show the time big" title="Show the time big"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="i-out" d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/><path class="i-in" d="M19 10h-5V5M14 10l6-6M5 14h5v5M10 14l-6 6"/></svg></button><button class="ssx" data-ssx="clock" aria-label="Hide the time" title="Hide the time">×</button></span>
   <span class="ss" id="ssWx"><span id="ssWxIcon" class="wxi"></span><span id="ssWxT"></span><button class="ssx" data-ssx="wx" aria-label="Hide the weather" title="Hide the weather">×</button></span>
   <span class="ss" id="ssTm"><small id="ssTmLabel">Focus</small><span id="ssTmT"></span><i id="ssTmBar"><u></u></i><button class="ssx ssBig" data-ssx="bigtm" aria-label="Show the timer big" title="Show the timer big"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="i-out" d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/><path class="i-in" d="M19 10h-5V5M14 10l6-6M5 14h5v5M10 14l-6 6"/></svg></button><button class="ssx ssRe" data-ssx="re" aria-label="Start the timer again" title="Start again" hidden>↻</button><button class="ssx" data-ssx="tm" aria-label="Clear the timer" title="Clear the timer">×</button></span>
-  <span class="ss" id="ssSw"><small>Stopwatch</small><span id="ssSwT"></span><button class="ssx" data-ssx="sw" aria-label="Clear the stopwatch" title="Clear the stopwatch">×</button></span>
+  <span class="ss" id="ssSw"><small>Stopwatch</small><span id="ssSwT"></span><button class="ssx ssBig" data-ssx="bigsw" aria-label="Show the stopwatch big" title="Show the stopwatch big"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="i-out" d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/><path class="i-in" d="M19 10h-5V5M14 10l6-6M5 14h5v5M10 14l-6 6"/></svg></button><button class="ssx" data-ssx="sw" aria-label="Clear the stopwatch" title="Clear the stopwatch">×</button></span>
   <span class="ssCfg"><button class="ssMore" type="button" aria-label="Time and weather options" title="Time and weather">⋯</button><span class="ssOpts"><button data-ss="clock" title="Show the time here again">+ Time</button><button data-ss="wx" title="Show the weather here again">+ Weather</button></span></span>
   <span class="ssGrip" title="Drag to move · double-click the strip to put it back at the top" aria-hidden="true">⠿</span>
   <button class="pin" data-pin="study" aria-label="Pin the study timers"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.2 2.6l6.2 6.2-1.9 1.1-2.2-.4-3.4 3.4.4 4.4-1.6 1.6-3.6-3.6L4.4 20l-1.1-.1-.1-1.1 4.7-4.7-3.6-3.6 1.6-1.6 4.4.4 3.4-3.4-.4-2.2z"/></svg></button>
@@ -969,7 +990,17 @@ const PALETTES = [
   { name: 'Mono',   bg: '#050505', low: '#ff3b3b', mid: '#a7a7a7', high: '#f4f4f4', extra: '#ffffff', refl: '#ff3b3b' },
   { name: 'Acid',   bg: '#040600', low: '#c8ff00', mid: '#2bff88', high: '#f2ffc2', extra: '#e8ff7a', refl: '#c8ff00' },
   { name: 'Y2K',    bg: '#00040e', low: '#2f7bff', mid: '#35e0ff', high: '#9dff3a', extra: '#ff3ad1', refl: '#35e0ff' },
+  { name: 'Blue hour',   bg: '#011b3d', low: '#0b3f72', mid: '#2e78b0', high: '#f2b48e', extra: '#9cc0e0', refl: '#d9c3b8', soft: true },
+  { name: 'Golden hour', bg: '#1b0705', low: '#561604', mid: '#d8741e', high: '#fff0d0', extra: '#f2c27a', refl: '#c4501a', soft: true },
+  { name: 'Soft dusk',   bg: '#222d3b', low: '#26323f', mid: '#3d6372', high: '#fbd99c', extra: '#859c91', refl: '#e3a785', soft: true },
+  { name: 'Engraving',   bg: '#f4eee2', low: '#4e2c14', mid: '#90612c', high: '#c39a52', extra: '#fbf8f1', refl: '#8a5a2b', soft: true },
+  { name: 'Gold line',   bg: '#10182e', low: '#8a6a3f', mid: '#c9a06a', high: '#e6c391', extra: '#18223d', refl: '#d4ad78', soft: true },
+  { name: 'Slate line',  bg: '#525b5f', low: '#9a968a', mid: '#d9d0bb', high: '#e9dfc6', extra: '#5d6669', refl: '#cfc6b0', soft: true },
+  { name: 'Blue line',   bg: '#7c9eb6', low: '#c3d4e1', mid: '#ffffff', high: '#e2a764', extra: '#8aaac0', refl: '#ffffff', soft: true },
+  { name: 'Gold terrain', bg: '#2f2f2f', low: '#6b5a3c', mid: '#c2a875', high: '#ecd8a8', extra: '#3b3b3b', refl: '#d6b47a', soft: true },
 ].map(p => prepPalette(p));
+const SCENE_PALS = new Set(['Blue hour', 'Golden hour', 'Soft dusk', 'Engraving', 'Gold line', 'Slate line', 'Blue line', 'Gold terrain']);
+const AUTO_PALS = PALETTES.map((p, i) => (SCENE_PALS.has(p.name) ? -1 : i)).filter(i => i >= 0);   // automatic colour changes skip the scene palettes
 function blendPal(a, b, t) {
   return makePal(b.name, mix(a.bgRgb, b.bgRgb, t), [0, 1, 2].map(k => mix(a.band[k], b.band[k], t)), mix(a.ex, b.ex, t), mix(a.rf, b.rf, t), b.soft);
 }
@@ -983,7 +1014,7 @@ const DEFAULTS = { genre: 'all', mode: 'waves', palBy: {}, modeBy: {}, sens: 1, 
   pins: { legend: false, np: false, wx: false, study: true }, cursor: false, bg: 'stars', bgPrev: 'stars', bgDim: 0.35, favs: [], lyStyle: 'subs', lyReact: 1, lyBox: null, textSrc: 'title',
   colorAuto: false, colorCycle: 4, custom: { low: '#ff2bd6', mid: '#7a5cff', high: '#00e5ff' }, tipsOff: false, tipsSeen: [], geo: null, npStyle: 'card',
   strip: { clock: true, wx: true }, visCol: {}, sky: 'auto', bigTimer: false, songVis: true, coverSpin: false, vizText: true, trail: 'stardust', stripPos: null,
-  npPos: null, npMin: false, bigTimerPref: true, bigClock: false };
+  npPos: null, npMin: false, bigTimerPref: true, bigClock: false, bigSw: false, bigPos: {} };
 const S = JSON.parse(JSON.stringify(DEFAULTS));
 try {
   const saved = JSON.parse(localStorage.getItem(STORE) || localStorage.getItem('pulsewave.settings.v2') || 'null');
@@ -1039,8 +1070,8 @@ const AUTOCOL = { t: 0, last: 0, pal: null, k: '' };
 function autoColourPal() {
   const now = performance.now() / 1000, dt = AUTOCOL.last ? Math.min(0.1, now - AUTOCOL.last) : 0;
   AUTOCOL.last = now; AUTOCOL.t += dt / Math.max(1, S.colorCycle) * 0.5;          // the slider sets the pace: about one palette per 2 × its seconds
-  const n = PALETTES.length, i = Math.floor(AUTOCOL.t) % n, f = AUTOCOL.t - Math.floor(AUTOCOL.t), e = f * f * (3 - 2 * f), k = i + ':' + e.toFixed(3);
-  if (k !== AUTOCOL.k) { AUTOCOL.k = k; AUTOCOL.pal = blendPal(PALETTES[i], PALETTES[(i + 1) % n], e); R.pal = i; }
+  const n = AUTO_PALS.length, j = Math.floor(AUTOCOL.t) % n, i = AUTO_PALS[j], f = AUTOCOL.t - Math.floor(AUTOCOL.t), e = f * f * (3 - 2 * f), k = i + ':' + e.toFixed(3);
+  if (k !== AUTOCOL.k) { AUTOCOL.k = k; AUTOCOL.pal = blendPal(PALETTES[i], PALETTES[AUTO_PALS[(j + 1) % n]], e); R.pal = i; }
   return AUTOCOL.pal;
 }
 function targetPal() {
@@ -4572,98 +4603,126 @@ function spruce(g, x, base, h, w) {                                             
   for (let k = tiers; k >= 1; k--) { const y = base - h + h * k / (tiers + 0.6), ww = w * Math.pow(k / tiers, 0.85); g.lineTo(x - ww * 0.42, y - h * 0.035); g.lineTo(x - ww, y + h * 0.02); }
   g.closePath();
 }
+// Faceted mountains in a flat vector-poster style: each peak is a silhouette with sharp kinks, cut into planes by spurs that
+// run from the ridge down to its foot. The faces turned away from the light stay dark; the others catch a cool light,
+// and the edges against the sky get a thin rim from the glow behind. Drawn once per size and colour, then reused.
+function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+function facetPeak(g, rnd, o) {
+  const h = o.base - o.sy, jag = o.jag || 0.05, nL = 7 + (rnd() * 4 | 0), nR = 7 + (rnd() * 4 | 0);
+  const side = (x0, n, sgn) => {                                                  // base → summit, concave, with kinks and the odd shoulder
+    const out = [];
+    for (let k = 0; k < n; k++) {
+      const t = k / n, f = Math.pow(t, o.curve || 1.45);
+      let x = x0 + (o.sx - x0) * t, y = o.base - h * f;
+      if (k > 0) { x += (rnd() - 0.5) * Math.abs(o.sx - x0) / n * 1.1; y += (rnd() - 0.42) * h * jag * 1.7 * (1.25 - t); }
+      out.push([x, y]);
+    }
+    return out;
+  };
+  const left = side(o.x0, nL), right = side(o.x1, nR).reverse();
+  const sil = [...left, [o.sx, o.sy], ...right];                                  // left foot … summit … right foot
+  const ridgeFoot = o.sx + (o.x1 - o.sx) * (0.12 + rnd() * 0.1);
+  const spur = (top, footX) => {                                                  // a spur from a ridge point to the foot, with one kink
+    const mx = top[0] + (footX - top[0]) * 0.45 + (rnd() - 0.5) * h * 0.06, my = top[1] + (o.base - top[1]) * (0.4 + rnd() * 0.15);
+    return [top, [mx, my], [footX, o.base]];
+  };
+  const tops = sil.slice(1, -1), si = left.length - 1;                            // tops[si] is the summit
+  const spurs = tops.map((pt, k) => k === si ? spur(pt, ridgeFoot) : spur(pt, o.sx + (pt[0] - o.sx) * (1.3 + rnd() * 0.25)));
+  spurs.unshift([sil[0], sil[0], sil[0]]); spurs.push([sil[sil.length - 1], sil[sil.length - 1], sil[sil.length - 1]]);
+  const body = new Path2D(); body.moveTo(o.x0, o.base + 2); sil.forEach(p => body.lineTo(p[0], p[1])); body.lineTo(o.x1, o.base + 2); body.closePath();
+  g.fillStyle = rgba(o.c.shade, 1); g.fill(body);
+  g.save(); g.clip(body);
+  for (let k = 0; k < spurs.length - 1; k++) {                                    // the planes between neighbouring spurs
+    const a = spurs[k], b = spurs[k + 1], lit = a[0][0] >= o.sx - 1 && k >= si + 1;   // faces right of the main ridge take the light
+    const face = new Path2D(); face.moveTo(a[0][0], a[0][1]); face.lineTo(b[0][0], b[0][1]); face.lineTo(b[1][0], b[1][1]); face.lineTo(b[2][0], b[2][1] + 2); face.lineTo(a[2][0], a[2][1] + 2); face.lineTo(a[1][0], a[1][1]); face.closePath();
+    const v = rnd(), alt = k % 2 ? 1 : 0;                                         // neighbouring planes differ, so the facets read
+    g.fillStyle = rgba(lit ? mix(o.c.lit, o.c.lit2, clamp(0.15 + 0.55 * v * (0.5 + alt * 0.7), 0, 1)) : mix(o.c.shade, o.c.lit, clamp(0.05 + 0.32 * v * (0.35 + alt), 0, 0.42)), 1); g.fill(face);
+    const tg = g.createLinearGradient(0, Math.min(a[0][1], b[0][1]), 0, o.base);   // a touch lighter high up
+    tg.addColorStop(0, rgba(lit ? o.c.lit2 : o.c.lit, lit ? 0.18 : 0.08)); tg.addColorStop(0.5, 'rgba(0,0,0,0)'); g.fillStyle = tg; g.fill(face);
+    const fg = g.createLinearGradient(0, o.sy, 0, o.base);                         // planes fade a little into the dusk at the foot
+    fg.addColorStop(0, 'rgba(0,0,0,0)'); fg.addColorStop(1, rgba(o.c.foot || o.c.shade, 0.55)); g.fillStyle = fg; g.fill(face);
+    const ng = lit ? 2 : 1;
+    for (let q = 0; q < ng; q++) {                                               // gullies: thin angular wedges down the face, kinked once
+      if (rnd() > (lit ? 0.85 : 0.45)) continue;
+      const t = 0.2 + rnd() * 0.6, x1 = a[0][0] + (b[0][0] - a[0][0]) * t, y1 = a[0][1] + (b[0][1] - a[0][1]) * t + 2, len = (o.base - y1) * (0.3 + rnd() * 0.45);
+      const dir = (a[2][0] + b[2][0]) / 2 > x1 ? 1 : -1, w = 1.2 + rnd() * 2.2, x2 = x1 + dir * len * (0.12 + rnd() * 0.2), y2 = y1 + len * 0.55, x3 = x2 + dir * len * (0.05 + rnd() * 0.15), y3 = y1 + len;
+      g.fillStyle = lit ? rgba(o.c.shade, 0.6) : rgba(o.c.lit, 0.22);
+      g.beginPath(); g.moveTo(x1 - w, y1); g.lineTo(x1 + w, y1); g.lineTo(x2 + w * 0.8, y2); g.lineTo(x3, y3); g.lineTo(x2 - w * 0.6, y2); g.closePath(); g.fill();
+    }
+  }
+  // on the dark side, narrow planes along the edge catch the glow from behind
+  for (let k = 0; k < si; k++) {
+    const a = sil[k + 1], b = sil[k + 2] || [o.sx, o.sy], up = 1 - ((a[1] + b[1]) / 2 - o.sy) / h, d = h * (0.02 + 0.05 * up) * (0.6 + rnd() * 0.8);
+    if (up < 0.15) continue;
+    g.fillStyle = rgba(mix(o.c.shade, o.c.rim, 0.12 + 0.2 * up), 0.7);
+    g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.lineTo(b[0] + d * 0.5, b[1] + d); g.lineTo(a[0] + d * 0.7, a[1] + d * 1.3); g.closePath(); g.fill();
+  }
+  // light patches high on the lit side (old snow catching the glow)
+  for (let k = si; k < Math.min(si + 3, tops.length - 1); k++) {
+    const a = tops[k], b = tops[k + 1], d = (o.base - a[1]) * (0.12 + rnd() * 0.12);
+    g.fillStyle = rgba(o.c.snow, 0.5 + rnd() * 0.25); g.beginPath(); g.moveTo(a[0], a[1] + 1); g.lineTo(b[0], b[1] + 1);
+    g.lineTo(b[0] - d * 0.2, b[1] + d * 0.8); g.lineTo(a[0] + d * 0.35, a[1] + d); g.closePath(); g.fill();
+  }
+  g.restore();
+  // the rim: the glow behind catches the edges against the sky, strongest near the summit
+  g.lineJoin = 'round';
+  for (let k = 0; k < sil.length - 1; k++) {
+    const a = sil[k], b = sil[k + 1], up = 1 - ((a[1] + b[1]) / 2 - o.sy) / h;
+    g.strokeStyle = rgba(o.c.rim, o.rimA * Math.pow(clamp(up, 0, 1), 1.6)); g.lineWidth = 1 + 1.6 * up * (o.rimW || 1);
+    g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke();
+  }
+}
 function northTerrain(pal, hz, night, dusk) {
   const bd = Math.min(DPR, 2), key = night.map(v => v >> 3).join() + '|' + dusk.map(v => v >> 3).join() + '|' + W + 'x' + H + bd;   // coarse, so slow colour drifts don't redraw it every frame
   if (NORTH.tkey === key && NORTH.tcv) return NORTH.tcv;
   NORTH.tkey = key;
   if (!NORTH.tcv) NORTH.tcv = document.createElement('canvas');
   NORTH.tcv.width = Math.round(W * bd); NORTH.tcv.height = Math.round(H * bd);
-  const g = NORTH.tcv.getContext('2d'), N = Math.ceil(W / 3) + 1, step = W / (N - 1);
+  const g = NORTH.tcv.getContext('2d'), rnd = rng(7);
   g.setTransform(bd, 0, 0, bd, 0, 0); g.clearRect(0, 0, W, H);
-  // Two mountain ranges: a pale, hazy one far back and the main one in front. Each is a row of distinct summits with
-  // concave flanks (the way real peaks look), roughened with ridged noise that grows with altitude.
-  const range = (seed, n, hMin, hVar, wMin, wVar) => {
-    const pk = [];
-    for (let k = 0; k < n; k++) {
-      const c = (k + 0.1 + hash(k * 3.1 + seed) * 0.8) / n;
-      pk.push({ c, h: (hMin + hash(k * 5.7 + seed) * hVar) * (0.62 + 0.38 * Math.sin(Math.PI * c)), wl: wMin + hash(k * 2.3 + seed) * wVar, wr: wMin + hash(k * 4.9 + seed) * wVar });
+  const GLOW = [120, 255, 200], tint = (c, k) => mix(c, mix(night, dusk, 0.5), k);
+  // far ranges: a row of smaller faceted peaks, low contrast in the haze
+  const far = { shade: tint([22, 44, 58], 0.2), lit: tint([36, 70, 84], 0.2), lit2: tint([48, 90, 104], 0.2), snow: [96, 150, 160], rim: GLOW, foot: tint([24, 46, 60], 0.3) };
+  for (let k = 0; k < 9; k++) {
+    const cx = (k + 0.2 + rnd() * 0.6) / 9 * W * 1.1 - W * 0.05, hh = H * (0.12 + rnd() * 0.1), hw = W * (0.07 + rnd() * 0.06);
+    facetPeak(g, rnd, { x0: cx - hw, x1: cx + hw * (0.8 + rnd() * 0.5), sx: cx, sy: hz - H * 0.02 - hh, base: hz + 2, c: far, rimA: 0.22, jag: 0.06 });
+  }
+  const haze = g.createLinearGradient(0, hz - H * 0.22, 0, hz);                   // haze over the far ranges
+  haze.addColorStop(0, rgba(mix(dusk, [70, 100, 120], 0.4), 0)); haze.addColorStop(1, rgba(mix(dusk, [70, 100, 120], 0.4), 0.42));
+  g.fillStyle = haze; g.fillRect(0, hz - H * 0.22, W, H * 0.22);
+  // the middle distance: two peaks either side, teal
+  const mid = { shade: [16, 42, 52], lit: [30, 78, 88], lit2: [52, 118, 126], snow: [120, 190, 190], rim: GLOW, foot: [12, 30, 40] };
+  facetPeak(g, rnd, { x0: -W * 0.08, x1: W * 0.42, sx: W * 0.2, sy: hz - H * 0.33, base: hz + 2, c: mid, rimA: 0.45, jag: 0.07 });
+  facetPeak(g, rnd, { x0: W * 0.6, x1: W * 1.08, sx: W * 0.83, sy: hz - H * 0.3, base: hz + 2, c: mid, rimA: 0.45, jag: 0.07 });
+  // the main peak in the middle, tall and dark, its edges lit by the aurora behind it
+  const main = { shade: [9, 28, 38], lit: [20, 56, 66], lit2: [38, 96, 104], snow: [110, 190, 186], rim: [150, 255, 210], foot: [6, 18, 26] };
+  facetPeak(g, rnd, { x0: W * 0.25, x1: W * 0.6, sx: W * 0.43, sy: hz - H * 0.33, base: hz + 2, c: mid, rimA: 0.55, jag: 0.08 });   // a shoulder
+  facetPeak(g, rnd, { x0: W * 0.31, x1: W * 0.84, sx: W * 0.56, sy: hz - H * 0.45, base: hz + 2, c: main, rimA: 0.8, rimW: 1.3, jag: 0.075, curve: 1.7 });
+  const mist = g.createLinearGradient(0, hz - H * 0.09, 0, hz);                   // mist at the feet
+  mist.addColorStop(0, 'rgba(120,150,180,0)'); mist.addColorStop(1, 'rgba(120,150,180,.22)');
+  g.fillStyle = mist; g.fillRect(0, hz - H * 0.09, W, H * 0.09);
+  // the foreground: dark wooded hills rising at both sides, spruces along their tops
+  const hill = (x0, x1, yEdge, yIn, seed) => {
+    const pa = new Path2D(), N = 60, ys = [];
+    for (let i = 0; i <= N; i++) { const u = i / N, x = x0 + (x1 - x0) * u, y = yEdge + (yIn - yEdge) * Math.pow(u, 0.8) + (fbm(u * 6 + seed, seed, 3) - 0.5) * H * 0.02; ys.push([x, y]); }
+    pa.moveTo(x0, hz + 2); ys.forEach(p => pa.lineTo(p[0], p[1])); pa.lineTo(x1, hz + 2); pa.closePath();
+    g.fillStyle = rgba(mix(night, BLACK, 0.75), 1); g.fill(pa);
+    const trees = new Path2D();
+    for (let i = 0; i < ys.length; i += 1) {
+      if (hash(i * 3.1 + seed) < 0.35) continue;
+      const [x, y] = ys[i], th = H * (0.03 + hash(i * 5.3 + seed) * 0.045);
+      spruce(trees, x + (hash(i * 7.7) - 0.5) * 8, y + 3, th, th * 0.24);
     }
-    const y = new Float32Array(N);
-    for (let i = 0; i < N; i++) {
-      const u = i / (N - 1); let h = 0;
-      for (const q of pk) { const d = u - q.c, f = Math.max(0, 1 - Math.abs(d) / (d < 0 ? q.wl : q.wr)); h = Math.max(h, q.h * Math.pow(f, 1.35)); }
-      h += 0.02 + 0.03 * ridged(u * 11 + seed, seed + 7, 5) * (0.35 + h * 3) + (hash(i * 0.37 + seed) - 0.5) * 0.002;
-      y[i] = hz - H * h;
-    }
-    return { y, pk };
+    g.fill(trees);
   };
-  const pathOf = y => { const pa = new Path2D(); pa.moveTo(0, hz + 2); for (let i = 0; i < N; i++) pa.lineTo(i * step, y[i]); pa.lineTo(W, hz + 2); pa.closePath(); return pa; };
-  const shadeFaces = (y, pk, alpha) => {                                           // light from the left: each summit's right-hand face in shadow
-    const sh = new Path2D();
-    for (const q of pk) {
-      let i = Math.round(q.c * (N - 1)); if (i < 1 || i >= N - 1) continue;
-      for (let k = Math.max(1, i - 6); k <= Math.min(N - 2, i + 6); k++) if (y[k] < y[i]) i = k;   // the true summit nearby
-      const xp = i * step, yp = y[i], drop = hz - yp; if (drop < H * 0.04) continue;
-      let v = i + 1, lo = y[i];
-      while (v < N - 1 && y[v + 1] < lo + H * 0.012) { v++; lo = Math.max(lo, y[v]); }   // down the flank to the valley
-      sh.moveTo(xp, yp);
-      for (let k = i + 1; k <= v; k++) sh.lineTo(k * step, y[k]);
-      sh.lineTo(v * step, hz + 2);
-      const n = 18, lean = Math.min(0.5, (v - i) * step / drop * 0.55);
-      for (let k = n; k >= 0; k--) { const f = k / n; sh.lineTo(xp + drop * (lean * f + 0.035 * Math.sin(f * 11 + i)) + (hash(i + k * 7.3) - 0.5) * 3, yp + drop * f); }
-      sh.closePath();
-    }
-    g.fillStyle = rgba(mix(night, [8, 12, 30], 0.5), alpha); g.fill(sh);
-  };
-  const back = range(41, 9, 0.12, 0.12, 0.08, 0.08), front = range(11, 6, 0.1, 0.2, 0.1, 0.1);
-  const backPath = pathOf(back.y), farPath = pathOf(front.y), far = front.y;
-  // the far range, pale with distance
-  g.fillStyle = rgba(mix(mix(dusk, [62, 76, 118], 0.5), night, 0.22), 1); g.fill(backPath);
-  g.save(); g.clip(backPath);
-  shadeFaces(back.y, back.pk, 0.28);
-  const bh = g.createLinearGradient(0, hz - H * 0.3, 0, hz);
-  bh.addColorStop(0, rgba(mix(dusk, [110, 130, 180], 0.4), 0.05)); bh.addColorStop(1, rgba(mix(dusk, [110, 130, 180], 0.4), 0.38));
-  g.fillStyle = bh; g.fillRect(0, hz - H * 0.3, W, H * 0.3);
-  g.restore();
-  // the main range: dark slate, snow on the high summits
-  let top = hz; for (let i = 0; i < N; i++) top = Math.min(top, far[i]);
-  const rock = g.createLinearGradient(0, top, 0, hz);
-  rock.addColorStop(0, rgba(mix(mix(dusk, [52, 64, 98], 0.6), night, 0.2), 1)); rock.addColorStop(1, rgba(mix(mix(dusk, night, 0.65), BLACK, 0.25), 1));
-  g.fillStyle = rock; g.fill(farPath);
-  g.save(); g.clip(farPath);
-  const snowAt = i => hz - H * (0.17 + 0.035 * fbm(i / N * 26, 5, 4));             // a ragged snow line
-  const snow = new Path2D(); snow.moveTo(0, 0);
-  for (let i = 0; i < N; i++) snow.lineTo(i * step, snowAt(i) + Math.sin(i * 0.9) * 1.5);
-  snow.lineTo(W, 0); snow.closePath();
-  const sg = g.createLinearGradient(0, top, 0, hz - H * 0.17);
-  sg.addColorStop(0, 'rgba(232,242,250,.93)'); sg.addColorStop(0.7, 'rgba(206,222,242,.7)'); sg.addColorStop(1, 'rgba(196,214,238,.35)');
-  g.fillStyle = sg; g.fill(snow);
-  shadeFaces(far, front.pk, 0.6);
-  const haze = g.createLinearGradient(0, hz - H * 0.12, 0, hz);                    // mist gathering at the foot of the range
-  haze.addColorStop(0, rgba(mix(dusk, [120, 140, 190], 0.35), 0)); haze.addColorStop(1, rgba(mix(dusk, [120, 140, 190], 0.35), 0.38));
-  g.fillStyle = haze; g.fillRect(0, hz - H * 0.12, W, H * 0.12);
-  g.restore();
-  g.globalCompositeOperation = 'lighter';                                         // a faint green glow where the aurora lights the summits
-  g.strokeStyle = 'rgba(110,255,170,.12)'; g.lineWidth = 1.2; g.beginPath();
-  for (let i = 0; i < N; i++) i ? g.lineTo(i * step, far[i]) : g.moveTo(0, far[i]);
-  g.stroke(); g.globalCompositeOperation = 'source-over';
-  // nearer forested hills
-  const mid = new Path2D(); mid.moveTo(0, hz + 2);
-  for (let i = 0; i < N; i++) { const u = i / (N - 1); mid.lineTo(i * step, hz - H * (0.012 + 0.06 * fbm(u * 3.4 + 4, 23, 5)) + (hash(i * 0.7) - 0.5) * 1.6); }
-  mid.lineTo(W, hz + 2); mid.closePath();
-  g.fillStyle = rgba(mix(mix(dusk, night, 0.5), BLACK, 0.5), 1); g.fill(mid);
-  const mh = g.createLinearGradient(0, hz - H * 0.07, 0, hz);
-  mh.addColorStop(0, 'rgba(120,140,190,0)'); mh.addColorStop(1, 'rgba(120,140,190,.14)');
-  g.save(); g.clip(mid); g.fillStyle = mh; g.fillRect(0, hz - H * 0.07, W, H * 0.07); g.restore();
-  // two rows of spruces along the shore: the back one misty, the front one dark
-  [[0.68, 0.032, 0.62], [0.42, 0.06, 0.88]].forEach(([dens, ht, dark], r) => {
-    const path = new Path2D(), n = Math.round(W / (r ? 7 : 5) * dens);
-    for (let k = 0; k < n; k++) {
-      const x = (k + hash(k * 3.7 + r * 11)) / n * W, h = H * ht * (0.55 + hash(k * 6.1 + r * 9) * 0.9) * (0.75 + 0.5 * fbm(x / W * 6, 31 + r, 3));
-      spruce(path, x, hz + (r ? 2 : 0), h, h * (0.2 + hash(k * 2.9) * 0.08));
-    }
-    g.fillStyle = rgba(mix(mix(night, dusk, r ? 0.05 : 0.35), BLACK, dark), 1); g.fill(path);
-  });
+  hill(0, W * 0.4, hz - H * 0.12, hz + 2, 3);
+  hill(W, W * 0.62, hz - H * 0.1, hz + 2, 9);
+  const shore = new Path2D(); shore.moveTo(0, hz + 2);                            // a low line of trees all along the shore
+  for (let i = 0; i <= 80; i++) shore.lineTo(i / 80 * W, hz - H * 0.006 - fbm(i / 80 * 9, 21, 3) * H * 0.012);
+  shore.lineTo(W, hz + 2); shore.closePath(); g.fillStyle = rgba(mix(night, BLACK, 0.7), 1); g.fill(shore);
+  const st = new Path2D();
+  for (let i = 0; i < W / 9; i++) { const x = i * 9 + hash(i * 2.3) * 6, th = H * (0.012 + hash(i * 4.1) * 0.02); spruce(st, x, hz + 1, th, th * 0.25); }
+  g.fill(st);
   return NORTH.tcv;
 }
 function drawNorth(dt) {
@@ -4705,7 +4764,7 @@ function drawNorth(dt) {
   const lake = ctx.createLinearGradient(0, hz, 0, H);
   lake.addColorStop(0, rgba(mix(dusk, BLACK, 0.35), 1)); lake.addColorStop(1, rgba(mix(night, BLACK, 0.5), 1));
   ctx.fillStyle = lake; ctx.fillRect(0, hz, W, H - hz);
-  ctx.save(); ctx.globalAlpha = 0.5; ctx.translate(0, hz * 2); ctx.scale(1, -1); ctx.drawImage(land, 0, 0, W, H); ctx.restore();   // the mountains and trees, mirrored
+  ctx.save(); ctx.globalAlpha = 0.34; ctx.translate(0, hz * 2); ctx.scale(1, -1); ctx.drawImage(land, 0, 0, W, H); ctx.restore();   // the mountains and trees, mirrored
   ctx.fillStyle = rgba(mix(night, BLACK, 0.35), 0.35); ctx.fillRect(0, hz, W, H - hz);
   ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.32;
   ctx.translate(0, hz * 1.5); ctx.scale(1, -0.5); ctx.drawImage(NORTH.cv, 0, 0, W, hz);   // and the aurora, flattened
@@ -4721,6 +4780,409 @@ function drawNorth(dt) {
     ctx.save(); ctx.translate(fx, hz); ctx.scale(1, 0.18); ctx.fillStyle = fg; ctx.fillRect(-r, -r, r * 2, r * 2); ctx.restore();
   }
   vignette(0.45); filmGrain(0.025);
+}
+
+/* ================================================================ Nature */
+// Mountains and wild places, each in the style (and colours) of a reference: hazy blue ranges, a painted sunset with
+// birds, a flat minimal dusk, a gold engraving, gold line art and a line-drawn terrain. They move slowly with the music.
+const h2 = (ix, iy, s) => hash(ix * 12.9898 + iy * 78.233 + s * 37.719);
+function vnoise2(x, y, s) {
+  const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy, ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy);
+  const a = h2(ix, iy, s), b = h2(ix + 1, iy, s), c = h2(ix, iy + 1, s), d = h2(ix + 1, iy + 1, s);
+  return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy;
+}
+function fbm2(x, y, s, oct) { let a = 0.5, t = 0, n = 0, f = 1; for (let o = 0; o < oct; o++) { t += vnoise2(x * f, y * f, s + o * 7) * a; n += a; a *= 0.5; f *= 2; } return t / n; }
+function natureBird(c, x, y, s, ph) {                                             // a bird far off: two wings, flapping
+  const f = Math.sin(ph), lift = s * 0.55 * f;
+  c.beginPath(); c.moveTo(x - s, y - s * 0.15 - lift * 0.5);
+  c.quadraticCurveTo(x - s * 0.45, y - lift, x, y);
+  c.quadraticCurveTo(x + s * 0.45, y - lift, x + s, y - s * 0.15 - lift * 0.5);
+  c.stroke();
+}
+
+// ---- Blue hour: range after range of hazy blue mountains under a sky going from blue to peach at the horizon
+const BLUE = { t: 0 };
+function drawBlueHour(dt) {
+  const pal = P(), so = A.soft, sp = clamp(SPD, 0, 2.5);
+  BLUE.t += dt * (0.12 + 0.25 * sp);
+  const t = BLUE.t, hz = H * 0.47, top = pal.ex, glow = pal.band[2], deep = pal.bgRgb, midc = pal.band[1], near = pal.band[0];
+  const g = ctx.createLinearGradient(0, 0, 0, hz + H * 0.06);
+  g.addColorStop(0, rgba(mix(top, [118, 160, 204], 0.3), 1)); g.addColorStop(0.45, rgba(mix(top, [200, 190, 198], 0.62), 1));
+  g.addColorStop(0.8, rgba(mix(glow, [210, 172, 156], 0.4), 1)); g.addColorStop(1, rgba(light(glow, 0.08 + so[0] * 0.12), 1));
+  ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = g; ctx.fillRect(0, 0, W, hz + H * 0.07);
+  const hg = ctx.createRadialGradient(W * 0.42, hz, 0, W * 0.42, hz, W * 0.75);   // the warm glow along the horizon breathes with the lows
+  hg.addColorStop(0, rgba(light(glow, 0.2), 0.25 + so[0] * 0.25)); hg.addColorStop(1, rgba(glow, 0));
+  ctx.fillStyle = hg; ctx.fillRect(0, hz - H * 0.25, W, H * 0.32);
+  // the far skyline: a snowy volcano and a jagged range, pale with distance
+  const farC = mix(mix(top, midc, 0.42), [200, 214, 232], 0.1), N = 240, fp = new Path2D();
+  fp.moveTo(0, hz + 4);
+  for (let k = 0; k <= N; k++) {
+    const u = k / N, x = u * W;
+    let y = hz - H * 0.006 - ridged(u * 14, 61, 4) * H * 0.01;
+    y -= Math.max(0, 1 - Math.abs(u - 0.36) / 0.075) ** 1.25 * H * 0.046;           // the volcano
+    if (u > 0.64) y -= Math.pow(ridged(u * 30, 71, 4), 2) * H * 0.042 * Math.min(1, (u - 0.64) / 0.06);   // jagged peaks on the right
+    fp.lineTo(x, y);
+  }
+  fp.lineTo(W, hz + 4); fp.closePath();
+  ctx.fillStyle = rgba(farC, 1); ctx.fill(fp);
+  ctx.save(); ctx.clip(fp);                                                       // snow on the summits, glinting with the highs
+  ctx.fillStyle = rgba([238, 244, 250], 0.75 + so[2] * 0.2); ctx.fillRect(0, hz - H * 0.06, W, H * 0.045);
+  ctx.restore();
+  ctx.fillStyle = rgba(mix(glow, [230, 235, 245], 0.6), 0.35); ctx.fillRect(0, hz - H * 0.004, W, H * 0.008);   // a thin bank of cloud along the skyline
+  // ten ranges, from pale and far to deep navy and near; each breathes gently with one band
+  const NL = 10;
+  for (let i = 0; i < NL; i++) {
+    const z = i / (NL - 1), base = hz + H * (0.02 + 0.5 * Math.pow(z, 1.45)), amp = H * (0.02 + 0.085 * z);
+    const col = z < 0.35 ? mix(mix(farC, midc, 0.35), midc, z / 0.35) : z < 0.72 ? mix(midc, near, (z - 0.35) / 0.37) : mix(near, deep, (z - 0.72) / 0.28);
+    const b = z < 0.34 ? 2 : z < 0.67 ? 1 : 0, br = so[b] * amp * 0.16, path = new Path2D();
+    path.moveTo(0, H + 2);
+    for (let k = 0; k <= N; k++) {
+      const u = k / N;
+      let hgt = Math.pow(fbm(u * (2 + z * 2.4) + i * 7.3, 30 + i, 5), 1.35);
+      if (i < 3) hgt = hgt * 0.55 + ridged(u * 8 + i * 3, 50 + i, 4) * 0.45;
+      if (i === NL - 3) hgt += Math.max(0, 1 - Math.abs(u - 0.84) / 0.11) * 0.7;     // a rounded summit near on the right
+      if (z > 0.7) hgt += (hash(k * 1.7 + i * 13) - 0.5) * 0.035 + (k % 2) * 0.02;     // the near ridges are wooded: a fine ragged edge
+      path.lineTo(u * W, base - hgt * amp * 1.6 - br * (0.6 + 0.4 * Math.sin(u * 7 + t + i)));
+    }
+    path.lineTo(W, H + 2); path.closePath();
+    ctx.fillStyle = rgba(col, 1); ctx.fill(path);
+    const mg = ctx.createLinearGradient(0, base - amp * 0.4, 0, base + H * 0.05);  // mist pooling in each valley
+    mg.addColorStop(0, rgba(mix(glow, top, 0.6), 0)); mg.addColorStop(1, rgba(mix(glow, top, 0.6), (0.2 - z * 0.12) * (0.8 + so[1] * 0.4)));
+    ctx.fillStyle = mg; ctx.fillRect(0, base - amp * 0.4, W, amp * 0.4 + H * 0.05);
+  }
+}
+
+// ---- Golden hour: a painted orange sunset, brushy clouds, a glowing sun, birds crossing often, a tall pine
+const SUND = { t: 0, birds: [], next: 1, strokes: null, tree: null, treeKey: '' };
+function sundownTree(h) {                                                         // the pine, painted once per size
+  const key = Math.round(h) + 'x' + DPR;
+  if (SUND.treeKey === key) return SUND.tree;
+  SUND.treeKey = key;
+  const w = h * 0.4, c = document.createElement('canvas'); c.width = Math.ceil(w * DPR); c.height = Math.ceil(h * DPR);
+  const g = c.getContext('2d'), cx = w * 0.5, rnd = rng(11), DARK = 'rgba(22,9,4,.98)';
+  g.scale(DPR, DPR);
+  g.fillStyle = DARK; g.beginPath(); g.moveTo(cx - h * 0.011, h); g.lineTo(cx - h * 0.002, h * 0.03); g.lineTo(cx + h * 0.002, h * 0.03); g.lineTo(cx + h * 0.011, h); g.closePath(); g.fill();
+  const branch = (y, dir, reach, thick) => {                                        // one cluster: an arched top, a ragged hanging underside
+    const ex = cx + dir * reach, ey = y + reach * (0.22 + rnd() * 0.1), top = [], bot = [], N = Math.max(6, reach / 2.5 | 0);
+    for (let q = 0; q <= N; q++) {
+      const t = q / N, x = cx + dir * reach * t + (rnd() - 0.5) * 1.5, arch = Math.sin(Math.PI * t) * reach * 0.06;
+      top.push([x, y + (ey - y) * t * t - arch + (rnd() - 0.5) * thick * 0.35]);
+      bot.push([x, y + (ey - y) * t * t - arch + thick * (1 - t * 0.7) * (0.6 + rnd() * 0.8) + (rnd() < 0.45 ? thick * (0.3 + rnd() * 1.1) : 0)]);   // ragged, uneven needles
+    }
+    g.fillStyle = DARK; g.beginPath(); g.moveTo(cx, y - thick * 0.2);
+    top.forEach(p => g.lineTo(p[0], p[1])); g.lineTo(ex + dir * 2, ey + thick * 0.4);
+    for (let q = bot.length - 1; q >= 0; q--) g.lineTo(bot[q][0], bot[q][1]);
+    g.closePath(); g.fill();
+    for (let q = 0; q < 2 + (rnd() * 2 | 0); q++) {                                  // clumps of needles hanging under the branch
+      const t = 0.3 + rnd() * 0.6, px = cx + dir * reach * t, py = y + (ey - y) * t * t + thick * 0.75, r = thick * (0.3 + rnd() * 0.4);
+      g.beginPath(); g.ellipse(px, py, r * 2.2, r * 0.8, dir * 0.35, 0, TAU); g.fill();
+    }
+    if (dir < 0) {                                                                   // the sun is on the left: its light catches the tops
+      g.strokeStyle = 'rgba(214,116,44,.55)'; g.lineWidth = Math.max(0.8, h * 0.0022); g.beginPath();
+      top.forEach((p, k) => (k ? g.lineTo(p[0], p[1] - 0.6) : g.moveTo(p[0], p[1] - 0.6))); g.stroke();
+    }
+  };
+  for (let k = 0; k < 40; k++) {
+    const f = k / 40, y = h * (0.95 - f * 0.9), reach = w * 0.5 * Math.pow(1 - f, 0.8) * (0.55 + rnd() * 0.55) + h * 0.01;
+    const thick = h * (0.01 + 0.016 * (1 - f)) * (0.7 + rnd() * 0.6);
+    for (const dir of [-1, 1]) if (rnd() > 0.12) branch(y + (dir > 0 ? h * 0.006 : 0), dir, reach * (dir > 0 ? 0.9 + rnd() * 0.2 : 1), thick);
+  }
+  g.fillStyle = DARK; g.beginPath(); g.moveTo(cx, 0); g.lineTo(cx + h * 0.012, h * 0.06); g.lineTo(cx - h * 0.012, h * 0.06); g.closePath(); g.fill();   // the leader at the top
+  SUND.tree = c;
+  return c;
+}
+function drawSundown(dt) {
+  const pal = P(), so = A.soft, sp = clamp(SPD, 0, 2.5);
+  SUND.t += dt * (0.2 + 0.35 * sp);
+  const t = SUND.t, hz = H * 0.62, sunX = W * 0.53, sunY = H * 0.34, amber = pal.band[1], cream = pal.band[2], ember = pal.rf, dark = pal.bgRgb;
+  skyGrad([[0, mix(pal.ex, [196, 148, 99], 0.55)], [0.25, mix(amber, [210, 150, 56], 0.5)], [0.42, light(amber, 0.12)], [0.6, mix(amber, ember, 0.4)], [0.75, mix(ember, dark, 0.15)], [1, dark]]);
+  const sg = ctx.createRadialGradient(sunX, sunY, 0, sunX, sunY, MIN * (0.28 + so[0] * 0.06));   // the sun and its haze, swelling with the lows
+  sg.addColorStop(0, rgba(cream, 0.9)); sg.addColorStop(0.12, rgba(light(amber, 0.3), 0.55)); sg.addColorStop(1, rgba(amber, 0));
+  ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = sg; ctx.fillRect(0, 0, W, hz);
+  ctx.globalCompositeOperation = 'source-over';
+  if (!SUND.strokes) {                                                             // brush strokes of cloud, painted once, drifting
+    const r = rng(5); SUND.strokes = [];
+    for (let k = 0; k < 90; k++) {
+      const y = Math.pow(r(), 1.3) * 0.56, light2 = r() < 0.6;
+      SUND.strokes.push({ x: r(), y, len: 0.08 + r() * 0.35, w: 1.5 + r() * 7, c: light2 ? [248, 222, 176] : [150, 84, 40], a: (light2 ? 0.12 : 0.18) + r() * 0.25, v: 0.003 + r() * 0.008, bend: (r() - 0.5) * 0.02 });
+    }
+  }
+  ctx.lineCap = 'round';
+  for (const s of SUND.strokes) {
+    const x = (((s.x + t * s.v) % 1.4) - 0.2) * W, y = s.y * H, l = s.len * W;
+    ctx.strokeStyle = rgba(s.c, s.a); ctx.lineWidth = s.w;
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + l / 2, y + s.bend * H, x + l, y); ctx.stroke();
+  }
+  const core = ctx.createRadialGradient(sunX, sunY, 0, sunX, sunY, MIN * 0.05);   // the sun itself
+  core.addColorStop(0, rgba([255, 252, 242], 1)); core.addColorStop(0.75, rgba(cream, 0.95)); core.addColorStop(1, rgba(cream, 0));
+  ctx.fillStyle = core; ctx.beginPath(); ctx.arc(sunX, sunY, MIN * 0.05, 0, TAU); ctx.fill();
+  // birds: a new flock every few seconds, in a loose diagonal line, flapping faster with the mids
+  SUND.next -= dt;
+  if (SUND.next <= 0) {
+    SUND.next = 2.5 + Math.random() * 4.5;
+    const n = 3 + (Math.random() * 7 | 0), dir = Math.random() < 0.7 ? 1 : -1, y0 = H * (0.22 + Math.random() * 0.22), s = MIN * (0.006 + Math.random() * 0.008);
+    const flock = [];
+    for (let k = 0; k < n; k++) flock.push({ dx: -k * s * (3.2 + Math.random()), dy: k * s * (0.9 + Math.random() * 0.6), ph: Math.random() * TAU, sz: s * (0.75 + Math.random() * 0.5) });
+    SUND.birds.push({ x: dir > 0 ? -W * 0.05 : W * 1.05, y: y0, dir, v: W * (0.035 + Math.random() * 0.03), rise: -H * (0.004 + Math.random() * 0.01), flock });
+  }
+  ctx.strokeStyle = 'rgba(38,16,6,.88)';
+  for (let i = SUND.birds.length - 1; i >= 0; i--) {
+    const f = SUND.birds[i]; f.x += f.dir * f.v * dt * (0.6 + 0.4 * sp); f.y += f.rise * dt;
+    if (f.x < -W * 0.4 || f.x > W * 1.4) { SUND.birds.splice(i, 1); continue; }
+    for (const b of f.flock) { b.ph += dt * (7 + so[1] * 7); ctx.lineWidth = Math.max(1, b.sz * 0.28); natureBird(ctx, f.x + f.dir * b.dx, f.y + b.dy, b.sz, b.ph); }
+  }
+  // the mountains, layer after layer, from a sunlit far peak to near black hills
+  const layers = [
+    { y: 0.5, amp: 0.16, peak: [0.2, 0.17], c: mix(amber, ember, 0.55), f: 1.6, s: 3 },
+    { y: 0.6, amp: 0.08, peak: [0.68, 0.05], c: mix(ember, dark, 0.25), f: 2.2, s: 7 },
+    { y: 0.66, amp: 0.07, c: mix(ember, dark, 0.45), f: 2.8, s: 11 },
+    { y: 0.73, amp: 0.06, c: mix(ember, dark, 0.66), f: 3.2, s: 13 },
+    { y: 0.8, amp: 0.06, c: mix(ember, dark, 0.84), f: 2.6, s: 17 },
+    { y: 0.9, amp: 0.05, c: mix(dark, BLACK, 0.5), f: 2.2, s: 19 },
+  ];
+  layers.forEach((L, i) => {
+    const p = new Path2D(); p.moveTo(0, H + 2);
+    for (let k = 0; k <= 160; k++) {
+      const u = k / 160;
+      let hgt = fbm(u * L.f + L.s, L.s, 4) * 0.6;
+      if (L.peak) hgt += Math.max(0, 1 - Math.abs(u - L.peak[0]) / 0.28) ** 1.6 * (L.peak[1] / L.amp);
+      p.lineTo(u * W, H * L.y - hgt * H * L.amp - (i < 2 ? so[2 - i] * H * 0.004 : 0));
+    }
+    p.lineTo(W, H + 2); p.closePath();
+    const lg = ctx.createLinearGradient(0, 0, W, 0);                               // lit from the sun's side
+    lg.addColorStop(0, rgba(light(L.c, 0.08 * (6 - i) / 6), 1)); lg.addColorStop(0.55, rgba(L.c, 1)); lg.addColorStop(1, rgba(mix(L.c, BLACK, 0.12), 1));
+    ctx.fillStyle = lg; ctx.fill(p);
+    if (i < 4) { const hz2 = ctx.createLinearGradient(0, H * (L.y - L.amp), 0, H * L.y + H * 0.04); hz2.addColorStop(0, 'rgba(0,0,0,0)'); hz2.addColorStop(1, rgba(light(amber, 0.1), 0.18)); ctx.fillStyle = hz2; ctx.fillRect(0, H * (L.y - L.amp), W, H * (L.amp + 0.04)); }
+  });
+  const th = H * 0.64, tree = sundownTree(th), sway = Math.sin(t * 0.8) * 0.008 * (0.5 + so[1]);   // the pine, swaying a little
+  ctx.save(); ctx.translate(W * 0.885, H * 0.92); ctx.transform(1, 0, sway, 1, 0, 0);
+  ctx.drawImage(tree, -tree.width / DPR / 2, -th, tree.width / DPR, th); ctx.restore();
+  filmGrain(0.03);
+}
+
+// ---- Dusk: a flat, quiet scene: a pale sun over soft layered hills in sage, cream and peach
+function drawDusk(dt) {
+  const pal = P(), so = A.soft, t = (R.now || 0) * (0.05 + 0.08 * clamp(SPD, 0, 2.5));
+  const top = pal.ex, horizon = pal.rf, sun = pal.band[2], near = pal.band[0], far = pal.band[1];
+  skyGrad([[0, top], [0.32, mix(top, [218, 190, 146], 0.55)], [0.5, mix([220, 190, 146], horizon, 0.15)], [0.68, horizon], [1, horizon]]);
+  const r = MIN * 0.03 * (1 + so[0] * 0.07);
+  ctx.fillStyle = rgba(sun, 1); ctx.beginPath(); ctx.arc(W * 0.54, H * 0.29, r, 0, TAU); ctx.fill();
+  const L = [[0.66, 0.06, 0], [0.71, 0.07, 1], [0.765, 0.085, 2], [0.83, 0.095, 3], [0.915, 0.08, 4]];
+  L.forEach(([y, amp, i]) => {
+    const z = i / 4, col = mix(far, near, Math.pow(z, 0.8)), b = 2 - Math.min(2, Math.floor(z * 3)), p = new Path2D();
+    p.moveTo(0, H + 2);
+    for (let k = 0; k <= 140; k++) {
+      const u = k / 140;
+      let hgt = fbm(u * (1.5 - i * 0.12) + i * 5.1, 80 + i, 3);
+      if (i === 0) hgt += Math.max(0, 1 - Math.abs(u - 0.47) / 0.16) ** 1.4 * 0.7;  // a gentle summit in the middle
+      p.lineTo(u * W, H * y - hgt * H * amp * 1.4 - so[b] * H * 0.006 * Math.sin(u * 5 + t + i));
+    }
+    p.lineTo(W, H + 2); p.closePath();
+    ctx.fillStyle = rgba(col, 1); ctx.fill(p);
+  });
+}
+
+// ---- Engraving: a gold woodcut in a circle: sun and moon, rays of sky, mountains, pines, a tent with a fire, a river
+const ENG = { key: '', cv: null, t: 0, rings: [], kick: -1 };
+function engraveStatic(pal, cx, cy, R0) {
+  const key = W + 'x' + H + DPR + pal.name + pal.mid;
+  if (ENG.key === key) return ENG.cv;
+  ENG.key = key;
+  const c = ENG.cv || (ENG.cv = document.createElement('canvas')); c.width = Math.round(W * DPR); c.height = Math.round(H * DPR);
+  const g = c.getContext('2d'), rnd = rng(3), paper = pal.bgRgb, inkD = pal.band[0], inkM = pal.band[1], inkL = pal.band[2];
+  g.setTransform(DPR, 0, 0, DPR, 0, 0);
+  g.fillStyle = rgba(paper, 1); g.fillRect(0, 0, W, H);
+  for (let k = 0; k < 900; k++) { g.fillStyle = rgba(mix(paper, inkM, 0.25), 0.05 + rnd() * 0.06); g.fillRect(rnd() * W, rnd() * H, 1 + rnd() * 2, 1); }   // paper grain
+  const ink = g.createLinearGradient(cx - R0, cy + R0, cx + R0, cy - R0);          // the ink: dark brown low on the left to gold high on the right
+  ink.addColorStop(0, rgba(inkD, 1)); ink.addColorStop(0.55, rgba(inkM, 1)); ink.addColorStop(1, rgba(inkL, 1));
+  g.strokeStyle = ink; g.fillStyle = ink; g.lineCap = 'round'; g.lineJoin = 'round';
+  g.save(); g.beginPath(); g.arc(cx, cy, R0, 0, TAU); g.clip();
+  // the sky: concentric rays, broken here and there like cut lines
+  for (let k = 0; k < 11; k++) {
+    const rr = R0 * (0.5 + k * 0.046); g.lineWidth = 1.1;
+    let a = Math.PI * (1.02 + rnd() * 0.05);
+    while (a < Math.PI * 1.98) { const len = 0.15 + rnd() * 0.6; g.beginPath(); g.arc(cx, cy + R0 * 0.18, rr, a, Math.min(Math.PI * 1.98, a + len)); g.stroke(); a += len + 0.03 + rnd() * 0.12; }
+  }
+  // the sun, cross-hatched, and the crescent moon
+  const sx = cx - R0 * 0.6, sy = cy - R0 * 0.5, sr = R0 * 0.085;
+  g.lineWidth = 1.4; g.beginPath(); g.arc(sx, sy, sr, 0, TAU); g.stroke();
+  g.save(); g.beginPath(); g.arc(sx, sy, sr, 0, TAU); g.clip(); g.lineWidth = 1;
+  for (let y = sy - sr; y < sy + sr; y += R0 * 0.012) { g.beginPath(); g.moveTo(sx - sr, y); g.lineTo(sx + sr, y); g.stroke(); }
+  g.restore();
+  const mx = cx + R0 * 0.52, my = cy - R0 * 0.6, mr = R0 * 0.11;
+  g.lineWidth = 1.5; g.beginPath(); g.arc(mx, my, mr, Math.PI * 0.55, Math.PI * 1.75); g.arc(mx + mr * 0.42, my - mr * 0.12, mr * 0.86, Math.PI * 1.7, Math.PI * 0.6, true); g.closePath(); g.stroke();
+  // curling clouds
+  const curl = (x, y, r, dir) => { g.lineWidth = 1.2; g.beginPath(); for (let k = 0; k <= 60; k++) { const a = k / 60 * TAU * 1.25, rr = r * (1 - k / 60 * 0.65); const px = x + Math.cos(a * dir) * rr, py = y + Math.sin(a * dir) * rr; k ? g.lineTo(px, py) : g.moveTo(px, py); } g.lineTo(x + r * 1.8 * dir, y + r * 0.9); g.stroke(); };
+  curl(cx + R0 * 0.68, cy - R0 * 0.45, R0 * 0.05, 1); curl(cx + R0 * 0.36, cy - R0 * 0.36, R0 * 0.04, -1); curl(cx - R0 * 0.36, cy - R0 * 0.3, R0 * 0.045, 1); curl(cx - R0 * 0.12, cy - R0 * 0.62, R0 * 0.035, -1);
+  // the mountains, each hatched on its shaded side, with a spine from the summit
+  const mountain = (ax, ay, lx, rx, by) => {
+    const poly = new Path2D(); poly.moveTo(lx, by); poly.lineTo(ax - (ax - lx) * 0.35, ay + (by - ay) * 0.28); poly.lineTo(ax, ay); poly.lineTo(ax + (rx - ax) * 0.3, ay + (by - ay) * 0.22); poly.lineTo(rx, by); poly.closePath();
+    g.save(); g.fillStyle = rgba(paper, 1); g.fill(poly); g.restore();
+    g.lineWidth = 1.5; g.stroke(poly);
+    const fx = ax + (rx - ax) * 0.12;                                              // the spine
+    g.lineWidth = 1.2; g.beginPath(); g.moveTo(ax, ay); g.lineTo(ax + (fx - ax) * 0.5 - R0 * 0.01, ay + (by - ay) * 0.5); g.lineTo(fx, by); g.stroke();
+    g.save(); g.clip(poly);
+    const face = new Path2D(); face.moveTo(ax, ay); face.lineTo(rx + R0, by); face.lineTo(fx, by); face.closePath(); g.clip(face);
+    g.lineWidth = 0.9;                                                              // the shaded face: dense lines down the slope
+    for (let k = -40; k < 80; k++) { const ox = ax + k * R0 * 0.012; g.beginPath(); g.moveTo(ox, ay - R0 * 0.1); g.lineTo(ox - (ax - lx) * 1.1, by + R0 * 0.1); g.stroke(); }
+    g.restore();
+    g.save(); g.clip(poly); g.lineWidth = 0.8;                                      // the lit face: a few short strokes
+    for (let k = 0; k < 18; k++) { const t2 = 0.25 + rnd() * 0.65, x0 = ax + (lx - ax) * t2 * (0.3 + rnd() * 0.6), y0 = ay + (by - ay) * t2; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x0 - R0 * 0.02, y0 + R0 * (0.03 + rnd() * 0.04)); g.stroke(); }
+    g.restore();
+  };
+  mountain(cx - R0 * 0.42, cy - R0 * 0.14, cx - R0 * 0.82, cx - R0 * 0.08, cy + R0 * 0.2);
+  mountain(cx + R0 * 0.34, cy - R0 * 0.3, cx + R0 * 0.02, cx + R0 * 0.82, cy + R0 * 0.2);
+  mountain(cx - R0 * 0.02, cy - R0 * 0.43, cx - R0 * 0.36, cx + R0 * 0.3, cy + R0 * 0.2);
+  // pines and bushes along the shore
+  const pine = (x, by, h) => {
+    const w = h * 0.36, p = new Path2D();
+    for (let k = 0; k < 4; k++) { const ty = by - h + h * k * 0.24, bw = w * (0.45 + k * 0.2); p.moveTo(x, ty); p.lineTo(x + bw, ty + h * 0.32); p.lineTo(x - bw, ty + h * 0.32); p.closePath(); }
+    g.save(); g.fillStyle = rgba(paper, 1); g.fill(p); g.lineWidth = 1.1; g.stroke(p); g.clip(p); g.lineWidth = 0.8;
+    for (let xx = x - w; xx < x + w; xx += h * 0.05) { g.beginPath(); g.moveTo(xx, by - h); g.lineTo(xx, by); g.stroke(); }
+    g.restore();
+    g.lineWidth = 1.2; g.beginPath(); g.moveTo(x, by - h * 0.05); g.lineTo(x, by + h * 0.06); g.stroke();
+  };
+  for (const [x, h] of [[-0.72, 0.2], [-0.62, 0.15], [-0.53, 0.24], [-0.44, 0.13], [-0.34, 0.17], [0.3, 0.14], [0.4, 0.22], [0.5, 0.16], [0.6, 0.25], [0.7, 0.18]]) pine(cx + R0 * x, cy + R0 * 0.32, R0 * h);
+  const bush = (x, y, r) => { g.lineWidth = 1.2; g.beginPath(); for (let k = 0; k < 5; k++) { const a0 = Math.PI * (1 + k * 0.2); g.arc(x + Math.cos(a0) * r * 0.7, y + Math.sin(a0) * r * 0.35, r * 0.38, Math.PI * 0.9, Math.PI * 2.1); } g.stroke(); };
+  bush(cx - R0 * 0.62, cy + R0 * 0.42, R0 * 0.1); bush(cx + R0 * 0.62, cy + R0 * 0.42, R0 * 0.11); bush(cx - R0 * 0.32, cy + R0 * 0.44, R0 * 0.07); bush(cx + R0 * 0.3, cy + R0 * 0.44, R0 * 0.08);
+  // the tent, solid ink with a lighter side, the door open
+  const tx = cx, ty = cy + R0 * 0.1, tb = cy + R0 * 0.46, tw = R0 * 0.19;
+  g.beginPath(); g.moveTo(tx, ty); g.lineTo(tx + tw, tb); g.lineTo(tx - tw, tb); g.closePath(); g.fill();
+  g.fillStyle = rgba(mix(inkM, paper, 0.25), 1); g.beginPath(); g.moveTo(tx, ty); g.lineTo(tx - tw * 0.15, tb); g.lineTo(tx - tw, tb); g.closePath(); g.fill();
+  g.fillStyle = rgba(paper, 1); g.beginPath(); g.moveTo(tx, ty + R0 * 0.12); g.lineTo(tx + tw * 0.42, tb); g.lineTo(tx - tw * 0.42, tb); g.closePath(); g.fill();
+  g.fillStyle = ink; g.beginPath(); g.arc(tx, ty - R0 * 0.012, R0 * 0.014, 0, TAU); g.fill();
+  g.restore();
+  return c;
+}
+function drawEngrave(dt) {
+  const pal = P(), so = A.soft, sp = clamp(SPD, 0, 2.5), cx = W / 2, cy = H * 0.5, R0 = Math.min(W * 0.36, H * 0.46);
+  ENG.t += dt * (0.4 + 0.6 * sp);
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.drawImage(engraveStatic(pal, cx, cy, R0), 0, 0, W, H);
+  const ink = ctx.createLinearGradient(cx - R0, cy + R0, cx + R0, cy - R0);
+  ink.addColorStop(0, rgba(pal.band[0], 1)); ink.addColorStop(0.55, rgba(pal.band[1], 1)); ink.addColorStop(1, rgba(pal.band[2], 1));
+  ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, R0, 0, TAU); ctx.clip();
+  // the river, flowing past, its ripples livelier with the highs
+  ctx.strokeStyle = ink; ctx.lineWidth = 1.1; ctx.lineCap = 'round';
+  for (let k = 0; k < 13; k++) {
+    const y = cy + R0 * (0.5 + k * 0.035), amp = R0 * (0.006 + so[2] * 0.006), seg = R0 * (0.12 + hash(k) * 0.12), off = ((ENG.t * R0 * 0.05 * (1 + k * 0.06)) % (seg * 2));
+    for (let x = cx - R0 - seg * 2 + off; x < cx + R0; x += seg * 2) {
+      ctx.beginPath();
+      for (let q = 0; q <= 12; q++) { const px = x + seg * 1.4 * q / 12, py = y + Math.sin(q / 12 * TAU + k) * amp; q ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
+      ctx.stroke();
+    }
+  }
+  // the fire in the tent door, dancing with the music
+  const tx = cx, tb = cy + R0 * 0.46, fh = R0 * (0.1 + so[0] * 0.03 + A.beat * 0.02);
+  ctx.save(); ctx.beginPath(); ctx.moveTo(tx, cy + R0 * 0.22); ctx.lineTo(tx + R0 * 0.08, tb); ctx.lineTo(tx - R0 * 0.08, tb); ctx.closePath(); ctx.clip();
+  ctx.fillStyle = ink; ctx.fillRect(tx - R0 * 0.045, tb - R0 * 0.03, R0 * 0.09, R0 * 0.03);     // the fire pit
+  ctx.fillStyle = rgba(pal.bgRgb, 1); ctx.beginPath(); ctx.arc(tx, tb - R0 * 0.015, R0 * 0.008, 0, TAU); ctx.fill();
+  ctx.lineWidth = 1.3;
+  for (let f = 0; f < 3; f++) {
+    const fx = tx + (f - 1) * R0 * 0.018, h2b = fh * (f === 1 ? 1 : 0.7), w2 = R0 * 0.02, ph = ENG.t * (5 + f) + f * 2;
+    ctx.beginPath(); ctx.moveTo(fx - w2, tb - R0 * 0.03);
+    ctx.bezierCurveTo(fx - w2 * 1.4, tb - R0 * 0.03 - h2b * 0.5, fx + Math.sin(ph) * w2, tb - R0 * 0.03 - h2b * 0.7, fx + Math.sin(ph * 1.3) * w2 * 0.6, tb - R0 * 0.03 - h2b);
+    ctx.bezierCurveTo(fx + w2 * 0.6, tb - R0 * 0.03 - h2b * 0.6, fx + w2 * 1.3, tb - R0 * 0.03 - h2b * 0.4, fx + w2, tb - R0 * 0.03);
+    ctx.stroke();
+  }
+  ctx.restore();
+  // a ring of light runs out through the sky's rays on each beat
+  if (A.kickN !== ENG.kick) { if (ENG.kick >= 0) ENG.rings.push(0); ENG.kick = A.kickN; if (ENG.rings.length > 5) ENG.rings.shift(); }
+  for (let i = ENG.rings.length - 1; i >= 0; i--) {
+    ENG.rings[i] += dt * 0.35 * (0.6 + 0.4 * sp);
+    const f = ENG.rings[i]; if (f > 1) { ENG.rings.splice(i, 1); continue; }
+    ctx.strokeStyle = rgba(pal.band[1], 0.55 * (1 - f)); ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(cx, cy + R0 * 0.18, R0 * (0.5 + f * 0.48), Math.PI * 1.02, Math.PI * 1.98); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+// ---- Line art: mountains drawn with flowing lines that gather at each summit, a gold moon above
+const LINE = { t: 0, bgKey: '', bg: null };
+const LINE_PEAKS = [                                                              // summit, left foot, right foot, spine foot (shares of the screen)
+  [[0.31, 0.2], [0.02, 0.62], [0.52, 0.52], 0.36], [[0.8, 0.29], [0.6, 0.56], [1.05, 0.48], 0.84],
+  [[0.57, 0.31], [0.38, 0.6], [0.78, 0.66], 0.6], [[0.12, 0.47], [-0.1, 0.85], [0.36, 0.95], 0.14],
+  [[0.43, 0.52], [0.18, 1.05], [0.7, 1.05], 0.47], [[0.88, 0.5], [0.66, 1.05], [1.1, 0.95], 0.86],
+];
+function drawLineart(dt) {
+  const pal = P(), so = A.soft, sp = clamp(SPD, 0, 2.5);
+  LINE.t += dt * (0.15 + 0.3 * sp);
+  const t = LINE.t, bg = pal.bgRgb, lineC = pal.band[1], moonC = pal.band[2];
+  const key = W + 'x' + H + pal.bg;
+  if (LINE.bgKey !== key) {                                                       // a softly mottled ground, made once
+    LINE.bgKey = key; const c = LINE.bg || (LINE.bg = document.createElement('canvas')); c.width = Math.ceil(W / 4); c.height = Math.ceil(H / 4);
+    const g = c.getContext('2d'), r = rng(9); g.fillStyle = rgba(bg, 1); g.fillRect(0, 0, c.width, c.height);
+    for (let k = 0; k < 26; k++) { const x = r() * c.width, y = r() * c.height, rr = (0.05 + r() * 0.12) * c.width, gg = g.createRadialGradient(x, y, 0, x, y, rr); gg.addColorStop(0, rgba(r() < 0.5 ? light(bg, 0.06) : mix(bg, BLACK, 0.3), 0.5)); gg.addColorStop(1, rgba(bg, 0)); g.fillStyle = gg; g.fillRect(x - rr, y - rr, rr * 2, rr * 2); }
+  }
+  ctx.globalCompositeOperation = 'source-over'; ctx.imageSmoothingEnabled = true; ctx.drawImage(LINE.bg, 0, 0, W, H);
+  const mx = W * 0.6, my = H * 0.15, mr = MIN * 0.048;                            // the moon, glowing a little with the lows
+  const mg = ctx.createRadialGradient(mx, my, mr * 0.8, mx, my, mr * (2.4 + so[0]));
+  mg.addColorStop(0, rgba(moonC, 0.18 + so[0] * 0.15)); mg.addColorStop(1, rgba(moonC, 0)); ctx.fillStyle = mg; ctx.fillRect(mx - mr * 4, my - mr * 4, mr * 8, mr * 8);
+  const md = ctx.createRadialGradient(mx - mr * 0.3, my - mr * 0.3, mr * 0.1, mx, my, mr);
+  md.addColorStop(0, rgba(light(moonC, 0.12), 1)); md.addColorStop(1, rgba(mix(moonC, lineC, 0.5), 1));
+  ctx.fillStyle = md; ctx.beginPath(); ctx.arc(mx, my, mr, 0, TAU); ctx.fill();
+  ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  LINE_PEAKS.forEach(([S, L, Rf, sf], pi) => {
+    const sx = S[0] * W, sy = S[1] * H, lx = L[0] * W, ly = L[1] * H, rx = Rf[0] * W, ry = Rf[1] * H, fx = sf * W, fy = Math.max(ly, ry) + H * 0.05;
+    const kink = (ax, ay, bx, by, k, f) => [ax + (bx - ax) * f + k, ay + (by - ay) * f];
+    const lk = kink(sx, sy, lx, ly, -W * 0.012, 0.45), rk = kink(sx, sy, rx, ry, W * 0.01, 0.4);
+    const poly = new Path2D(); poly.moveTo(lx, ly + H); poly.lineTo(lx, ly); poly.lineTo(lk[0], lk[1]); poly.lineTo(sx, sy); poly.lineTo(rk[0], rk[1]); poly.lineTo(rx, ry); poly.lineTo(rx, ry + H); poly.closePath();
+    ctx.fillStyle = rgba(bg, 1); ctx.fill(poly);
+    const edgeL = f => f < 0.45 ? [sx + (lk[0] - sx) * f / 0.45, sy + (lk[1] - sy) * f / 0.45] : [lk[0] + (lx - lk[0]) * (f - 0.45) / 0.55, lk[1] + (ly - lk[1]) * (f - 0.45) / 0.55];
+    const edgeR = f => f < 0.4 ? [sx + (rk[0] - sx) * f / 0.4, sy + (rk[1] - sy) * f / 0.4] : [rk[0] + (rx - rk[0]) * (f - 0.4) / 0.6, rk[1] + (ry - rk[1]) * (f - 0.4) / 0.6];
+    const spine = f => [sx + (fx - sx) * f + Math.sin(f * Math.PI) * W * 0.012, sy + (fy - sy) * f];
+    const n = 11 + (pi % 3) * 2, wob = H * (0.004 + so[1] * 0.006);
+    ctx.save(); ctx.clip(poly);
+    for (const [ea, eb] of [[edgeL, spine], [spine, edgeR]]) {                     // lines flowing from the summit down each face
+      for (let k = 1; k <= n; k++) {
+        const m = k / (n + 1);
+        ctx.strokeStyle = rgba(lineC, 0.55 + 0.4 * (0.5 + 0.5 * Math.sin(t * 2 - k * 0.5 + pi)) * (0.4 + so[2] * 0.6)); ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (let q = 0; q <= 40; q++) {
+          const f = q / 40, a = ea(f), b = eb(f), w = Math.sin(f * Math.PI * 2.2 + k * 0.7 + t + pi) * wob * f;
+          const bow = Math.sin(f * Math.PI) * W * 0.022 * (ea === edgeL ? -1 : 1) * (0.5 + m), x = a[0] + (b[0] - a[0]) * m + w + bow, y = a[1] + (b[1] - a[1]) * m + w * 0.5 + Math.abs(bow) * 0.25;
+          q ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+        }
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+    ctx.strokeStyle = rgba(light(lineC, 0.1), 0.95); ctx.lineWidth = 1.4;          // the outline
+    ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(lk[0], lk[1]); ctx.lineTo(sx, sy); ctx.lineTo(rk[0], rk[1]); ctx.lineTo(rx, ry); ctx.stroke();
+  });
+}
+
+// ---- Terrain: line-drawn mountains in perspective, a plain in front, waves of the music rolling through the rows
+const TER = { t: 0, kick: -1, waves: [] };
+function drawTerrain(dt) {
+  const pal = P(), so = A.soft, sp = clamp(SPD, 0, 2.5);
+  TER.t += dt * (0.05 + 0.1 * sp);
+  const bg = pal.bgRgb, lineC = pal.band[1], hz = H * 0.37, RN = TOUCH ? 46 : 70, PTS = TOUCH ? 90 : 140;
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, rgba(mix(bg, BLACK, 0.15), 1)); g.addColorStop(0.4, rgba(light(bg, 0.04), 1)); g.addColorStop(1, rgba(mix(bg, BLACK, 0.2), 1));
+  ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  if (A.kickN !== TER.kick) { if (TER.kick >= 0) TER.waves.push(0); TER.kick = A.kickN; if (TER.waves.length > 4) TER.waves.shift(); }
+  for (let i = TER.waves.length - 1; i >= 0; i--) { TER.waves[i] += dt * 0.5; if (TER.waves[i] > 1.2) TER.waves.splice(i, 1); }
+  const lift = 1 + so[0] * 0.25;
+  for (let k = RN; k >= 0; k--) {
+    const z = k / RN, sc = 1 / (1 + z * 7.5), y0 = hz + (H * 1.04 - hz) * sc;
+    const path = new Path2D();
+    let wave = 0; for (const w of TER.waves) wave += Math.exp(-(((1 - z) - w) ** 2) * 60) * (1 - w * 0.7);
+    for (let i = 0; i <= PTS; i++) {
+      const u = i / PTS, wx = (u - 0.5) / sc * 1.6 + TER.t, wz = k * 0.22;
+      const far = clamp((z - 0.25) / 0.45, 0, 1);                                  // the plain in front, mountains behind
+      let h = Math.pow(fbm2(wx * 0.35 + 3, wz * 0.35, 5, 5), 2.4) * 3.2 * far * far;
+      h += Math.max(0, 1 - Math.abs(u - 0.62) / 0.2) ** 2 * far * 0.9;              // a tall massif right of centre
+      h += (fbm2(wx * 1.4, wz * 1.4, 9, 2) - 0.5) * 0.08 * (1 - far);               // gentle swells on the plain
+      h = h * lift + wave * 0.12 + (so[2] * 0.02 * Math.sin(u * 90 + k));
+      const y = y0 - h * H * 0.22 * sc * 4;
+      i ? path.lineTo(u * W, y) : path.moveTo(u * W, y);
+    }
+    const fill = new Path2D(path); fill.lineTo(W, H + 2); fill.lineTo(0, H + 2); fill.closePath();
+    ctx.fillStyle = rgba(bg, 1); ctx.fill(fill);
+    ctx.strokeStyle = rgba(light(lineC, wave * 0.3), (0.3 + 0.7 * Math.pow(1 - z, 0.8)) * (0.85 + wave * 0.3)); ctx.lineWidth = 0.6 + 0.9 * sc;
+    ctx.stroke(path);
+  }
 }
 
 /* ================================================================ catalogue */
@@ -4766,7 +5228,14 @@ const MODES = [
   { id: 'keys',      name: 'Piano lights', g: ['indie', 'pop', 'calm', 'electronic', 'lyrics'], pal: 'Ice', draw: drawPianoLights, tip: 'Every note you hear lights its key and sends a column of light up into an aurora sky, with its name on top' },
   { id: 'lyricprint', ownLyrics: true, name: 'Lyric print', g: ['indie', 'pop', 'hiphop', 'rock', 'lyrics'], draw: drawLyricPoster, tip: 'The line being sung, printed big as a two-colour risograph; without lyrics, the song\'s title' },
   { id: 'north',     name: 'Northern lights', g: ['calm', 'ambient', 'indie', 'lyrics'], pal: 'Aurora', draw: drawNorth, tip: 'A pine forest under snowy mountains and the northern lights, mirrored in a lake' },
+  { id: 'bluehour',  name: 'Blue hour', g: ['nature', 'calm', 'ambient', 'lyrics'], pal: 'Blue hour', draw: drawBlueHour, tip: 'Range after range of hazy blue mountains under a sky going from blue to peach; each range breathes with one band' },
+  { id: 'sundown',   name: 'Golden hour', g: ['nature', 'calm', 'indie', 'ambient', 'lyrics'], pal: 'Golden hour', draw: drawSundown, tip: 'A painted sunset: brushy clouds, a sun that swells with the lows, birds crossing often, a tall pine swaying with the mids' },
+  { id: 'dusk',      name: 'Dusk', g: ['nature', 'calm', 'ambient', 'lyrics'], pal: 'Soft dusk', draw: drawDusk, tip: 'A flat, quiet dusk: a pale sun over soft layered hills that rise and fall with the music' },
+  { id: 'engrave',   name: 'Engraving', g: ['nature', 'indie', 'calm'], pal: 'Engraving', draw: drawEngrave, tip: 'A gold woodcut: sun, moon and rays of sky, mountains and pines, a tent whose fire dances, a river flowing past' },
+  { id: 'lineart',   name: 'Line art', g: ['nature', 'calm', 'ambient', 'electronic', 'lyrics'], pal: 'Gold line', draw: drawLineart, tip: 'Mountains drawn with flowing gold lines that gather at the summits, under a gold moon (try the Slate line and Blue line colours)' },
+  { id: 'terrain',   name: 'Terrain', g: ['nature', 'electronic', 'techno', 'ambient'], pal: 'Gold terrain', draw: drawTerrain, tip: 'Line-drawn mountains in perspective behind a plain; every kick sends a wave rolling through the rows' },
 ];
+MODES.forEach(m => { if (['north', 'tide', 'daydream', 'fireflies', 'campfire', 'murmur'].includes(m.id)) m.g.push('nature'); });   // the Nature category
 MODES.forEach(m => { if (!m.bg && !m.trail) { m.bg = 'self'; m.noBurst = true; } });
 const MODE_BY_ID = Object.fromEntries(MODES.map(m => [m.id, m]));
 
@@ -4784,6 +5253,7 @@ const GENRES = [
   { id: 'ambient',    name: 'Ambient',    pal: 'Dusk',   note: 'Slow and smooth, with no hard flashes.', prof: { hit: 'soft', smooth: 0.3, gains: [0.9, 1, 1.2], tempo: 80, flash: 0.3 } },
   { id: 'pop',        name: 'Pop',        pal: 'Toxic',  note: 'Balanced between the beat and the vocals.', prof: { hit: 'both', smooth: 0, gains: [1, 1.05, 1.05], tempo: 115, flash: 1 } },
   { id: 'calm',       name: 'Calm',       pal: 'Dusk',   note: 'Relaxing visuals that stay in the background: slow, smooth, no flashes or sparks.', prof: { hit: 'soft', smooth: 0.35, gains: [0.9, 1, 1.05], tempo: 85, flash: 0, calm: true } },
+  { id: 'nature',     name: 'Nature',     pal: 'Soft dusk', note: 'Mountains, sunsets and wild places: calm scenes, each in its own colours, that move slowly with the music.', prof: { hit: 'soft', smooth: 0.3, gains: [0.95, 1, 1.05], tempo: 90, flash: 0, calm: true } },
   { id: 'lyrics',     name: 'Lyrics',     pal: 'Dusk',   note: 'Visuals that leave room for the words. Lyrics switch on and blend in behind the visual.', prof: { hit: 'soft', smooth: 0.25, gains: [0.95, 1, 1.05], tempo: 100, flash: 0.3 } },
   { id: 'retro',      name: 'Media player', pal: 'Y2K',  note: 'The whole app turns into a classic mid-2000s media player: framed window, song details on the side, glossy controls and old-school visualizations.', prof: { hit: 'both', smooth: -0.05, gains: [1, 1, 1], tempo: 120, flash: 0.6 } },
 ];
@@ -5042,7 +5512,7 @@ function applyOverlays() {
   $('.ssCfg').hidden = S.strip.clock && S.strip.wx;               // ⋯ only once you've closed the time or the weather
   $$('.ssOpts [data-ss]').forEach(b => { b.hidden = !!S.strip[b.dataset.ss]; });
   $('#stStrip').classList.toggle('big', !!S.bigTimer); $('#stStrip').classList.toggle('bigclock', !!S.bigClock);
-  $$('.ssBig').forEach(b => { const on = b.dataset.ssx === 'bigclock' ? !!S.bigClock : !!S.bigTimer, what = b.dataset.ssx === 'bigclock' ? 'time' : 'timer';
+  $$('.ssBig').forEach(b => { const k = b.dataset.ssx, on = k === 'bigclock' ? !!S.bigClock : k === 'bigsw' ? !!S.bigSw : !!S.bigTimer, what = k === 'bigclock' ? 'time' : k === 'bigsw' ? 'stopwatch' : 'timer';
     b.classList.toggle('on', on); b.title = on ? `Make the ${what} small again` : `Show the ${what} big`; b.setAttribute('aria-label', b.title); });
   if (!$('#stStrip').hidden) placeStrip();
   for (const [sel, k] of [['#legend', 'legend'], ['#np', 'np'], ['#wx', 'wx'], ['#stStrip', 'study']]) {
@@ -5649,71 +6119,96 @@ function endTimers() {
   if (had) toast('Study mode closed: the timers stopped.');
 }
 // The timer, big behind the visuals: double-click it in the strip; it glides from there to the middle and back.
-const BT = { k: 0, from: null }, BC = { k: 0, from: null };
+// The big displays: the time (with the date), the timer and the stopwatch, big and calm over or behind the visual.
+// Each can be dragged anywhere (double-click puts it back); hovering one shows ⤡, which sends it back to the strip.
+const BIG = { clock: { k: 0, from: null, box: null }, tm: { k: 0, from: null, box: null }, sw: { k: 0, from: null, box: null } };
+const BT = BIG.tm, BC = BIG.clock, BIG_KEY = { clock: 'bigClock', tm: 'bigTimer', sw: 'bigSw' };
 function clockText() {
   const now = new Date(), st = S.study; let h = now.getHours();
   if (!st.h24) h = h % 12 || 12;
   return { t: `${st.h24 ? String(h).padStart(2, '0') : h}:${String(now.getMinutes()).padStart(2, '0')}`, d: now.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' }) };
 }
-// Where the big timer looks best on each visual: in front, over an object in the middle or in an empty sky (with its height),
-// or behind the lines of line visuals. Anything not listed: behind, in the middle.
+const swSecs = () => ST.swAcc + (ST.swRun ? (performance.now() - ST.swStart) / 1000 : 0);
+// Where they look best on each visual: [front or behind, height (share of the screen), size, style]. Anything not listed:
+// behind, in the middle. Over an object in the middle they move up into the free space above it, never onto the cover.
 const TIMER_SPOT = {};
-for (const id of ['sphere', 'halo', 'pulse', 'orbit', 'vinyl', 'breathe', 'vortex', 'plasma', 'lava', 'marble', 'bloom', 'rain', 'cassette', 'swirl', 'kaleido', 'starburst']) TIMER_SPOT[id] = ['front', 0.5];
+for (const id of ['sphere', 'halo', 'pulse', 'orbit', 'vinyl', 'vortex', 'plasma', 'lava', 'marble', 'bloom', 'rain', 'cassette', 'swirl', 'kaleido', 'starburst']) TIMER_SPOT[id] = ['front', 0.15, 0.72];
+TIMER_SPOT.breathe = ['front', 0.5, 0.9, 'dark'];                                // on the glowing orb itself, in dark digits
 for (const id of ['tide', 'daydream', 'fireflies', 'campfire', 'north', 'murmur', 'keys']) TIMER_SPOT[id] = ['front', 0.19, 0.75];   // up in the sky, a bit smaller
 for (const id of ['poster', 'lyricprint']) TIMER_SPOT[id] = ['front', 0.18];
 for (const id of ['synth', 'scope', 'monitor2', 'waves', 'silk']) TIMER_SPOT[id] = ['front', 0.2, 0.85];   // above the line in the middle
+TIMER_SPOT.mirror = ['front', 0.17, 0.78];                                       // above the wireframe range
+TIMER_SPOT.ridges = ['behind', 'ridge'];                                         // sitting on the horizon, its foot in the far ridges
+for (const id of ['bluehour', 'sundown', 'dusk']) TIMER_SPOT[id] = ['front', 0.19, 0.75];
+TIMER_SPOT.engrave = ['front', 0.11, 0.6, 'dark'];                               // dark ink on the paper
+TIMER_SPOT.lineart = ['front', 0.17, 0.72];
+TIMER_SPOT.terrain = ['front', 0.2, 0.8];
+const BIGEL = {};
 function drawBigTimer(dt) {
   const live = ST.tmRun || (ST.tmLeft > 0 && ST.tmLeft < S.study.timerMin * 60 - 0.5);
   if (S.bigTimer && !live && !timerJustDone()) S.bigTimer = false;
-  const free = R.running && !(S.study.on && R.studyCards), want = S.bigTimer && free, wantC = S.bigClock && free;
-  BT.k += ((want ? 1 : 0) - BT.k) * Math.min(1, dt * 3.2);
-  BC.k += ((wantC ? 1 : 0) - BC.k) * Math.min(1, dt * 3.2);
-  const spot = TIMER_SPOT[S.mode] || ['behind', 0.5], front = spot[0] === 'front';
+  if (S.bigSw && !(ST.swRun || swSecs() > 0)) S.bigSw = false;
+  const free = R.running && !(S.study.on && R.studyCards);
+  for (const key in BIG) { const b = BIG[key]; b.k += ((free && S[BIG_KEY[key]] ? 1 : 0) - b.k) * Math.min(1, dt * 3.2); }
+  const spot = TIMER_SPOT[S.mode] || ['behind', 0.5], front = spot[0] === 'front', style = spot[3] || spot[0];
   const big = (front ? clamp(MIN * 0.17, 52, 200) : clamp(MIN * 0.22, 64, 250)) * (spot[2] || 1);
-  const both = BC.k > 0.005 && BT.k > 0.005, tcy = H * spot[1] + (both ? big * 0.95 * BC.k : 0);   // with the clock big too, the timer sits under it, smaller
-  if (BC.k > 0.005) bigClockDraw(BC.k, spot, front, big);
-  if (BT.k < 0.005) return;
-  const e = BT.k * BT.k * (3 - 2 * BT.k), f = BT.from || [W / 2, 30, 22], tb = big * (both ? 1 - 0.55 * BC.k : 1);
-  const cx = f[0] + (W / 2 - f[0]) * e, cy = f[1] + (tcy - f[1]) * e, size = f[2] + (tb - f[2]) * e;
-  const total = S.study.timerMin * 60, txt = fmtClock(Math.ceil(Math.max(0, ST.tmLeft))), pal = P(), self = curMode().bg === 'self';
-  ctx.save(); ctx.globalAlpha = e; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.font = `200 ${size}px ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`;
-  if (front) {                                                                   // in front: soft, with a gentle shadow so it reads on anything
-    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = e * 0.8;
-    ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = size * 0.12; ctx.fillStyle = 'rgba(255,255,255,.95)'; ctx.fillText(txt, cx, cy);
-    ctx.shadowBlur = 0; ctx.globalAlpha = e;
-  } else {
-    ctx.globalAlpha = e * 0.78;
-    ctx.globalCompositeOperation = self ? 'soft-light' : 'destination-over';      // behind the visual (blended into scenes)
-    ctx.shadowColor = rgba(pal.band[1], 0.7); ctx.shadowBlur = size * 0.2; ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.fillText(txt, cx, cy);
-    ctx.globalCompositeOperation = 'lighter'; ctx.shadowBlur = 0; ctx.fillStyle = 'rgba(255,255,255,.16)'; ctx.fillText(txt, cx, cy);   // and always readable
-    ctx.globalAlpha = e;
+  // a stack: the first one shown is the big one, the others sit under it, smaller
+  let cursor = null, first = true;
+  for (const key of ['clock', 'tm', 'sw']) {
+    const b = BIG[key];
+    if (b.k < 0.005) { b.box = null; continue; }
+    const e = b.k * b.k * (3 - 2 * b.k), size0 = first ? big * (key === 'clock' ? 1.08 : 1) : big * 0.45, pos = S.bigPos && S.bigPos[key];
+    let ty;
+    if (pos) ty = pos.y * H;
+    else if (cursor == null) ty = Math.max(spot[1] === 'ridge' ? H * (0.315 + C3.py * 0.06) - size0 * 0.25 : H * spot[1], (R.stripBottom || 12) + size0 * 0.82);   // never under the strip
+    else ty = cursor + big * 0.1 + size0 * 0.75;
+    if (!pos) cursor = ty + size0 * 0.62;
+    first = false;
+    const tx = pos ? pos.x * W : W / 2, f = b.from || [W / 2, 30, 22];
+    b.box = bigItem(key, e, f[0] + (tx - f[0]) * e, f[1] + (ty - f[1]) * e, f[2] + (size0 - f[2]) * e, style);
   }
-  ctx.font = `600 ${Math.max(11, size * 0.11)}px ${SANS}`; ctx.fillStyle = 'rgba(255,255,255,.55)';
-  ctx.fillText((S.study.label || 'Focus').toUpperCase(), cx, cy - size * 0.62);
-  const bw = size * 2.3, by = cy + size * 0.6;
-  ctx.fillStyle = 'rgba(255,255,255,.12)'; ctx.fillRect(cx - bw / 2, by, bw, 2);
-  ctx.fillStyle = rgba(light(pal.band[1], 0.3), 0.9); ctx.fillRect(cx - bw / 2, by, bw * clamp(1 - ST.tmLeft / total, 0, 1), 2);
-  ctx.restore();
+  for (const key in BIG) {                                                       // the hover / drag handles follow what's drawn
+    const el = BIGEL[key] || (BIGEL[key] = $(`.bigBox[data-big="${key}"]`)), b = BIG[key].box, show = !!b && BIG[key].k > 0.6;
+    if (el.hidden !== !show) el.hidden = !show;
+    if (show) {
+      const l = Math.round(b.x + (R.cvX || 0)) + 'px', t = Math.round(b.y + (R.cvY || 0)) + 'px', w = Math.round(b.w) + 'px', h = Math.round(b.h) + 'px';
+      if (el.style.left !== l) el.style.left = l; if (el.style.top !== t) el.style.top = t;
+      if (el.style.width !== w) el.style.width = w; if (el.style.height !== h) el.style.height = h;
+    }
+  }
 }
-function bigClockDraw(k, spot, front, big) {
-  const e = k * k * (3 - 2 * k), f = BC.from || [W / 2, 30, 22], size = f[2] + (big * 1.08 - f[2]) * e;
-  const cx = f[0] + (W / 2 - f[0]) * e, cy = f[1] + (H * spot[1] - f[1]) * e, c = clockText(), pal = P(), self = curMode().bg === 'self';
+function bigItem(key, e, cx, cy, size, style) {
+  const pal = P(), self = curMode().bg === 'self', dark = style === 'dark';
+  let txt, label, bar = null;
+  if (key === 'clock') { const c = clockText(); txt = c.t; label = c.d; }
+  else if (key === 'tm') { txt = fmtClock(Math.ceil(Math.max(0, ST.tmLeft))); label = (S.study.label || 'Focus').toUpperCase(); bar = clamp(1 - ST.tmLeft / (S.study.timerMin * 60), 0, 1); }
+  else { txt = fmtClock(swSecs(), true); label = 'STOPWATCH'; }
   ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.font = `200 ${size}px ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`;
-  if (front) {
+  const tw = ctx.measureText(txt).width;
+  if (dark) {                                                                    // dark digits on a bright scene (Breathe's orb)
     ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = e * 0.85;
-    ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = size * 0.12; ctx.fillStyle = 'rgba(255,255,255,.95)'; ctx.fillText(c.t, cx, cy); ctx.shadowBlur = 0;
-  } else {
-    ctx.globalAlpha = e * 0.8; ctx.globalCompositeOperation = self ? 'soft-light' : 'destination-over';
-    ctx.shadowColor = rgba(pal.band[1], 0.7); ctx.shadowBlur = size * 0.2; ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.fillText(c.t, cx, cy);
-    ctx.globalCompositeOperation = 'lighter'; ctx.shadowBlur = 0; ctx.fillStyle = 'rgba(255,255,255,.16)'; ctx.fillText(c.t, cx, cy);
+    ctx.shadowColor = 'rgba(255,255,255,.35)'; ctx.shadowBlur = size * 0.08; ctx.fillStyle = 'rgba(14,10,30,.9)'; ctx.fillText(txt, cx, cy); ctx.shadowBlur = 0;
+  } else if (style === 'front') {                                                // in front: soft, with a gentle shadow so it reads on anything
+    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = e * 0.82;
+    ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = size * 0.12; ctx.fillStyle = 'rgba(255,255,255,.95)'; ctx.fillText(txt, cx, cy); ctx.shadowBlur = 0;
+  } else {                                                                       // behind the visual (blended into scenes), and always readable
+    ctx.globalAlpha = e * 0.78; ctx.globalCompositeOperation = self ? 'soft-light' : 'destination-over';
+    ctx.shadowColor = rgba(pal.band[1], 0.7); ctx.shadowBlur = size * 0.2; ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.fillText(txt, cx, cy);
+    ctx.globalCompositeOperation = 'lighter'; ctx.shadowBlur = 0; ctx.fillStyle = 'rgba(255,255,255,.16)'; ctx.fillText(txt, cx, cy);
   }
-  ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = e * 0.75;
-  ctx.font = `500 ${Math.max(12, size * 0.13)}px ${SANS}`; ctx.fillStyle = 'rgba(255,255,255,.8)';
-  ctx.shadowColor = 'rgba(0,0,0,.4)'; ctx.shadowBlur = 8;
-  ctx.fillText(c.d, cx, cy - size * 0.6);
+  ctx.globalCompositeOperation = 'source-over'; ctx.shadowBlur = 0;
+  const lc = dark ? 'rgba(14,10,30,' : 'rgba(255,255,255,';
+  if (key === 'clock') { ctx.globalAlpha = e * 0.75; ctx.font = `500 ${Math.max(12, size * 0.13)}px ${SANS}`; ctx.fillStyle = lc + '.8)'; if (!dark) { ctx.shadowColor = 'rgba(0,0,0,.4)'; ctx.shadowBlur = 8; } ctx.fillText(label, cx, cy - size * 0.6); }
+  else { ctx.globalAlpha = e; ctx.font = `600 ${Math.max(11, size * 0.11)}px ${SANS}`; ctx.fillStyle = lc + '.55)'; ctx.fillText(label, cx, cy - size * 0.62); }
+  if (bar != null) {
+    const bw = size * 2.3, by = cy + size * 0.6; ctx.shadowBlur = 0; ctx.globalAlpha = e;
+    ctx.fillStyle = lc + '.12)'; ctx.fillRect(cx - bw / 2, by, bw, 2);
+    ctx.fillStyle = dark ? 'rgba(14,10,30,.6)' : rgba(light(pal.band[1], 0.3), 0.9); ctx.fillRect(cx - bw / 2, by, bw * bar, 2);
+  }
   ctx.restore();
+  const w = Math.max(tw, size * 2.3) + size * 0.3;
+  return { x: cx - w / 2, y: cy - size * 0.82, w, h: size * 1.55 };
 }
 const fmtClock = (sec, tenths) => {
   sec = Math.max(0, sec);
@@ -5744,9 +6239,9 @@ function tickStudy() {
   const sw = ST.swAcc + (ST.swRun ? (performance.now() - ST.swStart) / 1000 : 0);
   $('#swTime').textContent = fmtClock(sw, true);
   $('#swGo').textContent = ST.swRun ? 'Pause' : sw > 0 ? 'Resume' : 'Start';
-  if ($('#stStrip').hidden) return;
+  if ($('#stStrip').hidden) { R.stripBottom = 12; return; }
   // the strip: clock, weather, timer and stopwatch in a row
-  $('#ssClock').hidden = !S.strip.clock;
+  $('#ssClock').hidden = !S.strip.clock || !!S.bigClock;
   const ct = $('#ssClockT'); ct.textContent = $('#stTime').textContent;
   if (suf) { const sm = document.createElement('small'); sm.textContent = ' ' + suf; ct.append(sm); }
   const wd = WX.data;
@@ -5757,13 +6252,18 @@ function tickStudy() {
     if ($('#ssWxIcon').dataset.k !== key) { $('#ssWxIcon').dataset.k = key; $('#ssWxIcon').innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${wxIconBody(wxCond(wd.code), wd.isDay)}</svg>`; }
   }
   const done = timerJustDone(), tmShown = ST.tmRun || (ST.tmLeft > 0 && ST.tmLeft < total - 0.5) || done;
-  $('#ssTm').hidden = !tmShown;
+  $('#ssTm').hidden = !tmShown || !!S.bigTimer;
   $('#ssTmLabel').textContent = done ? 'Done' : st.label || 'Focus';
   $('#ssTmT').textContent = fmtClock(Math.ceil(ST.tmLeft)) + (ST.tmRun || done ? '' : ' ⏸');
   $('.ssRe').hidden = !done;
   $('#ssTmBar u').style.width = (1 - ST.tmLeft / total) * 100 + '%';
-  $('#ssSw').hidden = !(ST.swRun || sw > 0);
+  $('#ssSw').hidden = !(ST.swRun || sw > 0) || !!S.bigSw;
   $('#ssSwT').textContent = fmtClock(sw, false);
+  let first = true;
+  for (const el of $$('#stStrip .ss')) { el.classList.toggle('first', first && !el.hidden); if (!el.hidden) first = false; }
+  $('#stStrip').classList.toggle('empty', first && $('.ssCfg').hidden);
+  const sr = $('#stStrip').getBoundingClientRect();                              // the big displays start below the strip
+  R.stripBottom = sr.height && !$('#stStrip').classList.contains('placed') ? sr.bottom - (R.cvY || 0) + 10 : 12;
 }
 function timerDone() {
   chime();
@@ -6014,7 +6514,7 @@ function frame(nowMs) {
   ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
 
   tickLyrics();
-  if (frameNo % 6 === 0) { tickStudy(); updatePlayerUI(); if (S.lyBox) liftLyrics(); $('#brand').classList.toggle('dim', performance.now() - R.lastMove > 7000); }
+  if (frameNo % 6 === 0) { tickStudy(); updatePlayerUI(); if (S.lyBox) liftLyrics(); const nowB = performance.now(); $('#brand').classList.toggle('dim', nowB - R.lastMove > 7000 || (!!R.brandDimAt && nowB > R.brandDimAt && document.body.classList.contains('idle'))); }
   if (++frameNo % 3 === 0) {
     lgBars.forEach((u, k) => { u.style.width = Math.min(100, A.band[k] / 1.1 * 100) + '%'; });
     if (frameNo % 12 === 0) { $('#bpm').textContent = A.bpm ? `${bpmShown()} BPM` : '— BPM'; if (S.adapt) syncAutoUI(); }
@@ -6032,9 +6532,14 @@ function setSrcLabel(t) { $('#src').textContent = t; $('#src').title = t; }
 function showHud() { if (R.hud && R.running) { $('#hud').classList.remove('hidden'); document.body.classList.add('hud-on'); liftLyrics(); } }
 function hideHud() { $('#hud').classList.add('hidden'); document.body.classList.remove('hud-on'); liftLyrics(); }
 // 5 s without movement (and the pointer not on the controls): controls and unpinned overlays fade away
+function idleByTap(e) {                                                         // a click (or tap) that hides everything
+  R.still = { x: e.clientX, y: e.clientY }; goIdle();
+  R.brandDimAt = performance.now() + 4000;                                       // the logo stays a moment, then fades
+  clearTimeout(toastTimer); $('#toast').hidden = true;                           // messages go with the buttons
+}
 function goIdle() { hideHud(); closePops(true); if (R.running) { document.body.classList.add('idle'); applyOverlays(); } }
 function wake() {
-  R.lastMove = performance.now();
+  R.lastMove = performance.now(); R.brandDimAt = 0;
   showHud();
   if (document.body.classList.contains('idle')) { document.body.classList.remove('idle'); applyOverlays(); }
 }
@@ -6701,7 +7206,7 @@ $('#stStrip').addEventListener('click', e => {
   if (x) {
     const k = x.dataset.ssx;
     if (k === 're') { restartTimer(); return; }
-    if (k === 'bigclock' || k === 'bigtm') { toggleBig(k === 'bigclock' ? 'clock' : 'tm'); return; }
+    if (k === 'bigclock' || k === 'bigtm' || k === 'bigsw') { toggleBig(k.slice(3)); return; }
     if (k === 'clock' || k === 'wx') {
       S.strip[k] = false; applyOverlays(); tickStudy(); save();
       toast(k === 'clock' ? 'Time hidden. ⋯ in the strip brings it back.' : 'Weather hidden. ⋯ in the strip brings it back.', () => { S.strip[k] = true; applyOverlays(); tickStudy(); save(); });
@@ -6759,14 +7264,55 @@ $('#stStrip').addEventListener('pointerdown', e => {
   const up = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); el.classList.remove('dragging'); if (moved) save(); };
   addEventListener('pointermove', move); addEventListener('pointerup', up);
 });
+$$('.bigBox').forEach(box => {
+  const key = box.dataset.big;
+  box.querySelector('.bigMin').addEventListener('click', e => { e.stopPropagation(); minimiseBig(key); });
+  box.addEventListener('pointerdown', e => {
+    if (e.target.closest('.bigMin')) return;
+    const b = BIG[key].box; if (!b) return;
+    const sx = e.clientX, sy = e.clientY, cx0 = b.x + b.w / 2, cy0 = b.y + b.h * (0.82 / 1.55);
+    let moved = false;
+    const move = ev => {
+      if (!moved && Math.hypot(ev.clientX - sx, ev.clientY - sy) < 5) return;
+      moved = true; box.classList.add('dragging');
+      S.bigPos = { ...(S.bigPos || {}), [key]: { x: clamp((cx0 + ev.clientX - sx) / W, 0.04, 0.96), y: clamp((cy0 + ev.clientY - sy) / H, 0.06, 0.94) } };
+      wake();
+    };
+    const up = ev => {
+      removeEventListener('pointermove', move); removeEventListener('pointerup', up); box.classList.remove('dragging');
+      if (moved) { save(); return; }
+      if (ev.pointerType !== 'mouse') { box.classList.toggle('open'); clearTimeout(box._t); box._t = setTimeout(() => box.classList.remove('open'), 4000); return; }
+      if (!S.cursor && !document.body.classList.contains('idle')) idleByTap(ev);   // like a click on the visual
+    };
+    addEventListener('pointermove', move); addEventListener('pointerup', up);
+    e.preventDefault();
+  });
+  box.addEventListener('dblclick', e => {
+    if (e.target.closest('.bigMin')) return;
+    if (S.bigPos) { delete S.bigPos[key]; S.bigPos = { ...S.bigPos }; } save();
+  });
+});
+$('#stStrip').addEventListener('pointerdown', e => {
+  if (e.pointerType === 'mouse' || e.target.closest('button')) return;
+  const el = $('#stStrip'); el.classList.toggle('open'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('open'), 5000);
+});
 $('#stStrip').addEventListener('dblclick', e => { if (e.target.closest('button')) return; S.stripPos = null; placeStrip(); save(); toast('The strip is back at the top.'); });
 addEventListener('resize', placeStrip);
-function toggleBig(which) {                                                    // ⤢ in the strip: the timer or the time, big
-  const el = which === 'clock' ? $('#ssClockT') : $('#ssTmT'), r = el.getBoundingClientRect();
-  const from = [r.left + r.width / 2 - (R.cvX || 0), r.top + r.height / 2 - (R.cvY || 0), 22];
-  if (which === 'clock') { S.bigClock = !S.bigClock; BC.from = from; toast(S.bigClock ? 'The time is big. ⤡ in the strip makes it small.' : 'The time is back in the strip.'); }
-  else { S.bigTimer = !S.bigTimer; S.bigTimerPref = S.bigTimer; BT.from = from; toast(S.bigTimer ? 'The timer is big. ⤡ in the strip makes it small.' : 'The timer is small, in the strip.'); }
-  applyOverlays(); applyUI(); save();
+function stripRect(which) {                                                     // where an item sits (or would sit) in the strip
+  const el = which === 'clock' ? $('#ssClockT') : which === 'sw' ? $('#ssSwT') : $('#ssTmT'), r = el.getBoundingClientRect();
+  return r.width ? [r.left + r.width / 2 - (R.cvX || 0), r.top + r.height / 2 - (R.cvY || 0), 22] : null;
+}
+function toggleBig(which) {                                                    // ⤢ in the strip: the time, the timer or the stopwatch, big
+  const from = stripRect(which), key = BIG_KEY[which];
+  S[key] = !S[key]; if (which === 'tm') S.bigTimerPref = S[key];
+  BIG[which].from = from;
+  applyOverlays(); tickStudy(); applyUI(); save();
+}
+function minimiseBig(which) {                                                  // ⤡ on a big one: back to the strip
+  S[BIG_KEY[which]] = false; if (which === 'tm') S.bigTimerPref = false;
+  applyOverlays(); tickStudy();
+  BIG[which].from = stripRect(which) || BIG[which].from;
+  applyUI(); save();
 }
 
 // No pointer interaction with the visuals: moving the mouse or tapping only shows the controls.
@@ -6784,8 +7330,8 @@ canvas.addEventListener('pointerdown', e => {
   if (document.body.classList.contains('mp-more')) { document.body.classList.remove('mp-more'); return; }   // media player: a click on the screen puts "More" away
   // A click hides the controls and everything on top (moving the mouse brings them back). With cursor interaction on, the
   // click belongs to the visual instead, and a double click goes full screen. On touch screens a tap shows or hides them.
-  if (e.pointerType !== 'mouse') { if (document.body.classList.contains('idle')) wake(); else { R.still = { x: e.clientX, y: e.clientY }; goIdle(); } }
-  else if (!S.cursor && !document.body.classList.contains('idle')) { R.still = { x: e.clientX, y: e.clientY }; goIdle(); }
+  if (e.pointerType !== 'mouse') { if (document.body.classList.contains('idle')) wake(); else idleByTap(e); }
+  else if (!S.cursor && !document.body.classList.contains('idle')) idleByTap(e);
 });
 function lyricsHit(e) {                                                          // lyrics drawn behind the visual
   const ly = $('#lyrics');
@@ -6814,6 +7360,21 @@ canvas.addEventListener('wheel', e => {
   }
   setSens(S.sens + (e.deltaY < 0 ? 0.05 : -0.05)); wake();
 }, { passive: false });
+// double-click (or double-tap) any other slider: back to its default
+const RANGE_DEFAULT = { g0: 1, g1: 1, g2: 1, smooth: DEFAULTS.smooth, lySize: 1, lyReact: DEFAULTS.lyReact, colorCycle: DEFAULTS.colorCycle, bgDim: DEFAULTS.bgDim };
+for (const [id, v] of Object.entries(RANGE_DEFAULT)) {
+  const el = $('#' + id); if (!el) continue;
+  const row = el.closest('.sl') || el, name = ((row.querySelector('label') || {}).textContent || 'It').trim();
+  const reset = () => { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); toast(`${name} back to ${($(`output[for=${id}]`) || {}).textContent || v}.`); };
+  let lastTap = 0, downX = 0;
+  row.addEventListener('dblclick', e => { e.preventDefault(); reset(); });
+  row.addEventListener('pointerdown', e => { downX = e.clientX; });
+  row.addEventListener('pointerup', e => {
+    if (e.pointerType === 'mouse' || Math.abs(e.clientX - downX) > 12) return;
+    const t = performance.now(); if (t - lastTap < 350) { reset(); lastTap = 0; } else lastTap = t;
+  });
+  el.title = (el.title ? el.title + ' · ' : '') + 'Double-click to reset';
+}
 // double-click (or double-tap) Sensitivity or Speed: back to 1×
 for (const id of ['sens', 'speed']) {
   const lbl = $('#' + id).closest('label'), reset = () => { (id === 'sens' ? setSens : setSpeed)(1); toast(`${id === 'sens' ? 'Sensitivity' : 'Speed'} back to 1×.`); };
@@ -6959,7 +7520,7 @@ setInterval(() => { if (S.weather || (S.study.on && S.study.weatherW) || (!$('#s
 
 // test hook (read-only snapshot of the analysis)
 /* pwa */ if ('serviceWorker' in navigator && location.protocol === 'https:' && !/^[\d.]+$|^\[|^localhost$/.test(location.hostname)) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {})); /* /pwa */
-if (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) || /[?&]debug\b/.test(location.search)) window.__pulsewave = { applyUI, toggleBig, resetLyBox, toggleSpin, overDisc, brandBeat, applyOverlays, A, S, R, AUTO, WX, LY, ST, BT, EQ, TEMPO, MINI, PL, C3, parseVideoTitle, restartTimer, endTimers, lyricsMode, MODES, GENRES, setNowPlaying, readTags, paletteFromImage, wxApply, renderWeather, toggleWeather, toggleStudy, cycleColours, listFor, setMode, setGenre, setPalette, setSpeed, setSens, backToSplash, toggleAdapt, resetAll, autoFeatures };
+if (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) || /[?&]debug\b/.test(location.search)) window.__pulsewave = { BIG, minimiseBig, applyUI, toggleBig, resetLyBox, toggleSpin, overDisc, brandBeat, applyOverlays, A, S, R, AUTO, WX, LY, ST, BT, EQ, TEMPO, MINI, PL, C3, parseVideoTitle, restartTimer, endTimers, lyricsMode, MODES, GENRES, setNowPlaying, readTags, paletteFromImage, wxApply, renderWeather, toggleWeather, toggleStudy, cycleColours, listFor, setMode, setGenre, setPalette, setSpeed, setSens, backToSplash, toggleAdapt, resetAll, autoFeatures };
 }
 </script>
 </body>

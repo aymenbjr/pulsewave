@@ -1,6 +1,6 @@
 # Pulsewave
 
-An interactive music visualizer that runs in the browser. Over thirty visuals in categories (Electronic, Techno, Indie, Hip-hop, Rock, Ambient, Pop, Calm, Retro and your Favourites) react to whatever you're playing. It shows the song with its cover and lyrics, takes its colours from the album art, can follow the weather, and has a study mode with a clock, timer and stopwatch. Lows, mids and highs each get their own colour. Each genre changes how the visuals react: Electronic locks onto the kick, Indie follows vocals, guitars and snare.
+An interactive music visualizer that runs in the browser. Nearly fifty visuals in categories (Electronic, Techno, Indie, Hip-hop, Rock, Ambient, Pop, Calm, Nature, Lyrics, Media player and your Favourites) react to whatever you're playing. It shows the song with its cover and lyrics, takes its colours from the album art, can follow the weather, and has a study mode with a clock, timer and stopwatch. Lows, mids and highs each get their own colour. Each genre changes how the visuals react: Electronic locks onto the kick, Indie follows vocals, guitars and snare.
 
 When it opens, the Pulsewave logo (a waveform and the name, in wide capitals) shows for 4 seconds: in the last two, a single heartbeat ("t-teg") runs through the waveform from left to right, then it fades; a click or any key skips it. While the visuals play, the logo sits in the top-left corner, at the size of a normal web app's logo, with a compact wave next to the name: clear while you move the mouse, a faint mark after 7 seconds without movement. Twice a minute its wave gives one heartbeat from left to right, and a small ripple runs on through the name: each letter is nudged along and back in turn, so the gaps open and close one after another, each a little more than the one before (P–U least, V–E most). It keeps whatever opacity it has: faded stays faded. Click it to open the setup page (sources and categories), with **← Back to the visuals**.
 
@@ -125,7 +125,9 @@ Press **Study** (`U`). The visuals calm down and slow behind a study desk:
 
 The cards step aside after 3 seconds without movement (5 seconds in fullscreen), or straight away with **Hide cards**. Study mode stays on: the visuals stay calm, the time and your timers stay in a slim strip at the top, and you can change visuals as you like. Moving the mouse doesn't bring the cards back; pressing **Study** does. Pressing Study while the cards show (or **Close study mode**) leaves study mode.
 
-**Move the strip** anywhere by dragging its ⠿ grip; double-click the strip to put it back at the top. In the strip, every item has an **×**: the time, the weather, the timer and the stopwatch. The **⋯** button appears only once you've closed the time or the weather, to bring them back. **Starting a timer** shows it big, soft and out of the way; the **⤢** button next to the timer in the strip makes it small (⤡) or big again, and Pulsewave remembers which you prefer. The **⤢** next to the time does the same for a **big clock**, iPad style: the date small above, the time large and thin. With both big, the clock sits on top and the timer under it, smaller. (**Big clock** in Show turns it on without study mode too.) Where it goes depends on the visual: in front of an object in the middle (Sphere, Halo, Pulse, Orbit, Vinyl, Breathe, Vortex…), up in the sky above scenes (Tide, Daydream, Fireflies, Campfire, Northern lights, Piano lights), above the line of Synth, Scope, Waves, Silk and Monitor · one line, or behind the lines of Equations and Monitor. The strip is pinned by default; unpin it to let it fade with everything else.
+**The strip works like the Dynamic Island** on an iPhone or Mac: a compact black pill with just the numbers. With the pointer on it (a tap on a phone), it grows smoothly, with a little spring, to show its buttons, and settles back a moment after you leave. Inside: an **×** on the time, the weather, the timer and the stopwatch, a **⤢** to show the time, the timer or the stopwatch big, and the ⠿ grip to drag the strip anywhere (double-click the strip to put it back at the top). The **⋯** button appears only once you've closed the time or the weather, to bring them back.
+
+**Big time, timer and stopwatch.** **Starting a timer** shows it big, soft and out of the way (Pulsewave remembers if you'd rather keep it small). The **⤢** next to the time shows a **big clock**, iPad style: the date small above, the time large and thin; the stopwatch has one too. Anything shown big leaves the strip, so it's never there twice. Several at once stack: the first one big, the others smaller under it. **Hover a big one** for a **⤡** button that sends it back to the strip; **drag it** to put it anywhere, and double-click it to put it back. (**Big clock** in Show turns the clock on without study mode too.) Where they go depends on the visual: in the free space above an object in the middle (Sphere, Halo, Pulse, Orbit, Vinyl, Bloom, Vortex…), never on the cover; in dark digits on Breathe's glowing orb; sitting on the horizon in Ridges, its foot just behind the far ridges; up in the sky above scenes (Tide, Daydream, Fireflies, Campfire, Northern lights, the Nature scenes); above the line of Synth, Scope, Waves, Silk and Monitor · one line, and above the Wireframe range; in dark ink on the Engraving; or behind the lines of Equations and Monitor. They always start below the strip. The strip is pinned by default; unpin it to let it fade with everything else.
 
 When the timer ends it chimes and says "Time's up", with **Start again** (also in the strip as **↻** and on the timer card). **Leaving study mode** (Study again while the cards show, or **Close study mode**) also stops the timer and the stopwatch. Hiding the cards keeps them running. **Focus music** opens the recommended streams and playlists. Everything is remembered.
 
@@ -153,6 +155,7 @@ Picking one switches to **Calm → Tide**, the calmest look, for focusing (with 
 - **×** hides an item for good. Bring it back from **Show**: the band legend (`L`), band labels inside visuals (`K`, off by default), the song card (`I`) and the weather chip. **Song in the visual** in the same menu removes the cover and title from the middle of Halo, Pulse, Orbit and the Vinyl label (Halo then shows a soft core of light). **Spin the cover** turns it slowly like a record, with grooves and a hole in the middle; you can also just hover the cover in the middle of Orbit, Pulse or Halo and click it (or tap it), and a small **Spin the cover / Stop spinning** button shows while you hover. The song title under it stays still, and the rings pass in front of it. **Text in visuals** (`J`) hides the equations and readouts in Equations and Monitor, so the plots take the whole width.
 - `H` hides the controls until you press it again.
 - **Source:** while music is playing, the start screen opens with **← Back to the visuals**, so you don't have to set anything up again.
+- **A click that hides everything** also clears any message on screen, and the logo stays 4 seconds before it fades to its faint mark.
 - **Double-click to put things back:** anything you've moved goes back to its place with a double-click on it: the song card, the study strip and the lyrics (their size too).
 - **Tips:** first-time users get a few short tips, one at a time (for example "Double-click Sensitivity to put it back to 1×"). Each has **Got it** and **Turn off tips**; Tuning turns them back on.
 
@@ -188,6 +191,7 @@ Pick what you're listening to on the start screen, or in the top row of the cont
 | **Ambient** | Everything, slowly and smoothly, with no hard flashes | Dusk |
 | **Pop** | A balance of the beat and the vocals | Toxic |
 | **Calm** | Everything, slowly and smoothly, with no flashes or sparks | Dusk |
+| **Nature** | Slowly and smoothly; each scene keeps its own colours | Each scene's own |
 | **Lyrics** | Softly; visuals that leave room for the words, and lyrics switch on, blended behind | Dusk |
 | **Media player** | Both the kick and the snare; the whole app turns into a classic media player | Y2K |
 | **★ Favourites** | The visuals you starred | Neon |
@@ -204,9 +208,24 @@ Every visual colours the **lows** (20–250 Hz), **mids** (250 Hz–4 kHz) and *
 
 ### Calm
 
-Relaxing visuals that stay in the background, with no flashes or sparks: **Tide** (the sea: the far waves follow the highs and the near ones the lows), **Northern lights** (spruce forest under two ranges of mountains, the far one pale with distance and the near one with snowy summits, lit faces and shadowed faces, and mist at their feet, all mirrored in a lake, under a realistic aurora: curtains with a bright green lower edge and fine rays fading up through teal into violet, a thin pink fringe, folding slowly, mirrored in a lake), **Breathe** (a soft orb of light on a slow 9-second breathing cycle), plus Silk, Contours, Aurora, Daydream, Rain, Fireflies, Piano lights, Murmuration, Marbling and Lava lamp.
+Relaxing visuals that stay in the background, with no flashes or sparks: **Tide** (the sea: the far waves follow the highs and the near ones the lows), **Northern lights** (sharp, faceted mountains in a flat poster style: dark teal faces, planes catching the aurora's light, a glowing rim along the ridges and a dusting of snow; a tall peak in the middle with its shoulder, peaks either side and pale ranges far behind, pine-covered hills in front, all mirrored in a lake, under a realistic aurora: curtains with a bright green lower edge and fine rays fading up through teal into violet, a thin pink fringe, folding slowly, mirrored in a lake), **Breathe** (a soft orb of light on a slow 9-second breathing cycle), plus Silk, Contours, Aurora, Daydream, Rain, Fireflies, Piano lights, Murmuration, Marbling and Lava lamp.
 
 Leaving Tide puts Sensitivity back to 1×. **The sky** in Tide and Daydream: **Auto** follows the time of day where you are, or pick **Sun**, **Sunset**, **Full moon** or **Crescent** with the button next to the ☆ (it shows only on those two). The colours follow: Ember by day, Sunset at sunset, Cobalt by night. Night skies have stars and the odd shooting star, every 6 to 20 seconds or so; so do Fireflies, Campfire, Piano lights and Northern lights.
+
+### Nature
+
+Mountains and wild places, each drawn in the style of a reference picture and starting in its colours (the palettes are in the Colours menu too, and automatic colour changes leave them alone):
+
+| Visual | What it is |
+|---|---|
+| **Blue hour** | Range after range of hazy blue mountains under a sky going from blue to peach, a snowy volcano and jagged peaks on the far skyline, mist in every valley, wooded ridges in front. Each range breathes gently with one band; the glow on the horizon with the lows. |
+| **Golden hour** | A painted sunset: brushy streaks of cloud drifting, a glowing sun that swells with the lows, layered mountains from a sunlit peak to black hills, a tall pine lit on the sun's side that sways with the mids, and birds crossing every few seconds, flapping faster with the mids. |
+| **Dusk** | A flat, quiet scene: a pale sun over soft layered hills in sage, cream, peach and slate, rising and falling a little with the music. |
+| **Engraving** | A gold woodcut in a circle on cream paper: sun and crescent moon, rays of sky, hatched mountains, pines, a tent whose fire dances with the music, a river flowing past; a ring of light runs out through the sky on every kick. |
+| **Line art** | Mountains drawn with flowing gold lines that gather at the summits, under a gold moon. Try the **Slate line** and **Blue line** colours for the other two looks. |
+| **Terrain** | Line-drawn mountains in perspective behind a plain, gold on charcoal; every kick sends a wave rolling through the rows, and the mountains rise with the lows. |
+
+Northern lights, Tide, Daydream, Fireflies, Campfire and Murmuration are in Nature too.
 
 ### Media player
 
@@ -282,6 +301,7 @@ Several indie visuals also appear under other genres: Vinyl, Cassette, Rain and 
 - **Tuning** (`G`) opens a panel with:
   - a note on how the current genre reacts;
   - separate sensitivity for **Lows**, **Mids** and **Highs**;
+  - (double-click, or double-tap, any slider here to put it back to its default, like in Adobe apps);
   - **smoothness**, which sets how quickly the visuals fall back after a hit;
   - the text on the poster, cassette and record label (song title, lyrics or your own text);
   - your Spotify connection;
