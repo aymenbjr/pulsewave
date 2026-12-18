@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-IkMtBdXpLDlyMTK5LxiCym5QOgOecHTqXdreYi1HkaQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: data:; connect-src 'self' https://api.spotify.com https://accounts.spotify.com https://lrclib.net https://api.open-meteo.com https://geocoding-api.open-meteo.com https://nominatim.openstreetmap.org https://soundcloud.com https://www.youtube.com; frame-src https://www.youtube-nocookie.com https://w.soundcloud.com; font-src 'self' data:; manifest-src 'self'; worker-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-7sAUCoSqFLWY8XquIeddNpRxVDsTDZICDTKDB/7IE7A='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: data:; connect-src 'self' https://api.spotify.com https://accounts.spotify.com https://lrclib.net https://api.open-meteo.com https://geocoding-api.open-meteo.com https://nominatim.openstreetmap.org https://soundcloud.com https://www.youtube.com; frame-src https://www.youtube-nocookie.com https://w.soundcloud.com; font-src 'self' data:; manifest-src 'self'; worker-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -263,6 +263,13 @@
   #np.min .npi, #np.min .npMinBtn, #np.min .npGrip, #np.min .pin, #np.min .x { display: none; }
   #np.min #npCover { width: 40px !important; height: 40px !important; border-radius: 50% !important; opacity: 1 !important; }
   #np.min.nocover::before { content: '♪'; display: grid; place-items: center; width: 40px; height: 40px; font-size: 18px; }
+  /* the cover in the middle of Orbit, Pulse and Halo: hover it for a small spin button (or click / tap the cover) */
+  #discBtn { position: fixed; z-index: 3; left: 0; top: 0; transform: translate(-50%, -50%); padding: 6px 12px; border-radius: 999px;
+    border: 1px solid rgba(255,255,255,.28); background: rgba(12,10,24,.6); backdrop-filter: blur(8px); color: #fff; font-size: 12px; font-weight: 600; line-height: 1;
+    font-family: inherit; letter-spacing: .02em; white-space: nowrap; cursor: pointer; opacity: 0; pointer-events: none; transition: opacity .25s ease; }
+  #discBtn.on { opacity: 1; pointer-events: auto; }
+  body.idle #discBtn { opacity: 0 !important; pointer-events: none !important; }
+  body.over-disc canvas#c { cursor: pointer; }
   /* the logo, top right: clear while you use the app, a faint mark after 7 s without movement; click → setup page */
   #brand { position: fixed; z-index: 3; top: calc(12px + env(safe-area-inset-top)); left: calc(12px + env(safe-area-inset-left));
     display: flex; align-items: center; gap: 9px; padding: 6px 10px; border: 0; border-radius: 12px; background: transparent; color: #f4f1ff;
@@ -271,15 +278,23 @@
   #brand.dim:not(:hover):not(:focus-visible) { opacity: .26; }
   #brand .brandMark { height: 30px; width: auto; overflow: visible; } #brand .brandWord { height: 15px; width: auto; display: block; }
   /* twice a minute: one heartbeat (t-teg) runs through the wave, left to right, and the name echoes it */
-  #brand .bwWrap { position: relative; display: block; }
+  #brand .bwWrap { position: relative; display: block; overflow: visible; }
+  #brand .brandWord { overflow: visible; }
   #brand .bwWrap > .brandWord:not(.bwEcho) { position: relative; z-index: 1; }
   #brand .bwEcho { position: absolute; left: 0; top: 0; z-index: 0; opacity: 0; pointer-events: none; transform-origin: 50% 50%; color: #c9b6ff; }
   #brand.beat .brandMark rect { transform-box: fill-box; transform-origin: center; animation: lubdub .75s cubic-bezier(.3,0,.3,1) both; }
-  #brand.beat .bwEcho { animation: bwEcho 1.2s cubic-bezier(.2,.6,.3,1) .74s forwards; }
-  #brand.beat .bwEcho.e2 { animation-delay: 1s; }
-  @keyframes bwEcho { 0% { opacity: .6; transform: scale(1); } 100% { opacity: 0; transform: scale(1.035, 1.85); } }
-  #brand.beat.dim:not(:hover):not(:focus-visible) { opacity: .62; transition: opacity .35s ease; }
-  @media (prefers-reduced-motion: reduce) { #brand.beat .brandMark rect, #brand.beat .bwEcho { animation: none; } }
+  /* the letters blast apart from the wave and settle (spacing), while two echoes fly further out and fade */
+  #brand .gl { transform-box: view-box; }
+  #brand.beat .brandWord:not(.bwEcho) .gl { animation: glSpread .95s cubic-bezier(.2,.8,.25,1) calc(.7s + var(--d) * 25ms) both; }
+  @keyframes glSpread { 0% { transform: translateX(0); } 28% { transform: translateX(calc(var(--d) * 9px)); } 100% { transform: translateX(0); } }
+  #brand.beat .bwEcho { animation: bwEcho 1.15s ease-out .72s forwards; }
+  #brand.beat .bwEcho .gl { animation: glBlast 1.15s cubic-bezier(.15,.7,.3,1) .72s both; }
+  #brand.beat .bwEcho.e2, #brand.beat .bwEcho.e2 .gl { animation-delay: .92s; }
+  #brand.beat .bwEcho.e2 .gl { animation-name: glBlast2; }
+  @keyframes bwEcho { 0% { opacity: .5; } 60% { opacity: .14; } 100% { opacity: 0; } }
+  @keyframes glBlast { 0% { transform: translateX(0); } 100% { transform: translateX(calc(var(--d) * 12px)); } }
+  @keyframes glBlast2 { 0% { transform: translateX(0); } 100% { transform: translateX(calc(var(--d) * 20px)); } }
+  @media (prefers-reduced-motion: reduce) { #brand.beat .brandMark rect, #brand.beat .bwEcho, #brand.beat .gl { animation: none; } }
   body:not(.running) #brand, body.skin-mp #brand { display: none; }
   #legend { top: calc(62px + env(safe-area-inset-top)) !important; }
   @media (max-width: 600px) { #brand .brandMark { height: 22px; } #brand .brandWord { height: 11px; } #legend { top: calc(52px + env(safe-area-inset-top)) !important; } }
@@ -586,7 +601,8 @@
   <div class="lg" data-b="2"><i class="dot"></i><span>Highs</span><b><u></u></b></div>
 </div>
 
-<button id="brand" type="button" title="Pulsewave: back to the setup page" aria-label="Pulsewave: open the setup page"><svg class="brandMark" viewBox="0 0 261 110" aria-hidden="true"><defs><linearGradient id="pwgB" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#d946ef"/><stop offset=".35" stop-color="#a855f7"/><stop offset=".6" stop-color="#6366f1"/><stop offset=".8" stop-color="#3b82f6"/><stop offset="1" stop-color="#22d3ee"/></linearGradient></defs><g fill="url(#pwgB)"><rect x="4" y="48.5" width="13" height="13.0" rx="6.5" style="animation-delay:0.00s"/><rect x="24" y="42.0" width="13" height="26.0" rx="6.5" style="animation-delay:0.04s"/><rect x="44" y="32.0" width="13" height="46.0" rx="6.5" style="animation-delay:0.08s"/><rect x="64" y="26.0" width="13" height="58.0" rx="6.5" style="animation-delay:0.12s"/><rect x="84" y="32.0" width="13" height="46.0" rx="6.5" style="animation-delay:0.16s"/><rect x="104" y="19.0" width="13" height="72.0" rx="6.5" style="animation-delay:0.20s"/><rect x="124" y="5.0" width="13" height="100.0" rx="6.5" style="animation-delay:0.24s"/><rect x="144" y="18.0" width="13" height="74.0" rx="6.5" style="animation-delay:0.28s"/><rect x="164" y="31.0" width="13" height="48.0" rx="6.5" style="animation-delay:0.32s"/><rect x="184" y="27.0" width="13" height="56.0" rx="6.5" style="animation-delay:0.36s"/><rect x="204" y="35.0" width="13" height="40.0" rx="6.5" style="animation-delay:0.40s"/><rect x="224" y="42.0" width="13" height="26.0" rx="6.5" style="animation-delay:0.44s"/><rect x="244" y="48.5" width="13" height="13.0" rx="6.5" style="animation-delay:0.48s"/></g></svg><span class="bwWrap"><svg class="brandWord" viewBox="-2 -2 1005 67" aria-hidden="true"><g fill="currentColor"><path transform="translate(0 0)" d="M0 0H63A12 12 0 0 1 75 12V26A12 12 0 0 1 63 38H11V63H0V29H61A3 3 0 0 0 64 26V12A3 3 0 0 0 61 9H0Z"/><path transform="translate(115 0)" d="M0 0H12V49A5 5 0 0 0 17 54H65A5 5 0 0 0 70 49V0H82V50A13 13 0 0 1 69 63H13A13 13 0 0 1 0 50Z"/><path transform="translate(238 0)" d="M0 0H12V54H66V63H0Z"/><path transform="translate(341 0)" d="M12 0H76V9H15A3 3 0 0 0 12 12V23A3 3 0 0 0 15 26H67A12 12 0 0 1 79 38V51A12 12 0 0 1 67 63H1V54H64A3 3 0 0 0 67 51V39A4 4 0 0 0 63 35H12A12 12 0 0 1 0 23V12A12 12 0 0 1 12 0Z"/><path transform="translate(462 0)" d="M0 0H70V9H12V26H64V35H12V54H70V63H0Z"/><path transform="translate(575 0)" d="M0 0H12L32.5 47L56 0H68L91.5 47L111.5 0H123L97 63H86L62 14L38 63H26Z"/><path transform="translate(718 0)" d="M0 63L39 0H51L90 63H77L45 12L14 63Z"/><path transform="translate(820 0)" d="M0 0H13L44 51L74 0H86L50 63H38Z"/><path transform="translate(935 0)" d="M0 0H66V9H12V26H60V35H12V54H66V63H0Z"/></g></svg><svg class="brandWord bwEcho" viewBox="-2 -2 1005 67" aria-hidden="true"><g fill="currentColor"><path transform="translate(0 0)" d="M0 0H63A12 12 0 0 1 75 12V26A12 12 0 0 1 63 38H11V63H0V29H61A3 3 0 0 0 64 26V12A3 3 0 0 0 61 9H0Z"/><path transform="translate(115 0)" d="M0 0H12V49A5 5 0 0 0 17 54H65A5 5 0 0 0 70 49V0H82V50A13 13 0 0 1 69 63H13A13 13 0 0 1 0 50Z"/><path transform="translate(238 0)" d="M0 0H12V54H66V63H0Z"/><path transform="translate(341 0)" d="M12 0H76V9H15A3 3 0 0 0 12 12V23A3 3 0 0 0 15 26H67A12 12 0 0 1 79 38V51A12 12 0 0 1 67 63H1V54H64A3 3 0 0 0 67 51V39A4 4 0 0 0 63 35H12A12 12 0 0 1 0 23V12A12 12 0 0 1 12 0Z"/><path transform="translate(462 0)" d="M0 0H70V9H12V26H64V35H12V54H70V63H0Z"/><path transform="translate(575 0)" d="M0 0H12L32.5 47L56 0H68L91.5 47L111.5 0H123L97 63H86L62 14L38 63H26Z"/><path transform="translate(718 0)" d="M0 63L39 0H51L90 63H77L45 12L14 63Z"/><path transform="translate(820 0)" d="M0 0H13L44 51L74 0H86L50 63H38Z"/><path transform="translate(935 0)" d="M0 0H66V9H12V26H60V35H12V54H66V63H0Z"/></g></svg><svg class="brandWord bwEcho e2" viewBox="-2 -2 1005 67" aria-hidden="true"><g fill="currentColor"><path transform="translate(0 0)" d="M0 0H63A12 12 0 0 1 75 12V26A12 12 0 0 1 63 38H11V63H0V29H61A3 3 0 0 0 64 26V12A3 3 0 0 0 61 9H0Z"/><path transform="translate(115 0)" d="M0 0H12V49A5 5 0 0 0 17 54H65A5 5 0 0 0 70 49V0H82V50A13 13 0 0 1 69 63H13A13 13 0 0 1 0 50Z"/><path transform="translate(238 0)" d="M0 0H12V54H66V63H0Z"/><path transform="translate(341 0)" d="M12 0H76V9H15A3 3 0 0 0 12 12V23A3 3 0 0 0 15 26H67A12 12 0 0 1 79 38V51A12 12 0 0 1 67 63H1V54H64A3 3 0 0 0 67 51V39A4 4 0 0 0 63 35H12A12 12 0 0 1 0 23V12A12 12 0 0 1 12 0Z"/><path transform="translate(462 0)" d="M0 0H70V9H12V26H64V35H12V54H70V63H0Z"/><path transform="translate(575 0)" d="M0 0H12L32.5 47L56 0H68L91.5 47L111.5 0H123L97 63H86L62 14L38 63H26Z"/><path transform="translate(718 0)" d="M0 63L39 0H51L90 63H77L45 12L14 63Z"/><path transform="translate(820 0)" d="M0 0H13L44 51L74 0H86L50 63H38Z"/><path transform="translate(935 0)" d="M0 0H66V9H12V26H60V35H12V54H66V63H0Z"/></g></svg></span></button>
+<button id="discBtn" type="button" tabindex="-1"></button>
+<button id="brand" type="button" title="Pulsewave: back to the setup page" aria-label="Pulsewave: open the setup page"><svg class="brandMark" viewBox="0 0 261 110" aria-hidden="true"><defs><linearGradient id="pwgB" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#d946ef"/><stop offset=".35" stop-color="#a855f7"/><stop offset=".6" stop-color="#6366f1"/><stop offset=".8" stop-color="#3b82f6"/><stop offset="1" stop-color="#22d3ee"/></linearGradient></defs><g fill="url(#pwgB)"><rect x="4" y="48.5" width="13" height="13.0" rx="6.5" style="animation-delay:0.00s"/><rect x="24" y="42.0" width="13" height="26.0" rx="6.5" style="animation-delay:0.04s"/><rect x="44" y="32.0" width="13" height="46.0" rx="6.5" style="animation-delay:0.08s"/><rect x="64" y="26.0" width="13" height="58.0" rx="6.5" style="animation-delay:0.12s"/><rect x="84" y="32.0" width="13" height="46.0" rx="6.5" style="animation-delay:0.16s"/><rect x="104" y="19.0" width="13" height="72.0" rx="6.5" style="animation-delay:0.20s"/><rect x="124" y="5.0" width="13" height="100.0" rx="6.5" style="animation-delay:0.24s"/><rect x="144" y="18.0" width="13" height="74.0" rx="6.5" style="animation-delay:0.28s"/><rect x="164" y="31.0" width="13" height="48.0" rx="6.5" style="animation-delay:0.32s"/><rect x="184" y="27.0" width="13" height="56.0" rx="6.5" style="animation-delay:0.36s"/><rect x="204" y="35.0" width="13" height="40.0" rx="6.5" style="animation-delay:0.40s"/><rect x="224" y="42.0" width="13" height="26.0" rx="6.5" style="animation-delay:0.44s"/><rect x="244" y="48.5" width="13" height="13.0" rx="6.5" style="animation-delay:0.48s"/></g></svg><span class="bwWrap"><svg class="brandWord" viewBox="-2 -2 1005 67" aria-hidden="true"><g fill="currentColor"><g transform="translate(0 0)"><path class="gl" style="--d:0" d="M0 0H63A12 12 0 0 1 75 12V26A12 12 0 0 1 63 38H11V63H0V29H61A3 3 0 0 0 64 26V12A3 3 0 0 0 61 9H0Z"/></g><g transform="translate(115 0)"><path class="gl" style="--d:1" d="M0 0H12V49A5 5 0 0 0 17 54H65A5 5 0 0 0 70 49V0H82V50A13 13 0 0 1 69 63H13A13 13 0 0 1 0 50Z"/></g><g transform="translate(238 0)"><path class="gl" style="--d:2" d="M0 0H12V54H66V63H0Z"/></g><g transform="translate(341 0)"><path class="gl" style="--d:3" d="M12 0H76V9H15A3 3 0 0 0 12 12V23A3 3 0 0 0 15 26H67A12 12 0 0 1 79 38V51A12 12 0 0 1 67 63H1V54H64A3 3 0 0 0 67 51V39A4 4 0 0 0 63 35H12A12 12 0 0 1 0 23V12A12 12 0 0 1 12 0Z"/></g><g transform="translate(462 0)"><path class="gl" style="--d:4" d="M0 0H70V9H12V26H64V35H12V54H70V63H0Z"/></g><g transform="translate(575 0)"><path class="gl" style="--d:5" d="M0 0H12L32.5 47L56 0H68L91.5 47L111.5 0H123L97 63H86L62 14L38 63H26Z"/></g><g transform="translate(718 0)"><path class="gl" style="--d:6" d="M0 63L39 0H51L90 63H77L45 12L14 63Z"/></g><g transform="translate(820 0)"><path class="gl" style="--d:7" d="M0 0H13L44 51L74 0H86L50 63H38Z"/></g><g transform="translate(935 0)"><path class="gl" style="--d:8" d="M0 0H66V9H12V26H60V35H12V54H66V63H0Z"/></g></g></svg><svg class="brandWord bwEcho" viewBox="-2 -2 1005 67" aria-hidden="true"><g fill="currentColor"><g transform="translate(0 0)"><path class="gl" style="--d:9" d="M0 0H63A12 12 0 0 1 75 12V26A12 12 0 0 1 63 38H11V63H0V29H61A3 3 0 0 0 64 26V12A3 3 0 0 0 61 9H0Z"/></g><g transform="translate(115 0)"><path class="gl" style="--d:10" d="M0 0H12V49A5 5 0 0 0 17 54H65A5 5 0 0 0 70 49V0H82V50A13 13 0 0 1 69 63H13A13 13 0 0 1 0 50Z"/></g><g transform="translate(238 0)"><path class="gl" style="--d:11" d="M0 0H12V54H66V63H0Z"/></g><g transform="translate(341 0)"><path class="gl" style="--d:12" d="M12 0H76V9H15A3 3 0 0 0 12 12V23A3 3 0 0 0 15 26H67A12 12 0 0 1 79 38V51A12 12 0 0 1 67 63H1V54H64A3 3 0 0 0 67 51V39A4 4 0 0 0 63 35H12A12 12 0 0 1 0 23V12A12 12 0 0 1 12 0Z"/></g><g transform="translate(462 0)"><path class="gl" style="--d:13" d="M0 0H70V9H12V26H64V35H12V54H70V63H0Z"/></g><g transform="translate(575 0)"><path class="gl" style="--d:14" d="M0 0H12L32.5 47L56 0H68L91.5 47L111.5 0H123L97 63H86L62 14L38 63H26Z"/></g><g transform="translate(718 0)"><path class="gl" style="--d:15" d="M0 63L39 0H51L90 63H77L45 12L14 63Z"/></g><g transform="translate(820 0)"><path class="gl" style="--d:16" d="M0 0H13L44 51L74 0H86L50 63H38Z"/></g><g transform="translate(935 0)"><path class="gl" style="--d:17" d="M0 0H66V9H12V26H60V35H12V54H66V63H0Z"/></g></g></svg><svg class="brandWord bwEcho e2" viewBox="-2 -2 1005 67" aria-hidden="true"><g fill="currentColor"><g transform="translate(0 0)"><path class="gl" style="--d:18" d="M0 0H63A12 12 0 0 1 75 12V26A12 12 0 0 1 63 38H11V63H0V29H61A3 3 0 0 0 64 26V12A3 3 0 0 0 61 9H0Z"/></g><g transform="translate(115 0)"><path class="gl" style="--d:19" d="M0 0H12V49A5 5 0 0 0 17 54H65A5 5 0 0 0 70 49V0H82V50A13 13 0 0 1 69 63H13A13 13 0 0 1 0 50Z"/></g><g transform="translate(238 0)"><path class="gl" style="--d:20" d="M0 0H12V54H66V63H0Z"/></g><g transform="translate(341 0)"><path class="gl" style="--d:21" d="M12 0H76V9H15A3 3 0 0 0 12 12V23A3 3 0 0 0 15 26H67A12 12 0 0 1 79 38V51A12 12 0 0 1 67 63H1V54H64A3 3 0 0 0 67 51V39A4 4 0 0 0 63 35H12A12 12 0 0 1 0 23V12A12 12 0 0 1 12 0Z"/></g><g transform="translate(462 0)"><path class="gl" style="--d:22" d="M0 0H70V9H12V26H64V35H12V54H70V63H0Z"/></g><g transform="translate(575 0)"><path class="gl" style="--d:23" d="M0 0H12L32.5 47L56 0H68L91.5 47L111.5 0H123L97 63H86L62 14L38 63H26Z"/></g><g transform="translate(718 0)"><path class="gl" style="--d:24" d="M0 63L39 0H51L90 63H77L45 12L14 63Z"/></g><g transform="translate(820 0)"><path class="gl" style="--d:25" d="M0 0H13L44 51L74 0H86L50 63H38Z"/></g><g transform="translate(935 0)"><path class="gl" style="--d:26" d="M0 0H66V9H12V26H60V35H12V54H66V63H0Z"/></g></g></svg></span></button>
 <div id="ovr">
   <div id="askNp" class="ovl fade" hidden>
     <button class="askOpen" type="button" title="Tell Pulsewave which song is playing">✎ Other song</button>
@@ -2085,6 +2101,7 @@ function drawWaves() {
 function drawOrbit() {
   const cx = W / 2, cy = H / 2;
   const Rr = MIN * (0.2 + A.band[0] * 0.04 + A.beat * 0.025);
+  if (R.np && S.songVis) songCaption(cx, cy + MIN * 0.33);                     // still, under the rings: they sweep over it
   lastPts.length = 0;
   WAVE_LAYERS.forEach((Ly, j) => {
     const c = P().band[Ly.b];
@@ -2101,7 +2118,7 @@ function drawOrbit() {
   const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, Rr * 0.8);
   g.addColorStop(0, rgba(c, 0.1 + A.beat * 0.3)); g.addColorStop(1, rgba(c, 0));
   ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, Rr * 0.8, 0, TAU); ctx.fill();
-  if (R.np && S.songVis) { coverDisc(cx, cy, MIN * 0.13, P()); songCaption(cx, cy + Rr + MIN * 0.11); }
+  if (R.np && S.songVis) coverDisc(cx, cy, MIN * 0.13, P());
 }
 
 // Silk: three ribbons of fine lines. The lows swell, the mids ripple and the highs shimmer.
@@ -2145,6 +2162,7 @@ function drawPulse(dt) {
   if (A.kickN !== PULSE.kick) { if (PULSE.kick >= 0) PULSE.rings.push({ t: 0, s: 0.6 + Math.min(1, A.beat) * 0.6 }); PULSE.kick = A.kickN; if (PULSE.rings.length > 8) PULSE.rings.shift(); }
   PULSE.orb += (A.band[0] * 0.8 + A.beat * 0.6 - PULSE.orb) * Math.min(1, dt * 10);
   const R0 = MIN * (0.1 + PULSE.orb * 0.05), RING = R0 * 1.3, AMP = MIN * 0.19;
+  if (R.np && S.songVis) songCaption(cx, Math.min(cy + MIN * 0.4, H - MIN * 0.11));   // still, under the rings
   for (let i = PULSE.rings.length - 1; i >= 0; i--) {                      // shockwaves
     const r = PULSE.rings[i];
     r.t += dt * k * 0.55;
@@ -2178,7 +2196,7 @@ function drawPulse(dt) {
   ctx.fillStyle = og; ctx.beginPath(); ctx.arc(cx, cy, R0 * 2.3, 0, TAU); ctx.fill();
   ctx.fillStyle = rgba(pal.band[2], 0.3 + A.band[2] * 0.4);               // a slow dotted orbit
   for (let i = 0; i < 60; i++) { const a = i / 60 * TAU + A.rot * 0.5, r = RING + AMP + MIN * 0.1; ctx.fillRect(cx + Math.cos(a) * r - 1, cy + Math.sin(a) * r - 1, 2, 2); }
-  if (R.np && S.songVis) { coverDisc(cx, cy, MIN * 0.098 * (1 + PULSE.orb * 0.03), pal); songCaption(cx, Math.min(cy + RING + AMP + MIN * 0.05, H - MIN * 0.11)); }   // the song in the heart of it
+  if (R.np && S.songVis) coverDisc(cx, cy, MIN * 0.098 * (1 + PULSE.orb * 0.03), pal);   // the song in the heart of it
 }
 
 // Wireframe (id 'mirror'): one jagged wireframe mountain range of the spectrum, lows on the left, highs on the right.
@@ -2284,6 +2302,7 @@ function drawBars(dt) {
 // and artist under it. Calm on purpose: it barely moves, so it's easy on the eye.
 const hasCover = () => !!(R.np && R.np.cover && coverImg.complete && coverImg.naturalWidth);
 function coverDisc(cx, cy, r, pal) {
+  R.disc = { x: cx + (R.cvX || 0), y: cy + (R.cvY || 0), r, t: R.now };           // where it is, for the spin button
   ctx.globalCompositeOperation = 'source-over';
   ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.5)'; ctx.shadowBlur = r * 0.35; ctx.fillStyle = 'rgba(0,0,0,.6)';
   ctx.beginPath(); ctx.arc(cx, cy, r, 0, TAU); ctx.fill(); ctx.restore();
@@ -2340,6 +2359,7 @@ function drawHalo(dt) {
   const g = ctx.createRadialGradient(cx, cy, rc * 0.6, cx, cy, rc * 3.2);
   g.addColorStop(0, rgba(pal.band[0], 0.2 + HALO.lv[0] * 0.2)); g.addColorStop(1, rgba(pal.band[0], 0));
   ctx.fillStyle = g; ctx.fillRect(cx - rc * 3.2, cy - rc * 3.2, rc * 6.4, rc * 6.4);
+  if (S.songVis) songCaption(cx, cy + R0 * 1.03 + MIN * 0.04);                 // still, under the silk lines
   ctx.lineWidth = TOUCH ? 1.1 : 1;
   lastPts.length = 0;
   for (let b = 0; b < 3; b++) {
@@ -2356,7 +2376,7 @@ function drawHalo(dt) {
       if (j === 4 && b === 1) for (let i = 0; i < N; i += 15) lastPts.push([xs[i], ys[i], col]);
     }
   }
-  if (S.songVis) { coverDisc(cx, cy, rc, pal); songCaption(cx, cy + rc + MIN * 0.04); }
+  if (S.songVis) coverDisc(cx, cy, rc, pal);
   else {                                                                         // without the song: a soft core of light
     const cg = ctx.createRadialGradient(cx, cy, 0, cx, cy, rc * 1.1);
     cg.addColorStop(0, rgba(light(pal.band[0], 0.6), 0.55 + HALO.lv[0] * 0.3)); cg.addColorStop(0.5, rgba(pal.band[0], 0.18)); cg.addColorStop(1, rgba(pal.band[0], 0));
@@ -6664,6 +6684,21 @@ $('#stStrip').addEventListener('click', e => {
 $('#stMusic').addEventListener('click', () => { wake(); showPop('popRec'); });
 $('#askNpGo').addEventListener('click', () => askNowPlaying($('#askNpIn').value));
 $('#brand').addEventListener('click', e => { e.stopPropagation(); openSource(); });
+// Spin the cover from the cover itself: hovering it shows a small button, and a click (or tap) on the cover toggles it
+function overDisc(x, y) { const d = R.disc; return !!(R.running && d && S.songVis && R.now - d.t < 0.4 && Math.hypot(x - d.x, y - d.y) < d.r); }
+function toggleSpin() {
+  S.coverSpin = !S.coverSpin; applyUI(); save(); discHint(true);
+  toast(S.coverSpin ? 'The cover spins like a record. Click it again to stop.' : 'The cover stays still.');
+}
+function discHint(on) {
+  const b = $('#discBtn'), d = R.disc;
+  b.classList.toggle('on', !!on); document.body.classList.toggle('over-disc', !!on);
+  if (!on || !d) return;
+  b.textContent = S.coverSpin ? '■  Stop spinning' : '↻  Spin the cover';
+  b.style.left = d.x + 'px'; b.style.top = (d.y + d.r * 0.58) + 'px';
+}
+document.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') return; discHint((e.target === canvas || e.target === $('#discBtn')) && overDisc(e.clientX, e.clientY)); });
+$('#discBtn').addEventListener('click', e => { e.stopPropagation(); toggleSpin(); });
 function brandBeat() {                                                         // twice a minute, while the visuals play
   const b = $('#brand');
   if (!R.running || document.hidden || document.body.classList.contains('skin-mp')) return;
@@ -6711,6 +6746,7 @@ document.addEventListener('pointermove', e => {
   wake();
 });
 canvas.addEventListener('pointerdown', e => {
+  if (overDisc(e.clientX, e.clientY) && !document.body.classList.contains('idle')) { toggleSpin(); return; }   // a click on the cover spins it
   if (S.cursor && R.running) { PTR.down = true; PTR.t = -9; ptrMove(e); visualClick(e.clientX - (R.cvX || 0), e.clientY - (R.cvY || 0)); }
   if (!R.running) return;
   const ly = $('#lyrics');
@@ -6889,7 +6925,7 @@ spHandleRedirect().then(spStart);
 setInterval(() => { if (S.weather || (S.study.on && S.study.weatherW) || (!$('#stStrip').hidden && S.strip.wx)) { wxRefresh(false); wxApply(false); renderWeather(); } }, 60e3);
 
 // test hook (read-only snapshot of the analysis)
-if (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) || /[?&]debug\b/.test(location.search)) window.__pulsewave = { brandBeat, applyOverlays, A, S, R, AUTO, WX, LY, ST, BT, EQ, TEMPO, MINI, PL, C3, parseVideoTitle, restartTimer, endTimers, lyricsMode, MODES, GENRES, setNowPlaying, readTags, paletteFromImage, wxApply, renderWeather, toggleWeather, toggleStudy, cycleColours, listFor, setMode, setGenre, setPalette, setSpeed, setSens, backToSplash, toggleAdapt, resetAll, autoFeatures };
+if (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) || /[?&]debug\b/.test(location.search)) window.__pulsewave = { toggleSpin, overDisc, brandBeat, applyOverlays, A, S, R, AUTO, WX, LY, ST, BT, EQ, TEMPO, MINI, PL, C3, parseVideoTitle, restartTimer, endTimers, lyricsMode, MODES, GENRES, setNowPlaying, readTags, paletteFromImage, wxApply, renderWeather, toggleWeather, toggleStudy, cycleColours, listFor, setMode, setGenre, setPalette, setSpeed, setSens, backToSplash, toggleAdapt, resetAll, autoFeatures };
 }
 </script>
 </body>
