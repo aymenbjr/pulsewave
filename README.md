@@ -2,7 +2,7 @@
 
 An interactive music visualizer that runs in the browser. Over thirty visuals in categories (Electronic, Techno, Indie, Hip-hop, Rock, Ambient, Pop, Calm, Retro and your Favourites) react to whatever you're playing. It shows the song with its cover and lyrics, takes its colours from the album art, can follow the weather, and has a study mode with a clock, timer and stopwatch. Lows, mids and highs each get their own colour. Each genre changes how the visuals react: Electronic locks onto the kick, Indie follows vocals, guitars and snare.
 
-When it opens, the Pulsewave logo (a waveform and the name, in thin wide capitals) beats like a heart for 3 seconds and fades; a click or any key skips it. While the visuals play, the logo sits in the top-left corner, at the size of a normal web app's logo: clear while you move the mouse, a faint mark after 7 seconds without movement. Click it to open the setup page (sources and categories), with **← Back to the visuals**.
+When it opens, the Pulsewave logo (a waveform and the name, in wide capitals) shows for 3 seconds: a heartbeat runs once through the waveform from right to left, "t-teg, t-teg", then it fades; a click or any key skips it. While the visuals play, the logo sits in the top-left corner, at the size of a normal web app's logo: clear while you move the mouse, a faint mark after 7 seconds without movement. Click it to open the setup page (sources and categories), with **← Back to the visuals**.
 
 ## Open it on the web
 
@@ -133,7 +133,7 @@ Picking one switches to **Calm → Tide**, the calmest look, for focusing (with 
 ## Show and hide
 
 - **5 seconds:** after 5 seconds without moving the mouse (or touching the screen), the controls and everything on top of the visuals fade away, unless the pointer is on the controls.
-- **Click the visual** to close any open menu; the controls stay. **Double-click it** to go full screen with everything hidden at once (double-click again to come back). On a phone, a tap hides or shows the controls.
+- **Click the visual** to hide everything at once and close any open menu; move the mouse to bring it back. **Double-click it** to go full screen with everything hidden (double-click again to come back). With **Cursor interaction** on, a click belongs to the visual (spinning the Sphere, a droplet on Contours…), so it doesn't hide anything; double-click still goes full screen. On a phone, a tap hides or shows the controls.
 - **Hover menus:** buttons with options open a small menu when you hover them (tap them on a touch screen): **Auto**, **Weather**, **Lyrics**, **Recommended**, **Colours**, **Background** and **Show**. Clicking Auto, Weather, Lyrics or Background switches it on or off; every option is inside its menu, in one place.
 - **Pin** keeps an item on screen while everything else fades: the band legend, the song card, the weather chip and the study strip. The pin icon only shows when you hover the item, pinned or not. The study strip is pinned by default.
 - **Arrows** at the left and right edges switch to the previous and next visual (or `←` `→`). They show with the controls. The rows of visuals and categories also get small **‹ ›** arrows, and fade at the edge, when more is hidden to the side.
