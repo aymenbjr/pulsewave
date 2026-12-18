@@ -2,7 +2,7 @@
 
 An interactive music visualizer that runs in the browser. Over thirty visuals in categories (Electronic, Techno, Indie, Hip-hop, Rock, Ambient, Pop, Calm, Retro and your Favourites) react to whatever you're playing. It shows the song with its cover and lyrics, takes its colours from the album art, can follow the weather, and has a study mode with a clock, timer and stopwatch. Lows, mids and highs each get their own colour. Each genre changes how the visuals react: Electronic locks onto the kick, Indie follows vocals, guitars and snare.
 
-When it opens, the Pulsewave logo (a waveform and the name, in wide capitals) shows for 3 seconds: a heartbeat runs once through the waveform from right to left, "t-teg, t-teg", then it fades; a click or any key skips it. While the visuals play, the logo sits in the top-left corner, at the size of a normal web app's logo: clear while you move the mouse, a faint mark after 7 seconds without movement. Click it to open the setup page (sources and categories), with **← Back to the visuals**.
+When it opens, the Pulsewave logo (a waveform and the name, in wide capitals) shows for 4 seconds: in the last two, a single heartbeat ("t-teg") runs through the waveform from left to right, then it fades; a click or any key skips it. While the visuals play, the logo sits in the top-left corner, at the size of a normal web app's logo: clear while you move the mouse, a faint mark after 7 seconds without movement. Click it to open the setup page (sources and categories), with **← Back to the visuals**.
 
 ## Open it on the web
 
