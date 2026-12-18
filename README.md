@@ -1,6 +1,6 @@
 # Pulsewave
 
-An interactive music visualizer that runs in the browser. Nearly fifty visuals in categories (Electronic, Techno, Indie, Hip-hop, Rock, Ambient, Pop, Calm, Nature, Lyrics, Media player and your Favourites) react to whatever you're playing. It shows the song with its cover and lyrics, takes its colours from the album art, can follow the weather, and has a study mode with a clock, timer and stopwatch. Lows, mids and highs each get their own colour. Each genre changes how the visuals react: Electronic locks onto the kick, Indie follows vocals, guitars and snare.
+An interactive music visualizer that runs in the browser. Fifty visuals in categories (Electronic, Techno, Indie, Hip-hop, Rock, Ambient, Pop, Calm, Nature, Vocals, Lyrics, Media player and your Favourites) react to whatever you're playing. It shows the song with its cover and lyrics, takes its colours from the album art, can follow the weather, and has a study mode with a clock, timer and stopwatch. Lows, mids and highs each get their own colour. Each genre changes how the visuals react: Electronic locks onto the kick, Indie follows vocals, guitars and snare.
 
 When it opens, the Pulsewave logo (a waveform and the name, in wide capitals) shows for 4 seconds: in the last two, a single heartbeat ("t-teg") runs through the waveform from left to right, then it fades; a click or any key skips it. While the visuals play, the logo sits in the top-left corner, at the size of a normal web app's logo, with a compact wave next to the name: clear while you move the mouse, a faint mark after 7 seconds without movement (it beats when you point at it). Twice a minute its wave gives one heartbeat from left to right, and a small ripple runs on through the name: each letter is nudged along and back in turn, so the gaps open and close one after another, each a little more than the one before (P–U least, V–E most). It keeps whatever opacity it has: faded stays faded. Click it to open the setup page (sources and categories), with **← Back to the visuals**.
 
@@ -226,6 +226,7 @@ Pick what you're listening to on the start screen, or in the top row of the cont
 | **Pop** | A balance of the beat and the vocals | Toxic |
 | **Calm** | Everything, slowly and smoothly, with no flashes or sparks | Dusk |
 | **Nature** | Slowly and smoothly; each scene keeps its own colours | Each scene's own |
+| **Vocals** | Follows the voice (the vocal range, not the kick): the note being sung, the melody, the tone | Dusk |
 | **Lyrics** | Softly; visuals that leave room for the words, and lyrics switch on, blended behind | Dusk |
 | **Media player** | Both the kick and the snare; the whole app turns into a classic media player | Y2K |
 | **★ Favourites** | The visuals you starred | Neon |
@@ -245,6 +246,18 @@ Every visual colours the **lows** (20–250 Hz), **mids** (250 Hz–4 kHz) and *
 Relaxing visuals that stay in the background, with no flashes or sparks: **Tide** (the sea: the far waves follow the highs and the near ones the lows), **Northern lights** (sharp, faceted mountains in a flat poster style: dark teal faces, planes catching the aurora's light, a glowing rim along the ridges and a dusting of snow; a tall peak in the middle with its shoulder, peaks either side and pale ranges far behind, pine-covered hills in front, all mirrored in a lake, under a realistic aurora: curtains with a bright green lower edge and fine rays fading up through teal into violet, a thin pink fringe, folding slowly, mirrored in a lake), **Breathe** (a soft orb of light on a slow 9-second breathing cycle), plus Silk, Contours, Aurora, Daydream, Rain, Fireflies, Piano lights, Murmuration, Marbling and Lava lamp.
 
 Leaving Tide puts Sensitivity back to 1×. **The sky** in every scene with a sun or a moon (Tide, Daydream, Golden hour, Dusk, Line art, Fireflies): pick **Sun**, **Sunset**, **Full moon**, **Crescent** or **Cycle all** (one continuous time-lapse round all four, never pausing; **Cycle speed** in the same menu sets 5 to 120 seconds per stage, 30 by default, and a double-click puts it back). Your choice is remembered and applies to all these scenes with the button next to the ☆, or by hovering the chip of the visual on screen. **Auto** follows the time of day in Tide and Daydream and keeps each other scene's own look. A change never jumps: the sky runs like a time-lapse. The sun sinks and reddens, the sky darkens and the moon rises, and full and crescent morph into each other; the crescent drifts a little to the right as it wanes. The colours follow: Ember by day, Sunset at sunset, Cobalt by night. Night skies have stars and the odd shooting star, every 6 to 20 seconds or so; so do Fireflies, Campfire, Piano lights and Northern lights.
+
+### Vocals
+
+Visuals that follow the singer rather than the beat. A fine note analyser finds the strongest note in the singing range (A2 to C6) every frame, so they show what the voice is doing:
+
+| Visual | What it shows |
+| --- | --- |
+| **Melody** | The voice as a line of light scrolling right to left over nine seconds: its height is the note being sung (with faint lines and labels at C3, C4, C5), its thickness how loud. Between sung lines it stays, faint. The note being sung shows next to the bright end. |
+| **Choir** | Twelve threads of light, one per note name (C to B). A thread hums, glows and swings when its note is sung in any octave, so a melody plays across them like a harp. |
+| **Aura** | The tone of the voice as soft veils of light around the centre: the warm body of the voice (300–800 Hz), its clarity (800 Hz–2 kHz) and its breath and air (2–4 kHz), each shaped around the circle by the vocal sound. A sung note breathes a slow ring outward. |
+
+Silk, Halo, Aurora, Daydream, Breathe, Piano lights and Lyric print are in Vocals too. In the Vocals category every visual listens to the vocal range more and the kick less. Tested with a generated sung melody (A3, C4, E4, G4): Melody and Choir followed every note.
 
 ### Nature
 

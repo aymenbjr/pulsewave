@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-LlILB21h8WWxTwOHL75rKAmcQYUk0kqwU2NUJSGORQk='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: data:; connect-src 'self' https://api.spotify.com https://accounts.spotify.com https://lrclib.net https://api.open-meteo.com https://geocoding-api.open-meteo.com https://nominatim.openstreetmap.org https://soundcloud.com https://www.youtube.com; frame-src https://www.youtube-nocookie.com https://w.soundcloud.com; font-src 'self' data:; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-kSp8APrVEfxe+3sQWnj3gtFx/iMfxh4CJSzhANbbGf8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: data:; connect-src 'self' https://api.spotify.com https://accounts.spotify.com https://lrclib.net https://api.open-meteo.com https://geocoding-api.open-meteo.com https://nominatim.openstreetmap.org https://soundcloud.com https://www.youtube.com; frame-src https://www.youtube-nocookie.com https://w.soundcloud.com; font-src 'self' data:; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -3900,6 +3900,132 @@ function noteLevels() {
 }
 const noteLevel = n => noteLevels().lin[n] / NOTE.peak;                          // 0 … ~1, relative to the loudest note lately
 
+/* ------------------------------------------------------------------- Vocals */
+// What the voice is doing, measured once per frame for the vocal visuals:
+//   pitch: the strongest note in the singing range (A2–C6), from the fine note analyser, refined between notes;
+//   conf:  how clearly a note is there (0 = spoken, breathy or silent);
+//   lvl:   the loudness of the vocal range (250 Hz – 4 kHz); form[3]: its three formant regions (300–800, 800–2000, 2000–4000 Hz).
+const VOC = { frame: -1, pitch: 60, conf: 0, lvl: 0, form: [0, 0, 0], hist: [], acc: 0 };
+const V_LO = 45, V_HI = 84;
+function voiceNow(dt) {
+  if (VOC.frame === frameNo) return VOC;
+  VOC.frame = frameNo;
+  const N = noteLevels();
+  let best = -1, bv = 0;
+  for (let n = V_LO; n <= V_HI; n++) if (N.h[n] > bv) { bv = N.h[n]; best = n; }
+  const rel = bv / Math.max(N.peak * 1.6, 1e-6), k = Math.min(1, dt * 8);
+  if (best > V_LO && best < V_HI) {
+    const a = N.h[best - 1], b = N.h[best], c = N.h[best + 1], den = a - 2 * b + c;
+    const p = best + (den ? clamp((a - c) / (2 * den), -0.5, 0.5) : 0);
+    if (rel > 0.22) VOC.pitch += (p - VOC.pitch) * Math.min(1, dt * (Math.abs(p - VOC.pitch) > 2.5 ? 22 : 5));   // jumps snap, small moves glide
+  }
+  VOC.conf += ((rel > 0.22 ? clamp((rel - 0.22) * 2.5, 0.3, 1) : 0) - VOC.conf) * Math.min(1, dt * 6);
+  const band = (f0, f1) => { let s = 0, n = 0; const i0 = Math.floor(pOfF(f0) * SPEC_N), i1 = Math.ceil(pOfF(f1) * SPEC_N); for (let i = i0; i <= i1; i++) { s += A.spec[i] || 0; n++; } return s / n; };
+  VOC.lvl += (Math.min(1.2, band(250, 4000) * 1.1) - VOC.lvl) * k;
+  [[300, 800], [800, 2000], [2000, 4000]].forEach(([a, b], i) => { VOC.form[i] += (Math.min(1.3, band(a, b) * 1.15) - VOC.form[i]) * k; });
+  return VOC;
+}
+
+// Melody: the voice drawn as a line of light, scrolling from right to left. Its height is the pitch, its
+// thickness the loudness; when nobody sings, the line fades out. Faint lines mark each C, labelled.
+function drawMelody(dt) {
+  const v = voiceNow(dt), pal = P(), top = H * 0.16, bot = H * 0.8, span = bot - top;
+  const yOf = p => bot - (clamp(p, V_LO, V_HI) - V_LO) / (V_HI - V_LO) * span;
+  const step = 1 / 60, pxPer = W / 9;                                           // nine seconds across the screen
+  VOC.acc += dt * Math.max(0.25, SPD);
+  while (VOC.acc >= step) { VOC.acc -= step; VOC.hist.push([VOC.pitch, VOC.lvl, VOC.conf]); }
+  const max = Math.ceil(W / (pxPer * step)) + 4; if (VOC.hist.length > max) VOC.hist.splice(0, VOC.hist.length - max);
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.font = `500 ${Math.round(clamp(MIN * 0.022, 10, 14))}px ui-sans-serif, system-ui, sans-serif`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  for (let n = 48; n <= V_HI; n += 12) {                                          // C3, C4, C5
+    const y = yOf(n); ctx.strokeStyle = 'rgba(255,255,255,.06)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+    if (S.vizText) { ctx.fillStyle = 'rgba(255,255,255,.28)'; ctx.fillText(noteName(n), 14, y - 9); }
+  }
+  const hx = W * 0.82, L = VOC.hist.length, h = VOC.hist.map((q, i, a) => {      // drawn through a small moving average: smooth, still exact on held notes
+    let sp = 0, n = 0; for (let j = Math.max(0, i - 4); j <= Math.min(a.length - 1, i + 4); j++) if (Math.abs(a[j][0] - q[0]) < 2.5) { sp += a[j][0]; n++; }
+    return [sp / n, q[1], q[2]]; });
+  ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  for (const pass of [0, 1]) {                                                    // a wide soft glow, then the bright core
+    for (let i = L - 1; i > 0; i--) {
+      const x0 = hx - (L - 1 - i) * pxPer * step, x1 = x0 - pxPer * step; if (x1 < -20) break;
+      const a = h[i], b = h[i - 1], c = 0.12 + 0.88 * Math.min(a[2], b[2]); if (Math.abs(a[0] - b[0]) > 5) continue;   // between sung notes the line stays, faint; leaps aren't joined
+      const age = (L - 1 - i) / L, col = mix(pal.band[1], pal.band[2], clamp((a[0] - V_LO) / (V_HI - V_LO), 0, 1));
+      ctx.strokeStyle = rgba(pass ? light(col, 0.35) : col, (pass ? 0.9 : 0.16) * c * (1 - age * 0.55));
+      ctx.lineWidth = pass ? 1.4 + a[1] * 4 * a[2] : 6 + a[1] * 26 * a[2];
+      ctx.beginPath(); ctx.moveTo(x0, yOf(a[0])); ctx.lineTo(x1, yOf(b[0])); ctx.stroke();
+    }
+  }
+  const y = yOf(v.pitch), col = light(pal.band[1], 0.5);
+  eqDot(hx, y, col, 3 + v.lvl * 5 * v.conf + 1);
+  if (S.vizText && v.conf > 0.3) { ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = rgba(col, 0.85); ctx.textAlign = 'left'; ctx.font = `600 ${Math.round(clamp(MIN * 0.03, 12, 20))}px ui-sans-serif, system-ui, sans-serif`; ctx.fillText(noteName(Math.round(v.pitch)), hx + 16, y); }
+}
+
+// Choir: twelve threads of light, one for each note name (C … B). A thread hums, glows and swings when its
+// note sounds anywhere in the singing range, so a sung melody plays across them like a harp.
+const CHOIR = { e: new Float32Array(12), ph: new Float32Array(12) };
+function drawChoir(dt) {
+  voiceNow(dt);
+  const N = noteLevels(), pal = P(), pk = Math.max(N.peak, 1e-6);
+  const raw = new Float32Array(12);
+  for (let n = V_LO; n <= V_HI; n++) raw[n % 12] += N.lin[n] / pk;
+  let mx = 0; for (let i = 0; i < 12; i++) mx = Math.max(mx, raw[i]);
+  const top = H * 0.1, bot = H * 0.86, gap = W / 13;
+  ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
+  for (let i = 0; i < 12; i++) {
+    const tgt = mx > 0.05 ? Math.pow(raw[i] / Math.max(mx, 0.35), 1.6) : 0;
+    CHOIR.e[i] += (tgt - CHOIR.e[i]) * Math.min(1, dt * (tgt > CHOIR.e[i] ? 14 : 3));
+    const e = CHOIR.e[i]; CHOIR.ph[i] += dt * (6 + i * 0.6) * Math.max(0.3, SPD);
+    const x = gap * (i + 1), col = mix(pal.band[0], pal.band[2], i / 11), amp = gap * 0.32 * e;
+    for (const pass of [0, 1]) {
+      ctx.strokeStyle = rgba(pass ? light(col, 0.4) : col, pass ? 0.18 + e * 0.8 : 0.05 + e * 0.22);
+      ctx.lineWidth = pass ? 1 + e * 1.6 : 6 + e * 18;
+      ctx.beginPath();
+      for (let s = 0; s <= 40; s++) {
+        const u = s / 40, yy = top + (bot - top) * u, env = Math.sin(Math.PI * u);
+        const xx = x + amp * env * Math.sin(CHOIR.ph[i] + u * TAU * 1.5) ;
+        s ? ctx.lineTo(xx, yy) : ctx.moveTo(xx, yy);
+      }
+      ctx.stroke();
+    }
+    if (e > 0.2) { const g = ctx.createRadialGradient(x, bot, 0, x, bot, gap * 0.6); g.addColorStop(0, rgba(col, 0.35 * e)); g.addColorStop(1, rgba(col, 0)); ctx.fillStyle = g; ctx.fillRect(x - gap, bot - gap, gap * 2, gap * 2); }
+    if (S.vizText) { ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = rgba(light(col, 0.4), 0.3 + e * 0.6); ctx.font = `600 ${Math.round(clamp(MIN * 0.026, 11, 16))}px ui-sans-serif, system-ui, sans-serif`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillText(NOTE_NAMES[i], x, bot + 14); ctx.globalCompositeOperation = 'lighter'; }
+  }
+}
+
+// Aura: the tone of the voice as soft light around a centre. Three veils, one per formant region (the warm
+// body of the voice, its clarity, its breath and air), each shaped around the circle by the vocal spectrum.
+function drawAura(dt) {
+  const v = voiceNow(dt), pal = P(), cx = W / 2, cy = H / 2, R0 = MIN * 0.16, t = A.t;
+  ctx.globalCompositeOperation = 'lighter';
+  const core = ctx.createRadialGradient(cx, cy, 0, cx, cy, R0 * (1.2 + v.lvl * 0.8));
+  core.addColorStop(0, rgba(light(pal.band[1], 0.6), 0.25 + v.lvl * 0.4)); core.addColorStop(1, rgba(pal.band[1], 0));
+  ctx.fillStyle = core; ctx.fillRect(0, 0, W, H);
+  const ranges = [[300, 800], [800, 2000], [2000, 4000]];
+  for (let k = 2; k >= 0; k--) {
+    const [f0, f1] = ranges[k], col = pal.band[k], f = v.form[k], base = R0 * (1 + k * 0.55) * (0.85 + f * 0.45);
+    for (let layer = 0; layer < 3; layer++) {
+      ctx.beginPath();
+      for (let s = 0; s <= 120; s++) {
+        const a = s / 120 * TAU, m = Math.abs(((a / TAU) * 2) % 2 - 1);            // mirrored around the circle
+        const sp = specAt(pOfF(f0) + (pOfF(f1) - pOfF(f0)) * m);
+        const r = base * (1 + 0.18 * sp + 0.06 * Math.sin(a * (3 + k) + t * (0.7 + k * 0.3) + layer * 1.7));
+        const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r * 0.92;
+        s ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+      }
+      ctx.closePath();
+      ctx.strokeStyle = rgba(light(col, 0.2), (0.1 + f * 0.35) * (1 - layer * 0.28)); ctx.lineWidth = 1 + layer * 0.6 + f * 1.5;
+      ctx.stroke();
+      if (layer === 0) { ctx.fillStyle = rgba(col, 0.025 + f * 0.05); ctx.fill(); }
+    }
+  }
+  if (v.conf > 0.3) {                                                               // a sung note: a slow ring breathes out
+    const r = R0 * (0.6 + ((t * 0.35) % 1) * 2.2), a = (1 - ((t * 0.35) % 1)) * 0.25 * v.conf;
+    ctx.strokeStyle = rgba(light(pal.band[1], 0.5), a); ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(cx, cy, r, 0, TAU); ctx.stroke();
+  }
+}
+
 /* -------------------------------------------------------------------- Synth */
 // An analog synth panel: a scope that keeps the waveform at a good size (it adjusts its own gain), and three knobs
 // for the lows, mids and highs. drawPiano puts a slim version of it above the keys.
@@ -5402,7 +5528,7 @@ function drawTerrain(dt) {
 /* ================================================================ catalogue */
 const MODES = [
   { id: 'waves',     name: 'Waves',     g: ['electronic', 'rock', 'pop', 'lyrics'],           trail: 0.28, draw: drawWaves,   tip: 'Layered strings: thick lows, medium mids, thin highs' },
-  { id: 'silk',      name: 'Silk',      g: ['calm', 'electronic', 'techno', 'ambient', 'lyrics'],               trail: 0.4,  draw: drawSilk,    tip: 'Three ribbons of fine lines: lows swell, mids ripple, highs shimmer' },
+  { id: 'silk',      name: 'Silk',      g: ['vocals', 'calm', 'electronic', 'techno', 'ambient', 'lyrics'],               trail: 0.4,  draw: drawSilk,    tip: 'Three ribbons of fine lines: lows swell, mids ripple, highs shimmer' },
   { centre: true, cover: true, id: 'pulse',     name: 'Pulse',     g: ['electronic', 'techno', 'hiphop', 'rock', 'pop'], trail: 0.4,  draw: drawPulse,   tip: 'A heart of light: the orb swells with the lows, kicks send shockwaves, the mids ring around it' },
   { id: 'mirror',    name: 'Wireframe', g: ['electronic', 'techno', 'rock'],                  trail: 0.5,  draw: drawMirror,  tip: 'A jagged wireframe mountain of the spectrum' },
   { id: 'bars',      name: 'Analyser',  g: ['electronic', 'hiphop', 'rock', 'pop'], trail: 0.85, draw: drawBars,    tip: 'A studio-style spectrum analyser: a smooth curve with a peak line over a frequency grid' },
@@ -5411,14 +5537,14 @@ const MODES = [
   { id: 'synth',     name: 'Synth',     g: ['electronic', 'techno'],               trail: 1, draw: drawSynth,    tip: 'The waveform as a big glowing scope trace, with fading echoes' },
   { id: 'equations', name: 'Equations', g: ['electronic', 'techno'],                       trail: 1, noBurst: true, draw: drawEquations, tip: 'The music as maths: its waveform through tanh, a sawtooth of rotating circles that swells with the bass, and the melody of four voices from a fine note analysis (scroll over it to look back)' },
   { id: 'piano',     name: 'Piano',     g: ['indie', 'pop', 'calm', 'electronic'],          trail: 1, draw: drawPiano,    tip: 'A sleek keyboard whose keys light with the notes in the music, under a slim synth panel' },
-  { centre: true, cover: true, id: 'halo',      name: 'Halo',      g: ['electronic', 'techno', 'hiphop', 'pop', 'calm', 'lyrics'],  trail: 0.5,  draw: drawHalo,    tip: 'The song in the middle (cover, title, artist), ringed by silk lines that breathe with the music' },
+  { centre: true, cover: true, id: 'halo',      name: 'Halo',      g: ['vocals', 'electronic', 'techno', 'hiphop', 'pop', 'calm', 'lyrics'],  trail: 0.5,  draw: drawHalo,    tip: 'The song in the middle (cover, title, artist), ringed by silk lines that breathe with the music' },
   { centre: true, cover: true, id: 'orbit',     name: 'Orbit',     g: ['electronic', 'techno', 'ambient'],               trail: 0.28, draw: drawOrbit,   tip: 'Circular strings that pulse on the kick' },
   { centre: true, id: 'sphere',    name: 'Sphere',    g: ['electronic', 'techno', 'pop'],                   trail: 0.5,  draw: drawSphere,  tip: 'Spiky globe of dots: lows on the equator, highs at the poles' },
   { id: 'ridges',    name: 'Ridges',    g: ['electronic', 'techno', 'ambient', 'lyrics'],     trail: 0.6,  draw: drawRidges,  tip: 'Scrolling 3D landscape of the spectrum' },
   { id: 'flyover',   name: 'Flyover',   g: ['techno', 'electronic'],                draw: drawFlyover,  tip: 'Fly over a wireframe landscape made of the music; new sound rolls in from the horizon' },
   { id: 'contours',  name: 'Contours',  g: ['calm', 'techno', 'ambient', 'electronic', 'lyrics'],     trail: 0.5,  draw: drawContours, tip: 'A topographic map: the lows raise the centre, the mids ripple outward, the highs add texture' },
-  { id: 'aurora',    name: 'Aurora',    g: ['calm', 'ambient', 'electronic', 'indie', 'lyrics'],      draw: drawAurora,   tip: 'Curtains of light, one per band: lows low and wide, highs high and thin' },
-  { id: 'daydream',  name: 'Daydream',  g: ['calm', 'indie', 'ambient', 'lyrics'],                    pal: skyPal, draw: drawDaydream, tip: 'Paper hills under a warm sun; follows vocals, guitars and snare' },
+  { id: 'aurora',    name: 'Aurora',    g: ['vocals', 'calm', 'ambient', 'electronic', 'indie', 'lyrics'],      draw: drawAurora,   tip: 'Curtains of light, one per band: lows low and wide, highs high and thin' },
+  { id: 'daydream',  name: 'Daydream',  g: ['vocals', 'calm', 'indie', 'ambient', 'lyrics'],                    pal: skyPal, draw: drawDaydream, tip: 'Paper hills under a warm sun; follows vocals, guitars and snare' },
   { centre: true, cover: true, id: 'vinyl',     name: 'Vinyl',     g: ['indie', 'hiphop', 'rock'],             draw: drawVinyl,    tip: 'A spinning record: outer grooves are the lows, inner grooves the highs' },
   { id: 'cassette',  name: 'Cassette',  g: ['indie', 'hiphop', 'rock', 'pop'],      draw: drawCassette, tip: 'A mixtape with spinning reels and a VU meter for lows, mids and highs' },
   { id: 'rain',      name: 'Rain',      g: ['calm', 'indie', 'hiphop', 'ambient', 'lyrics'],          pal: 'Dusk', draw: drawRain,     tip: 'City lights through a rainy window; the highs bring more running drops' },
@@ -5430,7 +5556,7 @@ const MODES = [
   { id: 'campfire',  name: 'Campfire',  g: ['indie', 'rock'],                       draw: drawCampfire, tip: 'Flames grow with the lows, flicker with the mids; the highs throw sparks' },
   { id: 'poster',    name: 'Riso poster', g: ['indie', 'rock', 'pop', 'hiphop'],    draw: drawPoster,   tip: 'A risograph gig poster: each letter of your text stretches with the music' },
   { id: 'tide',      name: 'Tide',      g: ['calm', 'ambient', 'indie', 'lyrics'],            pal: skyPal, draw: drawTide,     tip: 'A moonlit sea: far waves follow the highs, near waves the lows' },
-  { centre: true, id: 'breathe',   name: 'Breathe',   g: ['calm', 'ambient', 'lyrics'],                     trail: 0.22, draw: drawBreathe, noBurst: true, tip: 'A soft orb of light on a slow breathing cycle' },
+  { centre: true, id: 'breathe',   name: 'Breathe',   g: ['vocals', 'calm', 'ambient', 'lyrics'],                     trail: 0.22, draw: drawBreathe, noBurst: true, tip: 'A soft orb of light on a slow breathing cycle' },
   { id: 'plasma',    name: 'Plasma',    g: ['retro', 'electronic', 'pop'],          draw: drawPlasma,   tip: 'A kaleidoscopic plasma: the lows zoom, the mids twist' },
   { id: 'spectrum',  name: 'LED spectrum', g: ['retro', 'rock', 'pop', 'hiphop'],   trail: 1, draw: drawSpectrum, tip: 'A classic LED analyser with peak holds, under a scope line' },
   { centre: true, id: 'vortex',    name: 'Vortex',    g: ['retro', 'electronic', 'techno'],       draw: drawVortex,   tip: 'A swirling feedback tunnel around the waveform' },
@@ -5439,8 +5565,11 @@ const MODES = [
   { id: 'swirl', noBurst: true,     name: 'Swirl',     g: ['retro'], draw: drawSwirl, tip: 'Soft coloured smoke swirling round the middle; the lows push it out, the mids turn it' },
   { id: 'kaleido', noBurst: true,   name: 'Kaleido',   g: ['retro'], trail: 0.14, draw: drawKaleido, tip: 'A twelve-fold kaleidoscope drawn from the waveform and the spectrum' },
   { id: 'starburst', noBurst: true, name: 'Starburst', g: ['retro'], trail: 0.26, draw: drawStarburst, tip: 'Spikes bursting from the middle, one per frequency; kicks send rings out' },
-  { id: 'keys',      name: 'Piano lights', g: ['indie', 'pop', 'calm', 'electronic', 'lyrics'], pal: 'Ice', draw: drawPianoLights, tip: 'Every note you hear lights its key and sends a column of light up into an aurora sky, with its name on top' },
-  { id: 'lyricprint', ownLyrics: true, name: 'Lyric print', g: ['indie', 'pop', 'hiphop', 'rock', 'lyrics'], draw: drawLyricPoster, tip: 'The line being sung, printed big as a two-colour risograph; without lyrics, the song\'s title' },
+  { id: 'keys',      name: 'Piano lights', g: ['vocals', 'indie', 'pop', 'calm', 'electronic', 'lyrics'], pal: 'Ice', draw: drawPianoLights, tip: 'Every note you hear lights its key and sends a column of light up into an aurora sky, with its name on top' },
+  { id: 'lyricprint', ownLyrics: true, name: 'Lyric print', g: ['vocals', 'indie', 'pop', 'hiphop', 'rock', 'lyrics'], draw: drawLyricPoster, tip: 'The line being sung, printed big as a two-colour risograph; without lyrics, the song\'s title' },
+  { id: 'melody',    name: 'Melody',  g: ['vocals', 'indie', 'pop', 'calm', 'lyrics'], trail: 1, noBurst: true, draw: drawMelody, tip: 'The voice as a line of light: its height is the note being sung, its thickness how loud; the last nine seconds scroll by' },
+  { id: 'choir',     name: 'Choir',   g: ['vocals', 'indie', 'pop', 'calm'], trail: 0.35, noBurst: true, draw: drawChoir, tip: 'Twelve threads of light, one per note name: each hums and glows when its note is sung, like a harp' },
+  { centre: true, id: 'aura', name: 'Aura', g: ['vocals', 'calm', 'ambient', 'lyrics'], trail: 0.3, noBurst: true, draw: drawAura, tip: 'The tone of the voice as soft veils of light: its warm body, its clarity and its breath, each shaped by the vocal sound' },
   { id: 'north',     name: 'Northern lights', g: ['calm', 'ambient', 'indie', 'lyrics'], pal: 'Aurora', draw: drawNorth, tip: 'A pine forest under snowy mountains and the northern lights, mirrored in a lake' },
   { id: 'bluehour',  name: 'Blue hour', g: ['nature', 'calm', 'ambient', 'lyrics'], pal: 'Blue hour', draw: drawBlueHour, tip: 'Range after range of hazy blue mountains under a sky going from blue to peach; each range breathes with one band' },
   { id: 'sundown',   name: 'Golden hour', g: ['nature', 'calm', 'indie', 'ambient', 'lyrics'], pal: 'Golden hour', draw: drawSundown, tip: 'A painted sunset: brushy clouds, a sun that swells with the lows, birds crossing often, a tall pine swaying with the mids' },
@@ -5468,6 +5597,7 @@ const GENRES = [
   { id: 'pop',        name: 'Pop',        pal: 'Toxic',  note: 'Balanced between the beat and the vocals.', prof: { hit: 'both', smooth: 0, gains: [1, 1.05, 1.05], tempo: 115, flash: 1 } },
   { id: 'calm',       name: 'Calm',       pal: 'Dusk',   note: 'Relaxing visuals that stay in the background: slow, smooth, no flashes or sparks.', prof: { hit: 'soft', smooth: 0.35, gains: [0.9, 1, 1.05], tempo: 85, flash: 0, calm: true } },
   { id: 'nature',     name: 'Nature',     pal: 'Soft dusk', note: 'Mountains, sunsets and wild places: calm scenes, each in its own colours, that move slowly with the music.', prof: { hit: 'soft', smooth: 0.3, gains: [0.95, 1, 1.05], tempo: 90, flash: 0, calm: true } },
+  { id: 'vocals',     name: 'Vocals',     pal: 'Dusk',   note: 'Visuals that follow the voice: the note being sung, the notes of the melody and the tone of the voice. They listen to the vocal range rather than the kick.', prof: { hit: 'onset', smooth: 0.15, gains: [0.8, 1.25, 1.05], tempo: 100, flash: 0.4 } },
   { id: 'lyrics',     name: 'Lyrics',     pal: 'Dusk',   note: 'Visuals that leave room for the words. Lyrics switch on and blend in behind the visual.', prof: { hit: 'soft', smooth: 0.25, gains: [0.95, 1, 1.05], tempo: 100, flash: 0.3 } },
   { id: 'retro',      name: 'Media player', pal: 'Y2K',  note: 'The whole app turns into a classic mid-2000s media player: framed window, song details on the side, glossy controls and old-school visualizations.', prof: { hit: 'both', smooth: -0.05, gains: [1, 1, 1], tempo: 120, flash: 0.6 } },
 ];
@@ -6406,7 +6536,8 @@ const swSecs = () => ST.swAcc + (ST.swRun ? (performance.now() - ST.swStart) / 1
 // behind, in the middle. Over an object in the middle they move up into the free space above it, never onto the cover.
 const TIMER_SPOT = {};
 for (const id of ['sphere', 'halo', 'pulse', 'orbit', 'vinyl', 'vortex', 'plasma', 'lava', 'marble', 'bloom', 'rain', 'cassette', 'swirl', 'kaleido', 'starburst']) TIMER_SPOT[id] = ['front', 0.15, 0.72];
-TIMER_SPOT.breathe = ['front', 0.5, 0.9, 'dark'];                                // on the glowing orb itself, in dark digits
+TIMER_SPOT.breathe = ['front', 0.5, 0.9, 'dark'];
+TIMER_SPOT.aura = ['front', 0.15, 0.72];                                // on the glowing orb itself, in dark digits
 for (const id of ['tide', 'daydream', 'fireflies', 'campfire', 'north', 'murmur', 'keys']) TIMER_SPOT[id] = ['front', 0.19, 0.75];   // up in the sky, a bit smaller
 for (const id of ['poster', 'lyricprint']) TIMER_SPOT[id] = ['front', 0.18];
 for (const id of ['synth', 'scope', 'monitor2', 'waves', 'silk']) TIMER_SPOT[id] = ['front', 0.2, 0.85];   // above the line in the middle
@@ -8011,7 +8142,7 @@ setInterval(() => { if (S.weather || (S.study.on && S.study.weatherW) || (!$('#s
   $('#updLater').addEventListener('click', () => { $('#updBar').hidden = true; });
 })();
 if ('serviceWorker' in navigator && location.protocol === 'https:' && !/^[\d.]+$|^\[|^localhost$/.test(location.hostname)) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {})); /* /pwa */
-if (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) || /[?&]debug\b/.test(location.search)) window.__pulsewave = { AVI, aviCheck, SKYT, NB, BIG, minimiseBig, applyUI, toggleBig, resetLyBox, toggleSpin, overDisc, brandBeat, applyOverlays, A, S, R, AUTO, WX, LY, ST, BT, EQ, TEMPO, MINI, PL, C3, parseVideoTitle, restartTimer, endTimers, lyricsMode, MODES, GENRES, setNowPlaying, readTags, paletteFromImage, wxApply, renderWeather, toggleWeather, toggleStudy, cycleColours, listFor, setMode, setGenre, setPalette, setSpeed, setSens, backToSplash, toggleAdapt, resetAll, autoFeatures };
+if (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) || /[?&]debug\b/.test(location.search)) window.__pulsewave = { VOC, AVI, aviCheck, SKYT, NB, BIG, minimiseBig, applyUI, toggleBig, resetLyBox, toggleSpin, overDisc, brandBeat, applyOverlays, A, S, R, AUTO, WX, LY, ST, BT, EQ, TEMPO, MINI, PL, C3, parseVideoTitle, restartTimer, endTimers, lyricsMode, MODES, GENRES, setNowPlaying, readTags, paletteFromImage, wxApply, renderWeather, toggleWeather, toggleStudy, cycleColours, listFor, setMode, setGenre, setPalette, setSpeed, setSens, backToSplash, toggleAdapt, resetAll, autoFeatures };
 }
 </script>
 </body>
