@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-yBvRPQCfEWNqM2QF+vWIufzcra9bHTh4QGrCaMPBLI8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: data: https://ice1.somafm.com https://ice2.somafm.com https://ice4.somafm.com https://ice6.somafm.com; connect-src https://somafm.com https://lrclib.net https://api.open-meteo.com https://geocoding-api.open-meteo.com https://nominatim.openstreetmap.org ws:; font-src 'self' data:; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-vhULSm0lPkFPXkI43itbNoiYIL0wUZvipzQR/c/ng2o='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: data: https://ice1.somafm.com https://ice2.somafm.com https://ice4.somafm.com https://ice6.somafm.com; connect-src https://somafm.com https://lrclib.net https://api.open-meteo.com https://geocoding-api.open-meteo.com https://nominatim.openstreetmap.org ws:; font-src 'self' data:; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -129,6 +129,10 @@
   .chips .empty { color: var(--dim); font-size: 12.5px; padding: 6px 10px; white-space: nowrap; }
   .chips button.on, .toggle.on { background: rgba(185,166,255,.26); border-color: rgba(185,166,255,.55); }
   #hud .stack { flex-direction: column; border-radius: 22px; gap: 3px; padding: 5px 8px; }
+  #hud .b1 { position: relative; padding-right: 40px; }
+  #hud .b1 #hudMin { position: absolute; top: 6px; right: 7px; width: 28px; height: 28px; padding: 0; border-radius: 50%;
+    background: rgba(255,255,255,.2); border: 1px solid rgba(255,255,255,.28); color: #fff; z-index: 2; }
+  #hud .b1 #hudMin:hover { background: rgba(255,255,255,.32); }
   #genres button { font-weight: 650; font-size: 13px; padding: 5px 12px; }
   #genres button.on, #splashGenres button.on { background: var(--acc); color: #140b22; border-color: var(--acc); }
   #genres { border-bottom: 1px solid rgba(255,255,255,.08); padding-bottom: 4px; }
@@ -314,6 +318,9 @@
     display: flex; align-items: center; gap: 9px; padding: 6px 10px; border: 0; border-radius: 12px; background: transparent; color: #f4f1ff;
     opacity: .92; transition: opacity 1.2s ease, background .2s; cursor: pointer; filter: drop-shadow(0 1px 8px rgba(0,0,0,.55)); }
   #brand:hover { opacity: 1; background: rgba(255,255,255,.06); }
+  #brand.onLight { color: #1c1530; filter: drop-shadow(0 1px 6px rgba(255,255,255,.55)); }
+  #brand.onLight.dim:not(:hover):not(:focus-visible) { opacity: .7; }
+  #brand.onLight:hover { background: rgba(0,0,0,.06); }
   #brand.dim:not(:hover):not(:focus-visible) { opacity: .26; }
   #brand .brandMark { height: 30px; width: auto; overflow: visible; } #brand .brandWord { height: 15px; width: auto; display: block; }
   /* twice a minute: one heartbeat (t-teg) runs through the wave, left to right */
@@ -338,6 +345,8 @@
     display: flex; flex-direction: column; gap: 2px; padding: 4px 26px 4px 0; color: #f4f1ff; pointer-events: auto;
     opacity: 0; transform: translateY(-4px); transition: opacity 1.4s ease, transform 1.4s ease; filter: drop-shadow(0 1px 6px rgba(0,0,0,.6)); }
   #avQuote.on { opacity: .9; transform: none; }
+  #avQuote.onLight { color: #1c1530; filter: drop-shadow(0 1px 6px rgba(255,255,255,.6)); }
+  #avQuote.onLight .avX { background: rgba(0,0,0,.12); color: #1c1530; }
   #avQuote.dim:not(:hover) { opacity: .3; }
   #avQuote .avq { font: italic 300 13px/1.3 var(--font, system-ui), sans-serif; letter-spacing: .06em; }
   #avQuote .avBy { font: 500 9.5px/1.2 system-ui, sans-serif; letter-spacing: .28em; text-transform: uppercase; opacity: .6; }
@@ -951,7 +960,8 @@
   <div id="popSky" class="pop" hidden>
     <div class="ph"><b>Sky</b></div>
     <div class="tgs" id="skyOpts"></div>
-    <p class="note">For Tide and Daydream. Auto follows the time of day where you are; the colours follow the sky.</p>
+    <div class="sl" id="skySpRow"><label for="skySp">Cycle speed</label><input type="range" id="skySp" min="5" max="120" step="5"><output for="skySp"></output></div>
+    <p class="note">For every scene with a sun or moon. Auto follows the time of day where you are; the colours follow the sky.</p>
   </div>
   <div id="panel" hidden>
     <p class="note" id="gnote"></p>
@@ -979,8 +989,9 @@
     <div id="trailRow"><h3>Pointer trail</h3><div class="tgs" id="trailOpts"></div></div>
   </div>
   <div class="bar stack b1">
+    <button id="hudMin" class="ico" title="Tuck the controls away to the right" aria-label="Minimise the controls"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h10M11 7l5 5-5 5M19 5v14"/></svg></button>
     <div id="genres" class="chips" role="tablist" aria-label="Genre"></div>
-    <div class="mrow"><div id="modes" class="chips" role="tablist" aria-label="Visual"></div><button id="skyBtn" class="ico" title="Sky: sun, sunset, full moon, crescent, or cycle through all" hidden>☀</button><button id="favBtn" class="ico" title="Favourite this visual (X)" aria-pressed="false">☆</button></div>
+    <div class="mrow"><div id="modes" class="chips" role="tablist" aria-label="Visual"></div><button id="skyBtn" class="ico" title="Sky: sun, sunset, full moon, crescent, or cycle through all" hidden>☀</button><button id="nbBtn" class="ico" title="Dark mode for this light visual" aria-pressed="false" hidden>☾</button><button id="favBtn" class="ico" title="Favourite this visual (X)" aria-pressed="false">☆</button></div>
   </div>
   <div class="bar b2">
     <span class="stat" id="src">—</span>
@@ -1005,7 +1016,7 @@
     <button id="resetMain" title="Put every setting back to its default">Reset</button>
     <button id="fsBtn" title="Fullscreen (F)">⛶</button>
     <button id="srcBtn" title="Change source (S)">Source</button>
-    <button id="hudMin" class="ico" title="Tuck the controls away to the right" aria-label="Minimise the controls"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h10M11 7l5 5-5 5M19 5v14"/></svg></button>
+    
   </div>
   <div class="keys">◀▶ visual · ▲▼ colours · OK controls · BACK hide · CH▲▼ category · red Auto · green colours · yellow background · blue lyrics · ▶❚❚ play</div>
 </div>
@@ -4823,7 +4834,7 @@ var _a;
     return ph === "night" ? "moon" : ph === "day" ? "sun" : "sunset";
   }, tickSky2 = function(dt) {
     if (S.sky === "cycle") {
-      SKYT.v = ((SKYT.v == null ? 0 : SKYT.v) + dt / 30) % 4;
+      SKYT.v = ((SKYT.v == null ? 0 : SKYT.v) + dt / S.skySec) % 4;
       return;
     }
     const tgt = SKY_ORDER.indexOf(skyNow2());
@@ -7692,6 +7703,10 @@ var _a;
     if (on !== NB.on) {
       NB.on = on;
       document.body.classList.toggle("night-bright", on);
+      const nb = $("#nbBtn");
+      nb.textContent = on ? "\u2600" : "\u263E";
+      nb.classList.toggle("on", on);
+      nb.setAttribute("aria-pressed", on);
     }
   }, timerFont2 = function(size) {
     const f = S.timerFont;
@@ -7963,6 +7978,29 @@ var _a;
       }
     }
     return m.any ? m.c : null;
+  }, lightBehind2 = function(el) {
+    const r = el.getBoundingClientRect();
+    if (!r.width) return false;
+    const box = { x: Math.max(0, r.left), y: Math.max(0, r.top), w: Math.min(W, r.right) - Math.max(0, r.left), h: Math.min(H, r.bottom) - Math.max(0, r.top) };
+    if (box.w < 4 || box.h < 4) return false;
+    const c = lightBehind2.c || (lightBehind2.c = document.createElement("canvas"));
+    c.width = 48;
+    c.height = 12;
+    const g = c.getContext("2d", { willReadFrequently: true });
+    try {
+      g.clearRect(0, 0, 48, 12);
+      const kb = bgc.width / W;
+      if (curMode().bg !== "self") g.drawImage(bgc, box.x * kb, box.y * kb, box.w * kb, box.h * kb, 0, 0, 48, 12);
+      g.drawImage(canvas, box.x * DPR, box.y * DPR, box.w * DPR, box.h * DPR, 0, 0, 48, 12);
+      const a = g.getImageData(0, 0, 48, 12).data;
+      let sum = 0;
+      for (let i = 0; i < a.length; i += 4) sum += (0.2126 * a[i] + 0.7152 * a[i + 1] + 0.0722 * a[i + 2]) / 255;
+      let l = sum / (a.length / 4);
+      if (NB.on) l = Math.max(0, Math.min(1, (0.78 * (1 - l) - 0.5) * 1.15 + 0.5));
+      return l > 0.5;
+    } catch (e) {
+      return false;
+    }
   }, bigPaint2 = function(c, key, txt, label, bar, cx, cy, size, e, dark, pal) {
     c.save();
     c.textAlign = "center";
@@ -8398,6 +8436,11 @@ var _a;
       const dimB = nowB - R.lastMove > 7e3 || !!R.brandDimAt && nowB > R.brandDimAt && document.body.classList.contains("idle");
       $("#brand").classList.toggle("dim", dimB);
       $("#avQuote").classList.toggle("dim", dimB);
+      if (frameNo % 30 === 0 && R.running) {
+        const lt = lightBehind2($("#brand .bwWrap"));
+        $("#brand").classList.toggle("onLight", lt);
+        $("#avQuote").classList.toggle("onLight", lt || !$("#avQuote").hidden && lightBehind2($("#avQuote")));
+      }
     }
     if (++frameNo % 3 === 0) {
       lgBars.forEach((u, k) => {
@@ -8712,10 +8755,22 @@ var _a;
     $$("#trailOpts [data-trail]").forEach((b) => b.classList.toggle("on", b.dataset.trail === S.trail));
     $("#trailRow").hidden = !S.cursor;
     for (const f of ROW_UPD) f();
+    applyNight2();
+    const brightOn = BRIGHT_MODES.includes(S.mode);
+    $("#nbBtn").hidden = !brightOn;
+    if (brightOn) {
+      $("#nbBtn").textContent = NB.on ? "\u2600" : "\u263E";
+      $("#nbBtn").classList.toggle("on", NB.on);
+      $("#nbBtn").setAttribute("aria-pressed", NB.on);
+      $("#nbBtn").title = NB.on ? "Back to the light version (as drawn)" : "Dark mode for this light visual";
+    }
     const skyOn = SKY_MODES.includes(S.mode);
     $("#skyBtn").hidden = !skyOn;
     if (skyOn) {
       $("#skyBtn").textContent = { auto: "\u25D0", sun: "\u2600", sunset: "\u25D2", moon: "\u25CF", crescent: "\u263E", cycle: "\u21BB" }[S.sky];
+      $("#skySpRow").hidden = S.sky !== "cycle";
+      $("#skySp").value = S.skySec;
+      $("#skySpRow output").textContent = S.skySec + " s each";
       const k = S.sky;
       if ($("#skyOpts").dataset.k !== k) {
         $("#skyOpts").dataset.k = k;
@@ -9341,7 +9396,7 @@ var _a;
       $("#tipOff").hidden = false;
     }, 3e4);
   };
-  var bandMix = bandMix2, makePal = makePal2, prepPalette = prepPalette2, blendPal = blendPal2, save = save2, getCustomPal = getCustomPal2, ownPal = ownPal2, ownColours = ownColours2, autoColourPal = autoColourPal2, targetPal = targetPal2, P = P2, resize = resize2, ensureCtx = ensureCtx2, teardown = teardown2, setAudioSession = setAudioSession2, startCalm = startCalm2, startFile = startFile2, demoCover = demoCover2, startDemo = startDemo2, sampleArr = sampleArr2, bandRaw = bandRaw2, analyse = analyse2, bpmShown = bpmShown2, estimateTempo = estimateTempo2, fireHit = fireHit2, onBeat = onBeat2, pluck = pluck2, stepField = stepField2, stepC3 = stepC32, resetView = resetView2, pfxCanvas = pfxCanvas2, pfxMove = pfxMove2, cursorTrail = cursorTrail2, visualClick = visualClick2, ptrMove = ptrMove2, ripple = ripple2, drawCursorFx = drawCursorFx2, cursorLean = cursorLean2, burst = burst2, drawParticles = drawParticles2, smoothPath = smoothPath2, glowStroke = glowStroke2, background = background2, loadBgImage = loadBgImage2, drawBg = drawBg2, skyStars = skyStars2, skyLayer = skyLayer2, nightSky = nightSky2, layerDisp = layerDisp2, drawWaves = drawWaves2, drawOrbit = drawOrbit2, drawSilk = drawSilk2, drawPulse = drawPulse2, drawMirror = drawMirror2, fillRR = fillRR2, drawBars = drawBars2, coverDisc = coverDisc2, songCaption = songCaption2, drawHalo = drawHalo2, buildSphere = buildSphere2, drawSphere = drawSphere2, drawRidges = drawRidges2, makeGrain = makeGrain2, drawDaydream = drawDaydream2, disc = disc2, rrect = rrect2, vignette = vignette2, filmGrain = filmGrain2, skyGrad = skyGrad2, drawStars = drawStars2, newHit = newHit2, drawVinyl = drawVinyl2, handText = handText2, drawCassette = drawCassette2, bokeh = bokeh2, drawRain = drawRain2, drawFireflies = drawFireflies2, initMur = initMur2, stepMur = stepMur2, drawMurmur = drawMurmur2, marbDrop = marbDrop2, pointInPoly = pointInPoly2, marbTidy = marbTidy2, drawMarble = drawMarble2, flower = flower2, drawBloom = drawBloom2, drawLava = drawLava2, fireCol = fireCol2, drawCampfire = drawCampfire2, posterLayout = posterLayout2, halftone = halftone2, drawPoster = drawPoster2, drawAurora = drawAurora2, msPt = msPt2, drawContours = drawContours2, drawFlyover = drawFlyover2, monStep = monStep2, monScreen = monScreen2, monTrace = monTrace2, monReadouts = monReadouts2, drawMonitor = drawMonitor2, drawMonitorOne = drawMonitorOne2, noteLevels = noteLevels2, synthPanel = synthPanel2, drawSynth = drawSynth2, drawPiano = drawPiano2, skyNow = skyNow2, tickSky = tickSky2, skyState = skyState2, drawMoon = drawMoon2, drawMeteors = drawMeteors2, drawTide = drawTide2, drawBreathe = drawBreathe2, drawPlasma = drawPlasma2, drawSpectrum = drawSpectrum2, drawVortex = drawVortex2, eqParts = eqParts2, eqDot = eqDot2, eqAxes = eqAxes2, drawEquations = drawEquations2, drawScope = drawScope2, drawFlames = drawFlames2, drawSwirl = drawSwirl2, drawKaleido = drawKaleido2, drawStarburst = drawStarburst2, drawPianoLights = drawPianoLights2, lpLayout = lpLayout2, drawLyricPoster = drawLyricPoster2, pine = pine2, ridged = ridged2, fbm = fbm3, spruce = spruce2, rng = rng2, facetPeak = facetPeak2, northTerrain = northTerrain2, drawNorth = drawNorth2, vnoise2 = vnoise22, fbm2 = fbm22, natureBird = natureBird2, drawBlueHour = drawBlueHour2, sundownTree = sundownTree2, drawSundown = drawSundown2, drawDusk = drawDusk2, engraveStatic = engraveStatic2, drawEngrave = drawEngrave2, drawLineart = drawLineart2, drawTerrain = drawTerrain2, wxIconBody = wxIconBody2, rgb2hsl = rgb2hsl2, hsl2rgb = hsl2rgb2, paletteFromImage = paletteFromImage2, id3Text = id3Text2, tagsId3 = tagsId32, tagsFlac = tagsFlac2, tagsMp4 = tagsMp42, setNowPlaying = setNowPlaying2, mediaSession = mediaSession2, applyOverlays = applyOverlays2, filePlayer = filePlayer2, aviCheck = aviCheck2, updatePlayerUI = updatePlayerUI2, setVolume = setVolume2, toggleMute = toggleMute2, toggleLyrics = toggleLyrics2, setLyStyle = setLyStyle2, lyricsMode = lyricsMode2, lyricNow = lyricNow2, artText = artText2, tickLyricMotion = tickLyricMotion2, drawSmartLyrics = drawSmartLyrics2, liftLyrics = liftLyrics2, applyLyBox = applyLyBox2, startLyDrag = startLyDrag2, parseLrc = parseLrc2, tickLyrics = tickLyrics2, spStatus = spStatus2, spFail = spFail2, spWhereProblem = spWhereProblem2, spExplain = spExplain2, goFocus = goFocus2, spStart = spStart2, useSpotifyPlayer = useSpotifyPlayer2, spDisconnect = spDisconnect2, openSpotify = openSpotify2, renderSpotify = renderSpotify2, wxCond = wxCond2, wxPhase = wxPhase2, wxApply = wxApply2, renderWeather = renderWeather2, toggleWeather = toggleWeather2, restartTimer = restartTimer2, endTimers = endTimers2, clockText = clockText2, applyNight = applyNight2, timerFont = timerFont2, segWidth = segWidth2, drawSeg = drawSeg2, areaLum = areaLum2, drawBigTimer = drawBigTimer2, bigItem = bigItem2, mpReadout = mpReadout2, frontInk = frontInk2, inkMask = inkMask2, bigPaint = bigPaint2, bigExtras = bigExtras2, tickTimers = tickTimers2, tickStudy = tickStudy2, timerDone = timerDone2, chime = chime2, setTimerMin = setTimerMin2, toggleStudy = toggleStudy2, hideStudyCards = hideStudyCards2, autoNewSong = autoNewSong2, autoStep = autoStep2, autoFeatures = autoFeatures2, autoClassify = autoClassify2, scoreVisual = scoreVisual2, autoDecide = autoDecide2, autoOnDrop = autoOnDrop2, autoLabel = autoLabel2, syncAutoUI = syncAutoUI2, drawFault = drawFault2, frame = frame2, setMsg = setMsg2, setSrcLabel = setSrcLabel2, showHud = showHud2, hideHud = hideHud2, snapDrag = snapDrag2, endSnap = endSnap2, idleByTap = idleByTap2, goIdle = goIdle2, wake = wake2, openSource = openSource2, closeSource = closeSource2, backToSplash = backToSplash2, rowArrows = rowArrows2, renderChips = renderChips2, toggleFav = toggleFav2, centreChip = centreChip2, takeControl = takeControl2, toast = toast2, toggleAdapt = toggleAdapt2, resetAll = resetAll2, setGenre = setGenre2, setMode = setMode2, stepMode = stepMode2, setPalette = setPalette2, setSens = setSens2, setSpeed = setSpeed2, toggleKey = toggleKey2, applyColors = applyColors2, applyUI = applyUI2, renderRec = renderRec2, playLink = playLink2, parseVideoTitle = parseVideoTitle2, ytHandshake = ytHandshake2, miniCmd = miniCmd2, miniPlay = miniPlay2, miniClose = miniClose2, renderMp = renderMp2, renderStations = renderStations2, startRadio = startRadio2, playStation = playStation2, startLink = startLink2, tvPanel = tvPanel2, tvStarted = tvStarted2, tvKeepAwake = tvKeepAwake2, tvScroller = tvScroller2, tvCandidates = tvCandidates2, tvFocus = tvFocus2, tvMove = tvMove2, tvFocusFirst = tvFocusFirst2, tvBack = tvBack2, showPop = showPop2, closePops = closePops2, togglePanel = togglePanel2, toggleShow = toggleShow2, cycleColours = cycleColours2, fullscreen = fullscreen2, togglePlay = togglePlay2, setBg = setBg2, cycleBg = cycleBg2, npOpen = npOpen2, npClose = npClose2, placeNp = placeNp2, resetLyBox = resetLyBox2, overDisc = overDisc2, toggleSpin = toggleSpin2, discHint = discHint2, brandBeat = brandBeat2, placeStrip = placeStrip2, stripRect = stripRect2, toggleBig = toggleBig2, minimiseBig = minimiseBig2, lyricsHit = lyricsHit2, showTip = showTip2, closeTip = closeTip2, headphoneHint = headphoneHint2;
+  var bandMix = bandMix2, makePal = makePal2, prepPalette = prepPalette2, blendPal = blendPal2, save = save2, getCustomPal = getCustomPal2, ownPal = ownPal2, ownColours = ownColours2, autoColourPal = autoColourPal2, targetPal = targetPal2, P = P2, resize = resize2, ensureCtx = ensureCtx2, teardown = teardown2, setAudioSession = setAudioSession2, startCalm = startCalm2, startFile = startFile2, demoCover = demoCover2, startDemo = startDemo2, sampleArr = sampleArr2, bandRaw = bandRaw2, analyse = analyse2, bpmShown = bpmShown2, estimateTempo = estimateTempo2, fireHit = fireHit2, onBeat = onBeat2, pluck = pluck2, stepField = stepField2, stepC3 = stepC32, resetView = resetView2, pfxCanvas = pfxCanvas2, pfxMove = pfxMove2, cursorTrail = cursorTrail2, visualClick = visualClick2, ptrMove = ptrMove2, ripple = ripple2, drawCursorFx = drawCursorFx2, cursorLean = cursorLean2, burst = burst2, drawParticles = drawParticles2, smoothPath = smoothPath2, glowStroke = glowStroke2, background = background2, loadBgImage = loadBgImage2, drawBg = drawBg2, skyStars = skyStars2, skyLayer = skyLayer2, nightSky = nightSky2, layerDisp = layerDisp2, drawWaves = drawWaves2, drawOrbit = drawOrbit2, drawSilk = drawSilk2, drawPulse = drawPulse2, drawMirror = drawMirror2, fillRR = fillRR2, drawBars = drawBars2, coverDisc = coverDisc2, songCaption = songCaption2, drawHalo = drawHalo2, buildSphere = buildSphere2, drawSphere = drawSphere2, drawRidges = drawRidges2, makeGrain = makeGrain2, drawDaydream = drawDaydream2, disc = disc2, rrect = rrect2, vignette = vignette2, filmGrain = filmGrain2, skyGrad = skyGrad2, drawStars = drawStars2, newHit = newHit2, drawVinyl = drawVinyl2, handText = handText2, drawCassette = drawCassette2, bokeh = bokeh2, drawRain = drawRain2, drawFireflies = drawFireflies2, initMur = initMur2, stepMur = stepMur2, drawMurmur = drawMurmur2, marbDrop = marbDrop2, pointInPoly = pointInPoly2, marbTidy = marbTidy2, drawMarble = drawMarble2, flower = flower2, drawBloom = drawBloom2, drawLava = drawLava2, fireCol = fireCol2, drawCampfire = drawCampfire2, posterLayout = posterLayout2, halftone = halftone2, drawPoster = drawPoster2, drawAurora = drawAurora2, msPt = msPt2, drawContours = drawContours2, drawFlyover = drawFlyover2, monStep = monStep2, monScreen = monScreen2, monTrace = monTrace2, monReadouts = monReadouts2, drawMonitor = drawMonitor2, drawMonitorOne = drawMonitorOne2, noteLevels = noteLevels2, synthPanel = synthPanel2, drawSynth = drawSynth2, drawPiano = drawPiano2, skyNow = skyNow2, tickSky = tickSky2, skyState = skyState2, drawMoon = drawMoon2, drawMeteors = drawMeteors2, drawTide = drawTide2, drawBreathe = drawBreathe2, drawPlasma = drawPlasma2, drawSpectrum = drawSpectrum2, drawVortex = drawVortex2, eqParts = eqParts2, eqDot = eqDot2, eqAxes = eqAxes2, drawEquations = drawEquations2, drawScope = drawScope2, drawFlames = drawFlames2, drawSwirl = drawSwirl2, drawKaleido = drawKaleido2, drawStarburst = drawStarburst2, drawPianoLights = drawPianoLights2, lpLayout = lpLayout2, drawLyricPoster = drawLyricPoster2, pine = pine2, ridged = ridged2, fbm = fbm3, spruce = spruce2, rng = rng2, facetPeak = facetPeak2, northTerrain = northTerrain2, drawNorth = drawNorth2, vnoise2 = vnoise22, fbm2 = fbm22, natureBird = natureBird2, drawBlueHour = drawBlueHour2, sundownTree = sundownTree2, drawSundown = drawSundown2, drawDusk = drawDusk2, engraveStatic = engraveStatic2, drawEngrave = drawEngrave2, drawLineart = drawLineart2, drawTerrain = drawTerrain2, wxIconBody = wxIconBody2, rgb2hsl = rgb2hsl2, hsl2rgb = hsl2rgb2, paletteFromImage = paletteFromImage2, id3Text = id3Text2, tagsId3 = tagsId32, tagsFlac = tagsFlac2, tagsMp4 = tagsMp42, setNowPlaying = setNowPlaying2, mediaSession = mediaSession2, applyOverlays = applyOverlays2, filePlayer = filePlayer2, aviCheck = aviCheck2, updatePlayerUI = updatePlayerUI2, setVolume = setVolume2, toggleMute = toggleMute2, toggleLyrics = toggleLyrics2, setLyStyle = setLyStyle2, lyricsMode = lyricsMode2, lyricNow = lyricNow2, artText = artText2, tickLyricMotion = tickLyricMotion2, drawSmartLyrics = drawSmartLyrics2, liftLyrics = liftLyrics2, applyLyBox = applyLyBox2, startLyDrag = startLyDrag2, parseLrc = parseLrc2, tickLyrics = tickLyrics2, spStatus = spStatus2, spFail = spFail2, spWhereProblem = spWhereProblem2, spExplain = spExplain2, goFocus = goFocus2, spStart = spStart2, useSpotifyPlayer = useSpotifyPlayer2, spDisconnect = spDisconnect2, openSpotify = openSpotify2, renderSpotify = renderSpotify2, wxCond = wxCond2, wxPhase = wxPhase2, wxApply = wxApply2, renderWeather = renderWeather2, toggleWeather = toggleWeather2, restartTimer = restartTimer2, endTimers = endTimers2, clockText = clockText2, applyNight = applyNight2, timerFont = timerFont2, segWidth = segWidth2, drawSeg = drawSeg2, areaLum = areaLum2, drawBigTimer = drawBigTimer2, bigItem = bigItem2, mpReadout = mpReadout2, frontInk = frontInk2, inkMask = inkMask2, lightBehind = lightBehind2, bigPaint = bigPaint2, bigExtras = bigExtras2, tickTimers = tickTimers2, tickStudy = tickStudy2, timerDone = timerDone2, chime = chime2, setTimerMin = setTimerMin2, toggleStudy = toggleStudy2, hideStudyCards = hideStudyCards2, autoNewSong = autoNewSong2, autoStep = autoStep2, autoFeatures = autoFeatures2, autoClassify = autoClassify2, scoreVisual = scoreVisual2, autoDecide = autoDecide2, autoOnDrop = autoOnDrop2, autoLabel = autoLabel2, syncAutoUI = syncAutoUI2, drawFault = drawFault2, frame = frame2, setMsg = setMsg2, setSrcLabel = setSrcLabel2, showHud = showHud2, hideHud = hideHud2, snapDrag = snapDrag2, endSnap = endSnap2, idleByTap = idleByTap2, goIdle = goIdle2, wake = wake2, openSource = openSource2, closeSource = closeSource2, backToSplash = backToSplash2, rowArrows = rowArrows2, renderChips = renderChips2, toggleFav = toggleFav2, centreChip = centreChip2, takeControl = takeControl2, toast = toast2, toggleAdapt = toggleAdapt2, resetAll = resetAll2, setGenre = setGenre2, setMode = setMode2, stepMode = stepMode2, setPalette = setPalette2, setSens = setSens2, setSpeed = setSpeed2, toggleKey = toggleKey2, applyColors = applyColors2, applyUI = applyUI2, renderRec = renderRec2, playLink = playLink2, parseVideoTitle = parseVideoTitle2, ytHandshake = ytHandshake2, miniCmd = miniCmd2, miniPlay = miniPlay2, miniClose = miniClose2, renderMp = renderMp2, renderStations = renderStations2, startRadio = startRadio2, playStation = playStation2, startLink = startLink2, tvPanel = tvPanel2, tvStarted = tvStarted2, tvKeepAwake = tvKeepAwake2, tvScroller = tvScroller2, tvCandidates = tvCandidates2, tvFocus = tvFocus2, tvMove = tvMove2, tvFocusFirst = tvFocusFirst2, tvBack = tvBack2, showPop = showPop2, closePops = closePops2, togglePanel = togglePanel2, toggleShow = toggleShow2, cycleColours = cycleColours2, fullscreen = fullscreen2, togglePlay = togglePlay2, setBg = setBg2, cycleBg = cycleBg2, npOpen = npOpen2, npClose = npClose2, placeNp = placeNp2, resetLyBox = resetLyBox2, overDisc = overDisc2, toggleSpin = toggleSpin2, discHint = discHint2, brandBeat = brandBeat2, placeStrip = placeStrip2, stripRect = stripRect2, toggleBig = toggleBig2, minimiseBig = minimiseBig2, lyricsHit = lyricsHit2, showTip = showTip2, closeTip = closeTip2, headphoneHint = headphoneHint2;
   const $ = (s) => document.querySelector(s);
   const $$ = (s) => [...document.querySelectorAll(s)];
   const IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1;
@@ -9455,6 +9510,7 @@ var _a;
     strip: { clock: true, wx: true },
     visCol: {},
     sky: "auto",
+    skySec: 30,
     bigTimer: false,
     songVis: true,
     coverSpin: false,
@@ -9554,7 +9610,7 @@ var _a;
       else if (kind === "link") startLink2(style);
       R.srcKind = kind === "self" || kind === "screen" ? "tab" : kind;
       if (MINI.on) R.player = MINI_PLAYER;
-      else if (kind === "tab" || kind === "mic") {
+      else if (kind === "tab" || kind === "mic" || kind === "screen" || kind === "self") {
         useSpotifyPlayer2();
         if (!spTok() && !R.spTip) {
           R.spTip = 1;
@@ -10028,6 +10084,7 @@ var _a;
   S.favs = Array.isArray(S.favs) ? S.favs.filter((id) => MODE_BY_ID[id]) : [];
   if (!BG_STYLES.some((x) => x[0] === S.bg)) S.bg = "stars";
   if (!["auto", "sun", "sunset", "moon", "crescent", "cycle"].includes(S.sky)) S.sky = "auto";
+  S.skySec = clamp(+S.skySec || 30, 5, 120);
   if (!["auto", "on", "off"].includes(S.nightBright)) S.nightBright = "auto";
   if (!["thin", "light", "bold", "rounded", "serif", "mono", "digital", "classic"].includes(S.timerFont)) S.timerFont = "thin";
   if (!S.coverOff || typeof S.coverOff !== "object") S.coverOff = {};
@@ -11124,6 +11181,24 @@ var _a;
     toast2(m.pal ? `Back to ${m.name}'s own colours.` : m.cover || R.coverPal ? "Back to the colours from the cover." : `Back to ${genre().name}'s colours.`);
   });
   $("#spClose").addEventListener("click", () => startSource("calm"));
+  $("#skySp").addEventListener("input", (e) => {
+    S.skySec = +e.target.value;
+    $("#skySpRow output").textContent = S.skySec + " s each";
+    save2();
+  });
+  $("#skySp").addEventListener("dblclick", () => {
+    S.skySec = 30;
+    applyUI2();
+    save2();
+  });
+  $("#nbBtn").addEventListener("click", (e) => {
+    e.stopPropagation();
+    S.nightBright = NB.on ? "off" : "on";
+    applyNight2();
+    applyUI2();
+    save2();
+    toast2(NB.on ? 'Dark mode on for the light visuals. Show \u2192 Night mode has "Dark at night".' : "Light visuals as drawn.");
+  });
   $("#hudMin").addEventListener("click", (e) => {
     e.stopPropagation();
     closePops2();
