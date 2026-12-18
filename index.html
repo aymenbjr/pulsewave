@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-kIPEtGlWFYbvGd2qAlQHnvgrni1eAyUJ+L9LnoCjoYo='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: data:; connect-src 'self' https://api.spotify.com https://accounts.spotify.com https://lrclib.net https://api.open-meteo.com https://geocoding-api.open-meteo.com https://nominatim.openstreetmap.org https://soundcloud.com https://www.youtube.com; frame-src https://www.youtube-nocookie.com https://w.soundcloud.com; font-src 'self' data:; manifest-src 'self'; worker-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-2YswJBTlE5Hu/0ZJeRRTTW3/oRQy/LdWdsroLAipW1Y='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: data:; connect-src 'self' https://api.spotify.com https://accounts.spotify.com https://lrclib.net https://api.open-meteo.com https://geocoding-api.open-meteo.com https://nominatim.openstreetmap.org https://soundcloud.com https://www.youtube.com; frame-src https://www.youtube-nocookie.com https://w.soundcloud.com; font-src 'self' data:; manifest-src 'self'; worker-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -40,9 +40,9 @@
   #splash h1 { margin: 0 0 14px; display: flex; flex-direction: column; align-items: center; gap: 12px; color: #f4f1ff; }
   .logoMark { width: clamp(110px, 18vw, 170px); height: auto; }
   .wordMark { width: clamp(220px, 40vw, 440px); height: auto; filter: drop-shadow(0 0 10px rgba(180,150,255,.35)); }
-  /* the logo, on opening: it fades after 7 seconds (or on a click or a key) */
+  /* the logo, on opening: it fades after 3 seconds (or on a click or a key) */
   #intro { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 30px;
-    background: radial-gradient(ellipse at center, #120a26 0%, #05010d 70%); color: #f4f1ff; animation: introOut .9s ease 6.2s forwards; cursor: pointer; }
+    background: radial-gradient(ellipse at center, #120a26 0%, #05010d 70%); color: #f4f1ff; animation: introOut .6s ease 2.4s forwards; cursor: pointer; }
   #intro.out { animation: introOut .45s ease forwards; }
   #intro .introMark { width: min(52vw, 360px); height: auto; }
   #intro .introWord { width: min(72vw, 560px); height: auto; filter: drop-shadow(0 0 14px rgba(180,150,255,.45)); animation: introIn 1.4s ease both .3s; }
@@ -249,6 +249,14 @@
   #np, #wx { background: rgba(0,0,0,.32); border: 1px solid rgba(255,255,255,.08); border-radius: 14px; backdrop-filter: blur(8px); }
   #np { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: center; padding: 8px 14px 8px 8px; min-width: 220px; max-width: 100%; }
   #np[hidden], #wx[hidden], #lyrics[hidden], #askNp[hidden] { display: none; }
+  /* the logo, top right: clear while you use the app, a faint mark after 7 s without movement; click → setup page */
+  #brand { display: flex; align-items: center; gap: 9px; padding: 4px 6px; border: 0; border-radius: 10px; background: transparent; color: #f4f1ff;
+    opacity: .9; transition: opacity 1.2s ease, background .2s; cursor: pointer; filter: drop-shadow(0 1px 6px rgba(0,0,0,.5)); }
+  #brand:hover { opacity: 1; background: rgba(255,255,255,.06); }
+  #brand.dim:not(:hover):not(:focus-visible) { opacity: .26; }
+  #brand .brandMark { width: 40px; height: auto; } #brand .brandWord { width: 104px; height: auto; }
+  body:not(.running) #brand { display: none; }
+  @media (max-width: 600px) { #brand { align-self: flex-end; } #brand .brandMark { width: 32px; } #brand .brandWord { width: 84px; } }
   #askNp { position: relative; display: flex; align-items: center; gap: 8px; padding: 7px 10px 7px 12px; background: rgba(0,0,0,.32); border: 1px solid rgba(255,255,255,.08); border-radius: 14px; backdrop-filter: blur(8px); font-size: 13px; }
   #askNp .askBody { display: flex; align-items: center; gap: 8px; } #askNp small { color: var(--dim); white-space: nowrap; }
   #askNpIn { width: min(250px, 50vw); padding: 5px 9px; font-size: 13px; }
@@ -550,6 +558,7 @@
 </div>
 
 <div id="ovr">
+  <button id="brand" type="button" title="Pulsewave: back to the setup page" aria-label="Pulsewave: open the setup page"><svg class="brandMark" viewBox="0 0 346 110" aria-hidden="true"><defs><linearGradient id="pwgB" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#d946ef"/><stop offset=".35" stop-color="#a855f7"/><stop offset=".6" stop-color="#6366f1"/><stop offset=".8" stop-color="#3b82f6"/><stop offset="1" stop-color="#22d3ee"/></linearGradient></defs><g fill="url(#pwgB)"><rect x="4" y="48.5" width="13" height="13.0" rx="6.5"/><rect x="30" y="42.0" width="13" height="26.0" rx="6.5"/><rect x="56" y="32.0" width="13" height="46.0" rx="6.5"/><rect x="82" y="26.0" width="13" height="58.0" rx="6.5"/><rect x="108" y="32.0" width="13" height="46.0" rx="6.5"/><rect x="134" y="19.0" width="13" height="72.0" rx="6.5"/><rect x="160" y="5.0" width="13" height="100.0" rx="6.5"/><rect x="186" y="18.0" width="13" height="74.0" rx="6.5"/><rect x="212" y="31.0" width="13" height="48.0" rx="6.5"/><rect x="238" y="27.0" width="13" height="56.0" rx="6.5"/><rect x="264" y="35.0" width="13" height="40.0" rx="6.5"/><rect x="290" y="42.0" width="13" height="26.0" rx="6.5"/><rect x="316" y="48.5" width="13" height="13.0" rx="6.5"/></g></svg><svg class="brandWord" viewBox="-3 -4 742 68" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="6" stroke-linejoin="round"><path transform="translate(0 0)" d="M3 60V3h36a17 17 0 0 1 0 34H3"/><path transform="translate(82 0)" d="M3 0v40a17 17 0 0 0 17 17h16a17 17 0 0 0 17-17V0"/><path transform="translate(164 0)" d="M3 0v57h47"/><path transform="translate(240 0)" d="M53 3H17a14 14 0 0 0 0 28h22a13 13 0 0 1 0 26H3"/><path transform="translate(322 0)" d="M52 3H3v54h49M3 30h43"/><path transform="translate(400 0)" d="M2 2l19 56L41 8l20 50L80 2"/><path transform="translate(508 0)" d="M2 58L31 2l29 56"/><path transform="translate(596 0)" d="M2 2l29 56L60 2"/><path transform="translate(684 0)" d="M52 3H3v54h49M3 30h43"/></g></svg></button>
   <div id="askNp" class="ovl fade" hidden>
     <button class="askOpen" type="button" title="Tell Pulsewave which song is playing">✎ Other song</button>
     <span class="askBody"><small>What's playing?</small><input id="askNpIn" type="text" maxlength="300" autocomplete="off" spellcheck="false" placeholder="Paste a YouTube link, or type Artist - Song"><button id="askNpGo" type="button">Show</button></span>
@@ -5819,7 +5828,7 @@ function frame(nowMs) {
   ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
 
   tickLyrics();
-  if (frameNo % 6 === 0) { tickStudy(); updatePlayerUI(); if (S.lyBox) liftLyrics(); }
+  if (frameNo % 6 === 0) { tickStudy(); updatePlayerUI(); if (S.lyBox) liftLyrics(); $('#brand').classList.toggle('dim', performance.now() - R.lastMove > 7000); }
   if (++frameNo % 3 === 0) {
     lgBars.forEach((u, k) => { u.style.width = Math.min(100, A.band[k] / 1.1 * 100) + '%'; });
     if (frameNo % 12 === 0) { $('#bpm').textContent = A.bpm ? `${bpmShown()} BPM` : '— BPM'; if (S.adapt) syncAutoUI(); }
@@ -6294,9 +6303,9 @@ for (const id of ['#genres', '#splashGenres']) $(id).addEventListener('click', e
 });
 $('#modes').addEventListener('click', e => { const b = e.target.closest('button[data-mode]'); if (b) setMode(b.dataset.mode); });
 $('#favBtn').addEventListener('click', toggleFav);
-{ // the opening logo: gone after 7 s, or straight away on a click or a key
+{ // the opening logo: gone after 3 s, or straight away on a click or a key
   const intro = $('#intro'), skip = () => { if (!intro.isConnected) return; intro.classList.add('out'); setTimeout(() => intro.remove(), 500); removeEventListener('keydown', skip, true); };
-  intro.addEventListener('click', skip); addEventListener('keydown', skip, true); setTimeout(() => intro.remove(), 7300);
+  intro.addEventListener('click', skip); addEventListener('keydown', skip, true); setTimeout(() => intro.remove(), 3100);
 }
 $('#trailOpts').innerHTML = TRAILS.map(([id, n]) => `<button data-trail="${id}">${n}</button>`).join('');
 $('#trailOpts').addEventListener('click', e => { const b = e.target.closest('[data-trail]'); if (!b) return; S.trail = b.dataset.trail; PFX.list.length = 0; if (PFX.c) PFX.c.clearRect(0, 0, PFX.w, PFX.h); applyUI(); save(); toast('Pointer trail: ' + TRAILS.find(t => t[0] === S.trail)[1] + (S.cursor ? '' : '. Turn on Cursor interaction to see it.')); });
@@ -6482,6 +6491,7 @@ $('#stStrip').addEventListener('click', e => {
 });
 $('#stMusic').addEventListener('click', () => { wake(); showPop('popRec'); });
 $('#askNpGo').addEventListener('click', () => askNowPlaying($('#askNpIn').value));
+$('#brand').addEventListener('click', e => { e.stopPropagation(); openSource(); });   // the setup page, with "← Back to the visuals"
 $('#askNpIn').addEventListener('keydown', e => { if (e.key === 'Enter') askNowPlaying(e.target.value); });
 $('#askNp .askOpen').addEventListener('click', () => { $('#askNp').classList.remove('mini'); $('#askNpIn').focus(); $('#askNpIn').select(); });
 $('#askNp [data-ask="close"]').addEventListener('click', () => { R.askOff = true; applyOverlays(); });
