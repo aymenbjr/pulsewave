@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HGr6aah4+gD16rYZ21Mp/r70U8WdPDfwhuPIjGDETSk='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: data: https://ice1.somafm.com https://ice2.somafm.com https://ice4.somafm.com https://ice6.somafm.com; connect-src https://somafm.com https://lrclib.net https://api.open-meteo.com https://geocoding-api.open-meteo.com https://nominatim.openstreetmap.org ws:; font-src 'self' data:; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-1WRWQZ9PhBpCUKySIABm7Y6E8OUEpirxWJmGGnlXh+I='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: data: https://ice1.somafm.com https://ice2.somafm.com https://ice4.somafm.com https://ice6.somafm.com; connect-src https://somafm.com https://lrclib.net https://api.open-meteo.com https://geocoding-api.open-meteo.com https://nominatim.openstreetmap.org ws:; font-src 'self' data:; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -68,6 +68,7 @@
   #msg { min-height: 1.4em; margin: 16px 0 0; color: #ffb3c7; }
   @media (max-width: 560px) { .sources { grid-template-columns: 1fr; } }
   .iphone-only { display: none; } body.ios .iphone-only { display: block; } body.ios .desktop-only { display: none; }
+  .android-only { display: none; } body.android .android-only { display: block; } body.android [data-src=screen], body.android [data-src=tab] { display: none; }
   body.ios .sources { grid-template-columns: 1fr; }
 
   /* ---------- band legend (lows / mids / highs) */
@@ -9432,6 +9433,23 @@ var _a;
     this.append(...n);
   };
   if (IOS) document.body.classList.add("ios");
+  const ANDROID = typeof window.PulsewaveAndroid === "object" && !!window.PulsewaveAndroid && typeof window.PulsewaveAndroid.postMessage === "function";
+  const PHONE = { buf: new Float32Array(1024), wait: null };
+  if (ANDROID) {
+    document.body.classList.add("android");
+    window.PulsewaveAndroid.onmessage = (e) => {
+      const d = String(e.data || "");
+      if (d.startsWith("w:")) {
+        const bin = atob(d.slice(2)), n = Math.min(bin.length, 4096);
+        if (PHONE.buf.length !== n) PHONE.buf = new Float32Array(n);
+        for (let i = 0; i < n; i++) PHONE.buf[i] = (bin.charCodeAt(i) - 128) / 128;
+      } else if (d.startsWith("s:") && PHONE.wait) {
+        const w = PHONE.wait;
+        PHONE.wait = null;
+        w(d.slice(2));
+      }
+    };
+  }
   if (TOUCH) document.body.classList.add("touch");
   const canvas = $("#c");
   const ctx = canvas.getContext("2d");
@@ -9623,6 +9641,7 @@ var _a;
     try {
       if (kind === "tab" || kind === "self" || kind === "screen") await startCapture(kind === "self", kind === "screen");
       else if (kind === "calm") startCalm2();
+      else if (kind === "phone") await startPhone();
       else if (kind === "none") {
         teardown2();
         setSrcLabel2("Waiting for sound");
@@ -9631,9 +9650,9 @@ var _a;
       else if (kind === "demo") startDemo2(style);
       else if (kind === "radio") startRadio2(style);
       else if (kind === "link") startLink2(style);
-      R.srcKind = kind === "self" || kind === "screen" ? "tab" : kind;
+      R.srcKind = kind === "self" || kind === "screen" || kind === "phone" ? "tab" : kind;
       if (MINI.on) R.player = MINI_PLAYER;
-      else if (kind === "tab" || kind === "mic" || kind === "screen" || kind === "self") {
+      else if (kind === "tab" || kind === "mic" || kind === "screen" || kind === "self" || kind === "phone") {
         useSpotifyPlayer2();
         if (!spTok() && !R.spTip) {
           R.spTip = 1;
@@ -9701,6 +9720,40 @@ var _a;
     });
     stopCurrent = stop;
     setSrcLabel2(audio[0].label || "Captured audio");
+  }
+  async function startPhone() {
+    if (!ANDROID) throw new Error("This works in the Pulsewave Android app.");
+    const st = await new Promise((res) => {
+      PHONE.wait = res;
+      window.PulsewaveAndroid.postMessage("phone:start");
+      setTimeout(() => {
+        if (PHONE.wait === res) {
+          PHONE.wait = null;
+          res("timeout");
+        }
+      }, 2e4);
+    });
+    if (st !== "ok") throw new Error(st === "denied" ? "Android files reading the phone\u2019s sound under the microphone permission. Allow it to use this." : "This phone doesn\u2019t let apps read its sound (" + st + "). Use the microphone, or open a file.");
+    teardown2();
+    const sp = actx.createScriptProcessor(1024, 1, 1), mute = actx.createGain();
+    mute.gain.value = 0;
+    sp.onaudioprocess = (ev) => {
+      const out = ev.outputBuffer.getChannelData(0), b = PHONE.buf, n = b.length;
+      for (let i = 0; i < out.length; i++) out[i] = b[i % n];
+    };
+    sp.connect(analyser);
+    sp.connect(mute);
+    mute.connect(actx.destination);
+    stopCurrent = () => {
+      try {
+        window.PulsewaveAndroid.postMessage("phone:stop");
+      } catch (e) {
+      }
+      sp.disconnect();
+      mute.disconnect();
+      PHONE.buf.fill(0);
+    };
+    setSrcLabel2("This phone\u2019s sound");
   }
   async function startMic() {
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia)

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-nJBAL6wFl/haLlFsDaxuvg6gy0QYfQP6WxLk9kJGGQ8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: data:; connect-src 'self' https://api.spotify.com https://accounts.spotify.com https://lrclib.net https://api.open-meteo.com https://geocoding-api.open-meteo.com https://nominatim.openstreetmap.org https://soundcloud.com https://www.youtube.com; frame-src https://www.youtube-nocookie.com https://w.soundcloud.com; font-src 'self' data:; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-rx7r+lHCwGsEaZSXfB4Atis3Rg55dZ6F/xDW0b8i5zg='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: data:; connect-src 'self' https://api.spotify.com https://accounts.spotify.com https://lrclib.net https://api.open-meteo.com https://geocoding-api.open-meteo.com https://nominatim.openstreetmap.org https://soundcloud.com https://www.youtube.com; frame-src https://www.youtube-nocookie.com https://w.soundcloud.com; font-src 'self' data:; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -70,6 +70,7 @@
   #msg { min-height: 1.4em; margin: 16px 0 0; color: #ffb3c7; }
   @media (max-width: 560px) { .sources { grid-template-columns: 1fr; } }
   .iphone-only { display: none; } body.ios .iphone-only { display: block; } body.ios .desktop-only { display: none; }
+  .android-only { display: none; } body.android .android-only { display: block; } body.android [data-src=screen], body.android [data-src=tab] { display: none; }
   body.ios .sources { grid-template-columns: 1fr; }
 
   /* ---------- band legend (lows / mids / highs) */
@@ -820,6 +821,7 @@
     <p class="sub">Visuals that move with whatever you're playing.</p>
     <div class="genre-pick"><p>What are you listening to?</p><div id="splashGenres" role="tablist" aria-label="Genre"></div></div>
     <div class="sources">
+      <button data-src="phone" class="android-only srcMain"><b>This phone's sound</b><small>Whatever the phone is playing: Spotify, YouTube, any app. Nothing to set up.</small></button>
       <button data-src="mic" class="iphone-only"><b>Listen with the iPhone mic</b><small>Play your music on a speaker, Bluetooth speaker, TV or another phone and keep the iPhone near it</small></button>
       <button data-src="screen" class="desktop-only srcMain"><b>Share my screen's sound</b><small>One click: opens on Entire screen with system audio on. Catches the Spotify app, YouTube, games, anything</small></button>
       <button data-src="tab" class="desktop-only"><b>Capture a tab</b><small>Just one browser tab: Spotify Web, YouTube, SoundCloud, Mixcloud…</small></button>
@@ -1021,6 +1023,20 @@ const $$ = s => [...document.querySelectorAll(s)];
 const IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const TOUCH = matchMedia('(pointer: coarse)').matches;
 if (IOS) document.body.classList.add('ios');
+// Inside the Android app: a message channel to the app, which can read the phone's own sound output
+const ANDROID = typeof window.PulsewaveAndroid === 'object' && !!window.PulsewaveAndroid && typeof window.PulsewaveAndroid.postMessage === 'function';
+const PHONE = { buf: new Float32Array(1024), wait: null };
+if (ANDROID) {
+  document.body.classList.add('android');
+  window.PulsewaveAndroid.onmessage = e => {
+    const d = String(e.data || '');
+    if (d.startsWith('w:')) {                                    // a snapshot of the output, 8-bit, centred on 128
+      const bin = atob(d.slice(2)), n = Math.min(bin.length, 4096);
+      if (PHONE.buf.length !== n) PHONE.buf = new Float32Array(n);
+      for (let i = 0; i < n; i++) PHONE.buf[i] = (bin.charCodeAt(i) - 128) / 128;
+    } else if (d.startsWith('s:') && PHONE.wait) { const w = PHONE.wait; PHONE.wait = null; w(d.slice(2)); }
+  };
+}
 if (TOUCH) document.body.classList.add('touch');
 
 const canvas = $('#c');
@@ -1248,13 +1264,14 @@ async function startSource(kind, file, style) {
   try {
     if (kind === 'tab' || kind === 'self' || kind === 'screen') await startCapture(kind === 'self', kind === 'screen');
     else if (kind === 'calm') startCalm();
+    else if (kind === 'phone') await startPhone();
     else if (kind === 'none') { teardown(); setSrcLabel('Waiting for sound'); }
     else if (kind === 'mic') await startMic();
     else if (kind === 'file') startFile(file);
     else if (kind === 'demo') startDemo(style);
-    R.srcKind = kind === 'self' || kind === 'screen' ? 'tab' : kind;
+    R.srcKind = kind === 'self' || kind === 'screen' || kind === 'phone' ? 'tab' : kind;
     if (MINI.on) R.player = MINI_PLAYER;
-    else if (kind === 'tab' || kind === 'mic' || kind === 'screen' || kind === 'self') {
+    else if (kind === 'tab' || kind === 'mic' || kind === 'screen' || kind === 'self' || kind === 'phone') {
       useSpotifyPlayer();
       if (!spTok() && !R.spTip) { R.spTip = 1; setTimeout(() => toast('Tip: connect Spotify (Tuning → Spotify) to see the song, cover and lyrics here.'), 2500); }
     }
@@ -1304,6 +1321,18 @@ async function startCapture(self, screen) {
 
 // Wallpaper: no music, just the visuals moving calmly. A soft, slowly breathing chord and a whisper of air feed the
 // analysis, but never reach the speakers.
+async function startPhone() {                               // the Android app sends snapshots of what the phone plays
+  if (!ANDROID) throw new Error('This works in the Pulsewave Android app.');
+  const st = await new Promise(res => { PHONE.wait = res; window.PulsewaveAndroid.postMessage('phone:start'); setTimeout(() => { if (PHONE.wait === res) { PHONE.wait = null; res('timeout'); } }, 20000); });
+  if (st !== 'ok') throw new Error(st === 'denied' ? 'Android files reading the phone’s sound under the microphone permission. Allow it to use this.'
+    : 'This phone doesn’t let apps read its sound (' + st + '). Use the microphone, or open a file.');
+  teardown();
+  const sp = actx.createScriptProcessor(1024, 1, 1), mute = actx.createGain(); mute.gain.value = 0;
+  sp.onaudioprocess = ev => { const out = ev.outputBuffer.getChannelData(0), b = PHONE.buf, n = b.length; for (let i = 0; i < out.length; i++) out[i] = b[i % n]; };
+  sp.connect(analyser); sp.connect(mute); mute.connect(actx.destination);           // silent: the phone already plays the music
+  stopCurrent = () => { try { window.PulsewaveAndroid.postMessage('phone:stop'); } catch (e) {} sp.disconnect(); mute.disconnect(); PHONE.buf.fill(0); };
+  setSrcLabel('This phone’s sound');
+}
 function startCalm() {
   teardown();
   const nodes = [], bus = actx.createGain(); bus.gain.value = 0.35; bus.connect(analyser);

@@ -70,14 +70,35 @@ In Safari, Share → *Add to Home Screen* runs Pulsewave fullscreen. The screen 
 
 The website is an installable app (a PWA): `manifest.webmanifest` gives it its name, icons and full-screen mode, and `sw.js` (a service worker) lets it open offline. The service worker always asks the network first, so updates show straight away, and an open page checks every few minutes: when a new version is out, a small bar says **A new version of Pulsewave is ready** with **Refresh** and **Later**, it only keeps the app's own files, and never a page address carrying a Spotify sign-in code. Icons are in `icons/` (drawn by `NODE_PATH=$(npm root -g) node tools/make_icons.js`), including `icons/play-store-512.png` for the store listing.
 
-To put it on the Play Store, the usual route is a **Trusted Web Activity**: a small Android app that shows the website full screen, with no browser bar, and updates whenever this repository does. What it takes:
+### The Android app (`android/`)
+
+**Download:** [`android/dist/pulsewave-1.0.0.apk`](android/dist/pulsewave-1.0.0.apk). On the phone, open the file and allow installing from your browser or Files app when Android asks (Settings → Apps → Special access → Install unknown apps). It needs Android 8 or newer.
+
+It runs Pulsewave full screen (no browser bar, the screen stays awake) and always loads the newest version of the website, so every push here updates it too. With no connection it opens the copy built into the app. What it adds over the website:
+
+- **This phone's sound:** the first button on the start screen. The visuals follow whatever the phone is playing (the Spotify app, YouTube, any app) with nothing to set up, even with headphones or Bluetooth speakers. It uses Android's audio visualizer on the phone's output, which Android files under the **microphone** permission, so it asks for that once. The sound is only measured on the phone, never recorded or sent. A few phones (some Samsung and Xiaomi models, or with "Dolby Atmos" style effects on) give apps silence here; the microphone still works there.
+- **Microphone, files, weather:** the usual Android permission prompts; audio files open from the phone's Files app.
+- **Spotify:** the sign-in happens inside the app and comes back to it, so the song card, cover and lyrics work as on the website (the Redirect URI stays `https://aymenbjr.github.io/pulsewave/`).
+- **Links** to other sites open in your browser. Only Pulsewave's own pages can talk to the app's sound reader.
+
+**Building it:** `python3 tools/make_android.py` (add `--bundle` for the `.aab` the Play Store wants). It copies `index.html` into the app, draws the launcher icons from `icons/`, and builds a signed release into `android/dist/`. It needs Java 17+, the Android SDK (`ANDROID_HOME`, platform 35, build-tools 35) and your signing key in `~/.gradle/gradle.properties`, never in this repository:
+
+```
+PULSEWAVE_KEYSTORE=/path/to/pulsewave-upload.jks
+PULSEWAVE_KEYSTORE_PASSWORD=…
+PULSEWAVE_KEY_ALIAS=upload
+PULSEWAVE_KEY_PASSWORD=…
+```
+
+Make the key once with `keytool -genkeypair -v -keystore pulsewave-upload.jks -alias upload -keyalg RSA -keysize 4096 -validity 10000` and keep it (and its password) safe: every update must be signed with the same key. The APK in `android/dist/` was signed with a temporary key; when you switch to your own key, uninstall that one first.
+
+**Play Store:**
 
 1. A Google Play developer account (a one-time fee).
-2. Build the Android package from `https://aymenbjr.github.io/pulsewave/manifest.webmanifest`, with **Bubblewrap** (`npm i -g @bubblewrap/cli`, then `bubblewrap init --manifest …` and `bubblewrap build`) or **PWABuilder** (pwabuilder.com). Keep the signing key it creates somewhere safe, never in this repository: every update must be signed with it.
-3. Prove you own the site: Android checks `https://aymenbjr.github.io/.well-known/assetlinks.json`, at the root of the domain, so it has to live in a repository named `aymenbjr.github.io` (with an empty `.nojekyll` file so GitHub serves the `.well-known` folder). Bubblewrap and PWABuilder generate the file; after the first upload, add the key fingerprint Play Console shows under *App signing* too.
-4. In Play Console: the privacy policy is at **https://aymenbjr.github.io/pulsewave/privacy.html**; declare the microphone use (for the visuals only, never recorded or sent).
-
-In the Android app, the microphone, music files, demos, Spotify, lyrics, weather and the YouTube and SoundCloud streams all work as on the website. Capturing another app's sound isn't possible on Android (only the microphone), the same as on iPhone.
+2. Build with your own key: `python3 tools/make_android.py --bundle`, then upload `android/dist/pulsewave-1.0.0.aab`. Play App Signing keeps the final key; yours becomes the upload key.
+3. The store listing: the app name, `icons/play-store-512.png`, screenshots, and the privacy policy at **https://aymenbjr.github.io/pulsewave/privacy.html**.
+4. In *App content*, declare the **microphone** permission: it's used to react to the phone's sound and the room's sound, only on the device, never recorded or sent. Location (coarse) is only for the weather, when you turn it on.
+5. For each update, raise `versionCode` (and `versionName`) in `android/app/build.gradle`.
 
 ## On an LG TV
 

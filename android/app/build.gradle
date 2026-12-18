@@ -1,0 +1,41 @@
+plugins { id 'com.android.application' }
+
+// Release signing: put these in ~/.gradle/gradle.properties (never in the repository):
+//   PULSEWAVE_KEYSTORE=/path/to/upload-key.jks  PULSEWAVE_KEYSTORE_PASSWORD=…  PULSEWAVE_KEY_ALIAS=upload  PULSEWAVE_KEY_PASSWORD=…
+def ks = project.findProperty('PULSEWAVE_KEYSTORE')
+
+android {
+    namespace 'com.pulsewave.app'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'com.pulsewave.app'
+        minSdk 26
+        targetSdk 35
+        versionCode 1
+        versionName '1.0.0'
+    }
+    signingConfigs {
+        if (ks) {
+            release {
+                storeFile file(ks)
+                storePassword project.findProperty('PULSEWAVE_KEYSTORE_PASSWORD')
+                keyAlias project.findProperty('PULSEWAVE_KEY_ALIAS')
+                keyPassword project.findProperty('PULSEWAVE_KEY_PASSWORD')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (ks) signingConfig signingConfigs.release
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'androidx.webkit:webkit:1.12.1'
+}
