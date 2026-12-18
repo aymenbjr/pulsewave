@@ -92,7 +92,7 @@ In Safari, Share → *Add to Home Screen* runs Pulsewave fullscreen. The screen 
   - **Smart blend:** the words are painted into the visual itself, behind whatever it draws, so waves and lines pass in front of them. Visuals that paint a whole scene blend the words into it.
   - **Top line:** one small line at the top.
 
-  Drag the lyrics to move them. The **⤢** icon at their top-right corner resizes them: drag it, or click it for the next size. The **Size** slider in the Lyrics menu works for every style, and **Reset place** puts them back.
+  Drag the lyrics to move them. If you leave them low on the screen, they rise above the controls whenever the controls show, so you can always grab them again. The **⤢** icon at their top-right corner resizes them: drag it, or click it for the next size. The **Size** slider in the Lyrics menu works for every style, and **Reset place** puts them back.
   The **Lyrics** category picks visuals that leave room for the words, and choosing it turns lyrics on in **Smart blend**. **Lyric print** shows the line being sung as a big risograph print, or the song's title with "No lyrics available".
 - **Connected state:** once Spotify is connected, the start screen says *Connected to Spotify as (your name)* with a **Disconnect** link.
 
